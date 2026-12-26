@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Your Gboard, with everything it is missing.</b><br>
-  An endless clipboard, PC keys, 54 fonts, every symbol, and a scanner that reads your own screen.<br>
+  An endless clipboard, PC keys, 58 fonts, every symbol, and a scanner that reads your own screen.<br>
   Zygisk module, free and open source.
 </p>
 
@@ -63,7 +63,7 @@ want it.
 
 <br>
 
-<img src="art/show/fonts.png" alt="54 fonts that everyone can see. The word Hello in five fonts above the keyboard">
+<img src="art/show/fonts.png" alt="58 fonts that everyone can see. The word Hello in five fonts above the keyboard">
 
 𝓼𝓬𝓻𝓲𝓹𝓽, 𝖌𝖔𝖙𝖍𝖎𝖈, 𝕠𝕦𝕥𝕝𝕚𝕟𝕖 and more. Type your words, see them in every font above the keys and tap one. For names, bios, captions and
 chats, and nobody has to install anything to see them. Persian and Arabic have fonts of their own.

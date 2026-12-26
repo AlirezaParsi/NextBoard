@@ -94,7 +94,7 @@ shows = {
                  + words(SX + 290, y - 196, 'Table 12 is ready', 36, INK, 'font-weight="500"') + words(SX + 290, y - 146, 'Point your phone at', 28, '#5D666E') + words(SX + 290, y - 108, 'the code for the menu', 28, '#5D666E')),
     'keys': show(INK, ['Ctrl, Esc, Tab', 'and F keys', 'in your Gboard'], 'keys', lambda y: terminal(y - 206, ('~ $ ping example.com', KEY), ('64 bytes: icmp_seq=1 time=21 ms', GREY), ('64 bytes: icmp_seq=2 time=19 ms', GREY), ('^C', GREEN), ('~ $ █', KEY))),
     'termux': show(MINT, ['Gboard finishes', 'your words', 'in Termux'], 'termux', lambda y: terminal(y - 206, ('~ $ pkg install python', KEY), ('Setting up python ...', GREY), ('~ $ python hello.py', KEY), ('Hello there', GREY), ('~ $ echo hel█', KEY))),
-    'fonts': show(LIGHT, ['54 fonts that', 'everyone', 'can see'], 'fonts', lambda y: bubble(y - 190, 190, ['𝓗𝓮𝓵𝓵𝓸'], True, 42) + bubble(y - 98, 336, ['How did you do that?'], False)),
+    'fonts': show(LIGHT, ['58 fonts that', 'everyone', 'can see'], 'fonts', lambda y: bubble(y - 190, 190, ['𝓗𝓮𝓵𝓵𝓸'], True, 42) + bubble(y - 98, 336, ['How did you do that?'], False)),
     'symbols': show(INK, ['Every symbol', 'your phone', 'can draw'], 'egypt', lambda y: words(SX + SW / 2, y - 150, '{ }  ≠  Ω  →  ✓', 56, KEY, 'text-anchor="middle"') + words(SX + SW / 2, y - 62, '♡  ♫  ツ  ½  𓃠', 56, GREEN, 'text-anchor="middle"')),
     'look': show(MINT, ['Your own font', 'on every key'], 'letters', lambda y: bubble(y - 190, 336, ['Is that still Gboard?'], False) + bubble(y - 98, 190, ['Yes, mine'], True)),
 }

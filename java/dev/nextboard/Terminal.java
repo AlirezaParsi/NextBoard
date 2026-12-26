@@ -34,7 +34,7 @@ final class Terminal {
         if (now == seen) return;
         seen = now;
         EditorInfo e = ime.getCurrentInputEditorInfo();
-        if (now != null && Keys.unwrap(now) == now && !(now instanceof Line) && e != null && (e.inputType & InputType.TYPE_MASK_CLASS) == 0 && APPS.contains(e.packageName)) deck.post(() -> start(now, e));
+        if (now != null && Keys.unwrap(now) == now && !(now instanceof Line) && e != null && (e.inputType & InputType.TYPE_MASK_CLASS) == 0 && APPS.contains(String.valueOf(e.packageName))) deck.post(() -> start(now, e));
     }
 
     private void start(InputConnection now, EditorInfo was) {

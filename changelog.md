@@ -24,6 +24,6 @@ The first public version. NextBoard puts into your Gboard what it is missing, an
 
 ### Symbols, fonts and emoji
 * Every symbol your phone can draw, coding and math first, with a search by name
-* 54 text fonts that everyone can see, with own styles for Persian and Arabic
+* 58 text fonts that everyone can see, with own styles for Persian and Arabic
 * Emoji also in the fields where Gboard refuses them
 * Any font and any emoji set of yours for the whole keyboard

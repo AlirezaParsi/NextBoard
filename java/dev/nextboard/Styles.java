@@ -12,7 +12,9 @@ import java.io.File;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 /** What looks like another font in every app: the same words in other letters that Unicode has. Typed above the keyboard, below it stands in every style, side by side, and the tapped one goes to the app. */
@@ -58,10 +60,10 @@ final class Styles {
         if (style[1].equals("﴿")) return text;
         // there are no Persian letters upside down, and these marks do not meet Persian ones
         if (persian && (style[1].equals("<") || style[1].equals("+") && "\u0338\u0334\u0308".contains(style[2]))) return text;
+        Map<String, String> other = new HashMap<>();
         if (style[1].equals("گ")) {
             String[] w = style[2].split(" ");
-            for (int i = 0; i < w.length; i += 2) text = w[i].endsWith("$") ? text.replaceAll(w[i].charAt(0) + "(?![\u0620-\u06ef])", w[i + 1]) : text.replace(w[i], w[i + 1]);
-            return text;
+            for (int i = 0; i < w.length; i += 2) other.put(w[i], w[i + 1]);
         }
         String[] to = style[1].equals("=") || style[1].equals("<") ? style[2].split(" ") : null;
         for (int i = 0, n; i < text.length(); i += n) {
@@ -70,6 +72,13 @@ final class Styles {
                 int k = c >= 'A' && c <= 'Z' ? c - 'A' : c >= 'a' && c <= 'z' ? c - 'a' + 26 : c >= '0' && c <= '9' ? c - '0' + 52 : -1;
                 String s = k >= 0 ? to[k] : style[1].equals("<") && "?!.,()[]<>&'_".indexOf(c) >= 0 ? "¿¡˙')(][><⅋,‾".substring("?!.,()[]<>&'_".indexOf(c)).substring(0, 1) : new String(Character.toChars(c));
                 if (style[1].equals("<")) b.insert(0, s); else b.append(s);
+                continue;
+            }
+            if (!other.isEmpty()) {
+                int k = i + n;
+                while (k < text.length() && Character.getType(text.charAt(k)) == Character.NON_SPACING_MARK) k++;
+                String s = Character.toString(c), end = k < text.length() && (persian(text.charAt(k)) || text.charAt(k) == 'ـ') ? null : other.get(s + "$");
+                b.append(end != null ? end : other.getOrDefault(s, s));
                 continue;
             }
             b.appendCodePoint(c);
@@ -108,7 +117,7 @@ final class Styles {
             // those made for Persian after the ones used before
             if (persian) order.sort(Comparator.comparingInt(s -> used.contains(s[0]) ? 0 : PERSIAN.contains(s[1]) ? 1 : 2));
             for (String[] s : order) {
-                String of = !q.isEmpty() ? part : persian ? "سلام" : s[0], line = make(s, of);
+                String of = !q.isEmpty() ? part : persian ? "نیکی" : s[0], line = make(s, of);
                 if (line.equals(of)) continue; // one for other letters
                 some.add(s);
                 lines.add(line);

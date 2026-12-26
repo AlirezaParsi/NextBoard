@@ -586,11 +586,11 @@ public class Stand extends Activity {
             String english = on(names); int many = cards();
             on(() -> { deck.styles.arabic = () -> true; return 0; }); SystemClock.sleep(800);
             String persian = on(names);
-            check("nothing Persian for an English keyboard, " + many + " styles, nothing English for a Persian one, " + cards(), !english.matches("(?s).*[\\u0600-\\u06ff].*") && many > 30 && !persian.matches("(?s).*[a-zA-Z\\x{1d400}-\\x{1d7ff}].*") && persian.contains("ســـلـــام") && cards() > 25);
+            check("nothing Persian for an English keyboard, " + many + " styles, nothing English for a Persian one, " + cards(), !english.matches("(?s).*[\\u0600-\\u06ff].*") && many > 30 && !persian.matches("(?s).*[a-zA-Z\\x{1d400}-\\x{1d7ff}].*") && persian.contains("نـــیـــکـــی") && cards() > 25);
             type("سلام دنیا"); deck.work.submit(() -> { }).get(); SystemClock.sleep(250); picture("fonts-persian");
-            check("a Persian word has styles of its own, first in the row: " + cards(), cards() > 25 && on(() -> "Calligraphic".contentEquals(strip().first().getContentDescription()) || "Stretched".contentEquals(strip().first().getContentDescription())));
-            tap("Hearts between"); SystemClock.sleep(200);
-            check("and the tapped one goes to the app", app.getText().toString().endsWith("سـ♡ـلـ♡ـام دنـ♡ـیـ♡ـا"));
+            check("a Persian word has styles of its own, first in the row: " + cards(), cards() > 25 && on(() -> "Old letters".contentEquals(strip().first().getContentDescription())));
+            tap("Old letters"); SystemClock.sleep(200);
+            check("and the tapped one goes to the app", app.getText().toString().endsWith("ܢܚܠߊ\u200cܩܢ ܖ\u200cܝ\u0307ܝ\u0324ߊ\u200c"));
             on(() -> { app.append(" Yo"); app.setSelection(app.length() - 2, app.length()); deck.show(1); return 0; });
             tap("Fonts"); SystemClock.sleep(400);
             boolean there = on(() -> Gboard.find(roots().get(0), v -> v instanceof EditText && ((EditText) v).getText().toString().equals("Yo")) != null);

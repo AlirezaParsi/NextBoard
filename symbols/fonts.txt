@@ -1,7 +1,7 @@
 # Other letters that look like another font in every app, in the order of the list. A line each: name | kind | what
 # "=": instead of A-Z, a-z and 0-9, each a list or where it starts (what Unicode keeps elsewhere make.py finds), "-" when there are none. "<": the same, and backwards
 # "+": behind every character. "~": before and after the whole. U+... is the sign with this number
-# Only for Persian and Arabic, which have no other alphabet in Unicode that phones can draw: "ـ": between letters that join. "ء": behind every letter. "گ": other shapes of single letters, in pairs, with $ only at the end of a word. "﴿": before and after the whole
+# Only for Persian and Arabic, the most different first: "ـ": between letters that join. "ء": behind every letter. "گ": other letters, in pairs, with $ only at the end of a word; U+200C behind those that do not join the next. "﴿": before and after the whole
 Script | = | U+1D4D0 | U+1D4EA | -
 Gothic | = | U+1D56C | U+1D586 | -
 Outline | = | U+1D538 | U+1D552 | U+1D7D8
@@ -31,10 +31,14 @@ Wave through it | + | U+0334
 Line above | + | U+0305
 Dots above | + | U+0308
 Spaced | + | U+0020
-Calligraphic | گ | ک ڪ ك ڪ ی$ ے ي$ ے ه$ ہ
-Stretched | ـ | ـ
-Stretched far | ـ | ـــ
+Old letters | گ | ا ߊU+200C أ ߊU+200C إ ߊU+200C ٱ ߊU+200C آ ߊU+07ECU+200C ب$ ܒU+0323 ب ܝU+0323 پ$ ܒU+0746 پ ܝU+0746 ت$ ܒU+0308 ت ܝU+0308 ث$ ܒU+0745 ث ܝU+0745 ج ܥU+0323 چ ܥU+0746 ح ܥ خ ܥU+0307 د ܖU+200C ذ ܪU+200C ر ܝU+200C ز ܝU+0307U+200C ژ ܝU+0745U+200C س$ ܢܚܢ س ܢܚ ش$ ܢܚU+0745ܢ ش ܢܚU+0745 ص$ ܩܝܢ ص ܩܝ ض$ ܩU+0307ܝܢ ض ܩU+0307ܝ ط ܛ ظ ܛU+0307 ع ࡘ غ ࡘU+0307 ف ܦU+0307 ق ܦU+0308 ک ܭ ك ܭ گ ܭU+0747 ل ܠ م$ ܩܢ م ܩ ن$ ߎU+07ED ن ܝU+0307 و ܘU+200C ؤ ܘU+200C ه$ ࡀ ه ܣ ة ࡀU+0308 ۀ ࡀ ی$ ܨ ی ܝU+0324 ي$ ܨ ي ܝU+0324 ى ܨ ئ ܝU+0324
+Avestan | گ | ا 𐬁 أ 𐬀 إ 𐬌 ٱ 𐬀 آ 𐬁 ب 𐬠 پ 𐬞 ت 𐬙 ث 𐬚 ج 𐬘 چ 𐬗 ح 𐬵 خ 𐬑 د 𐬛 ذ 𐬜 ر 𐬭 ز 𐬰 ژ 𐬲 س 𐬯 ش 𐬱 ص 𐬯 ض 𐬰 ط 𐬙 ظ 𐬰 ع 𐬀 غ 𐬖 ف 𐬟 ق 𐬖 ک 𐬐 ك 𐬐 گ 𐬔 ل 𐬮 م 𐬨 ن 𐬥 و 𐬬 ؤ 𐬬 ه 𐬵 ة 𐬵 ۀ 𐬵 ی 𐬫 ي 𐬫 ى 𐬫 ئ 𐬫
+Waves between | ـ | ـﮩـ
 Hearts between | ـ | ـ♡ـ
+Cuneiform | گ | ا 𐎠 أ 𐎠 إ 𐎠 ٱ 𐎠 آ 𐎠 ب 𐎲 پ 𐎱 ت 𐎫 ث 𐎰 ج 𐎩 چ 𐎨 ح 𐏃 خ 𐎧 د 𐎭 ذ 𐏀 ر 𐎼 ز 𐏀 ژ 𐎪 س 𐎿 ش 𐏁 ص 𐎿 ض 𐏀 ط 𐎫 ظ 𐏀 ع 𐎠 غ 𐎥 ف 𐎳 ق 𐎣 ک 𐎣 ك 𐎣 گ 𐎥 ل 𐎾 م 𐎶 ن 𐎴 و 𐎺 ؤ 𐎺 ه 𐏃 ة 𐏃 ۀ 𐏃 ی 𐎹 ي 𐎹 ى 𐎹 ئ 𐎹
+Without dots | گ | ب ٮ پ ٮ ت ٮ ث ٮ ن$ ں ن ٮ ی$ ى ی ٮ ي$ ى ي ٮ ئ ٮ ج ح چ ح خ ح ذ د ز ر ژ ر ش س ض ص ظ ط غ ع ف ڡ ق ٯ ة ه
+Calligraphic | گ | ک ڪ ك ڪ ی$ ے ي$ ے ه$ ہ
+Stretched far | ـ | ـــ
 Flowers between | ـ | ـ✿ـ
 Leaves between | ـ | ـ⸙ـ
 Stars between | ـ | ـ★ـ
@@ -43,10 +47,10 @@ Small alefs | ـ | ـU+0670ـ
 Apart | ـ | U+200C
 Vowels | ء | U+0650U+064E
 Diamonds above | ء | U+06EB
-Diamonds below | ء | U+06EA
 Rings above | ء | U+06DF
 Waves above | ء | U+0653
 Ornate brackets | ﴿ | ﴿ | ﴾
+Heartbeat | ﴿ | ﮩ٨ـﮩﮩ٨ـ♡ | ♡ﮩ٨ـﮩﮩ٨ـ
 Stars | ~ | ★彡 | 彡★
 Wings | ~ | ꧁༺ | ༻꧂
 Hearts | ~ | ♡ | ♡

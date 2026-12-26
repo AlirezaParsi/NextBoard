@@ -32,7 +32,7 @@ public final class Texts {
             if (s[1].equals("=") && now.codePointAt(0) >= 0x1d400 && now.codePointAt(0) < 0x1d800) check(plain.equals(abc), s[0] + ": " + plain);
             boolean persian = "ـءگ﴿".contains(s[1]);
             check(now.equals(abc) == persian, s[0] + (persian ? " changes Latin" : " changes nothing"));
-            if (persian) check(!Styles.make(s, "سلام کوه").equals("سلام کوه"), s[0] + " changes no Persian");
+            if (persian) check(!Styles.make(s, "سلام نیکی").equals("سلام نیکی"), s[0] + " changes no Persian");
             for (String x : new String[] { "", "a", "👨‍👩‍👧 é e\u0301", "\ud835", "سلام دنیا" }) Styles.make(s, x);
         }
         check(make("Script", "Hi 5").equals("𝓗𝓲 5"), "script"); check(make("Thin script", "Be").equals("ℬℯ"), "letters Unicode had before");
@@ -41,7 +41,11 @@ public final class Texts {
         check(make("Hearts between", "سلام Hi").equals("سـ♡ـلـ♡ـام Hi"), "hearts between: " + make("Hearts between", "سلام Hi")); check(make("Apart", "گل").equals("گ\u200cل"), "apart");
         check(make("Diamonds above", "پری a").equals("پ\u06ebر\u06ebی\u06eb a"), "diamonds"); check(make("Ornate brackets", "سلام").equals("﴿ سلام ﴾") && make("Ornate brackets", "Hi").equals("Hi"), "ornate brackets");
         check(make("Upside down", "سلام").equals("سلام") && make("Slashed", "سلام").equals("سلام") && make("Waves behind", "Hi").equals("Hi ࿐"), "what does not fit stays away");
-        check(make("Stretched", "سلام دنیا").equals("سـلـام دنـیـا"), "stretched: " + make("Stretched", "سلام دنیا")); check(make("Spaced", "abc").equals("a b c"), "spaced");
+        check(make("Stretched far", "سلام دنیا").equals("ســـلـــام دنـــیـــا"), "stretched: " + make("Stretched far", "سلام دنیا"));
+        check(make("Old letters", "سلام، نان Hi").equals("ܢܚܠߊ\u200cܩܢ، ܝ\u0307ߊ\u200cߎ\u07ed Hi"), "old letters: " + make("Old letters", "سلام، نان Hi"));
+        check(make("Without dots", "جن نَه نـ ح").equals("حں ٮَه ٮـ ح"), "without dots: " + make("Without dots", "جن نَه نـ ح"));
+        // no letter forgotten
+        for (String s : new String[] { "Old letters", "Cuneiform", "Avestan" }) check(make(s, "ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی آأإؤئةۀيك").codePoints().noneMatch(c -> c >= 0x620 && c < 0x700), s + ": " + make(s, "ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی آأإؤئةۀيك")); check(make("Spaced", "abc").equals("a b c"), "spaced");
         System.out.println("good");
     }
     static String make(String name, String text) { for (String[] s : Groups.STYLES) if (s[0].equals(name)) return Styles.make(s, text); return null; }
