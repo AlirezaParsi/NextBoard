@@ -23,10 +23,12 @@ final class Gboard {
     static final String CLIPBOARD = "Clipboard", EDIT = "Text editing", CLOSE = "Close features menu", EMOJI = "Emoji keyboard", SCAN = "Scan Text";
     private final Context app;
     private final View window;
-    /** The English word and what the button is called in Gboard's language. */
-    private final Map<String, Set<String>> words = new HashMap<>(Map.of(CLIPBOARD, one(CLIPBOARD), EDIT, one(EDIT), CLOSE, one(CLOSE), EMOJI, one(EMOJI)));
-    { Set<String> s = one(SCAN); for (String e : new String[] { SCAN, "Scan Text with OCR", "Scan text with OCR" }) { s.add(e); words.put(e, s); } } // its label, and what it says to a blind user
-    private static Set<String> one(String s) { return new HashSet<>(Set.of(s)); }
+    /** The English word of a button and the numbers Gboard's texts have that say so. */
+    private final Map<String, Set<Integer>> words = new HashMap<>();
+    {
+        for (String e : new String[] { CLIPBOARD, EDIT, CLOSE, EMOJI, SCAN }) words.put(e, new HashSet<>());
+        for (String e : new String[] { "Scan Text with OCR", "Scan text with OCR" }) words.put(e, words.get(SCAN)); // its label, and what it says to a blind user
+    }
 
     Gboard(Context c, View window) {
         app = c;
@@ -34,26 +36,32 @@ final class Gboard {
         new Thread(this::learn, Start.TAG).start();
     }
 
-    /** Its texts have no names, but the English ones are known: whatever text has one of them in English is the word in its language too. */
+    /** Its texts have no names, but the English ones are known: whatever text has one of them in English is the word in every language. */
     private void learn() {
         try {
             Configuration en = new Configuration(app.getResources().getConfiguration());
             en.setLocale(Locale.ENGLISH);
-            Resources now = app.getResources(), english = app.createConfigurationContext(en).getResources();
+            Resources english = app.createConfigurationContext(en).getResources();
             int type = 0;
-            for (int t = 1; t < 0x60 && type == 0; t++) try { if (now.getResourceTypeName(0x7f000000 | t << 16).equals("string")) type = 0x7f000000 | t << 16; } catch (Resources.NotFoundException e) { }
+            for (int t = 1; t < 0x60 && type == 0; t++) try { if (english.getResourceTypeName(0x7f000000 | t << 16).equals("string")) type = 0x7f000000 | t << 16; } catch (Resources.NotFoundException e) { }
             if (type == 0) return;
             for (int id = type, missing = 0; missing < 2000 && id < type + 0xffff; id++) {
                 CharSequence e = english.getText(id, null);
                 missing = e == null ? missing + 1 : 0;
-                Set<String> w = e == null ? null : words.get(e.toString());
-                if (w != null) synchronized (words) { w.add(now.getText(id).toString()); }
+                Set<Integer> w = e == null ? null : words.get(e.toString());
+                if (w != null) synchronized (words) { w.add(id); }
             }
         } catch (Throwable e) { Log.e(Start.TAG, "words", e); }
     }
+    /** What [word] is on this button. Gboard writes them in the language of the layout and not of the phone, so the button itself has to be asked. */
+    private Set<String> names(View v, String word) {
+        Set<String> s = new HashSet<>(Set.of(word));
+        synchronized (words) { for (int id : words.get(word)) s.add(v.getResources().getText(id, word).toString()); }
+        return s;
+    }
     boolean is(View v, String word) {
         CharSequence d = v.getContentDescription();
-        synchronized (words) { return d != null && words.get(word).contains(d.toString()); }
+        return d != null && names(v, word).contains(d.toString());
     }
 
     View named(String id) {
@@ -72,6 +80,9 @@ final class Gboard {
         return new Rect(p[0], p[1], p[0] + Math.round(v.getWidth() * v.getScaleX()), p[1] + v.getHeight());
     }
 
+    /** Its own clipboard. */
+    boolean clipboardOpen() { return named("key_pos_clipboard_back_to_prime") != null; }
+    void leaveClipboard() { View v = named("key_pos_clipboard_back_to_prime"); if (v != null) tap(v); }
     private View menu() { return named("key_pos_header_access_points_menu"); }
     boolean menuOpen() { View m = menu(); return m != null && is(m, CLOSE); }
     /** Its emoji page, or the search there, which has letters again. */
@@ -89,7 +100,7 @@ final class Gboard {
         return all == null ? null : find(all, v -> {
             CharSequence d = v.getContentDescription();
             if (d == null || !refused) return d != null && v.isClickable() && is(v, EMOJI);
-            synchronized (words) { for (String w : words.get(EMOJI)) if (d.length() > w.length() && d.toString().startsWith(w)) return true; }
+            for (String w : names(v, EMOJI)) if (d.length() > w.length() && d.toString().startsWith(w)) return true;
             return false;
         });
     }

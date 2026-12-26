@@ -138,6 +138,9 @@ final class Deck extends FrameLayout {
         if (now == null) { if (open >= 0) show(-1); button.setVisibility(GONE); return true; }
         editor.place(now);
         terminal.look();
+        boolean was = theirs;
+        theirs = gboard.clipboardOpen();
+        if (theirs && !was && open < 0 && !busy) { show(0); post(gboard::leaveClipboard); return false; }
         int[] me = new int[2];
         getLocationInWindow(me);
         now.offset(-me[0], -me[1]);
@@ -158,6 +161,8 @@ final class Deck extends FrameLayout {
         if (off != null) Gboard.light(off);
         return toolbar(me) & emojiPage(me);
     }
+    /** Gboard's own clipboard is there. It can come up past [touched], by a slow tap or with a second finger: then ours instead, and the letters below it. */
+    private boolean theirs;
     private boolean waiting;
     private final Runnable emojiDone = this::emojiDone;
     private void emojiDone() { waiting = false; if (!busy && !gboard.menuOpen() && !gboard.emojiOpen()) emoji.back(); }
@@ -377,6 +382,7 @@ final class Deck extends FrameLayout {
     /** Open a page, -1 for the keyboard itself. */
     void show(int n) {
         if (n == open) return;
+        Log.i(Start.TAG, "page " + n);
         open = n;
         if (page.getChildCount() > 1) page.removeViewAt(1);
         panel.setVisibility(n < 0 ? GONE : VISIBLE);
