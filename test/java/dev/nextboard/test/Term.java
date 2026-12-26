@@ -19,7 +19,8 @@ public class Term extends Activity {
             for (int i = 0; i < s.length(); i++) if (s.charAt(i) == '\n') { text.setLength(at = 0); note("Enter"); } else if (s.charAt(i) == 127) back(); else text.insert(at++, s.charAt(i));
             note("text");
         }
-        private void note(String what) { if (shown != null) { Log.i("nbfield", what + " [" + this + "]"); shown.setText("$ " + text); } }
+        public String said = "";
+        private void note(String what) { said = what; if (shown != null) { Log.i("nbfield", what + " [" + this + "]"); shown.setText("$ " + text); } }
         @Override public boolean finishComposingText() { super.finishComposingText(); Editable e = getEditable(); out(e); e.clear(); return true; }
         @Override public boolean commitText(CharSequence s, int n) { super.commitText(s, n); Editable e = getEditable(); out(e); e.clear(); return true; }
         @Override public boolean deleteSurroundingText(int left, int right) { for (int i = 0; i < left; i++) sendKeyEvent(new KeyEvent(0, KeyEvent.KEYCODE_DEL)); return super.deleteSurroundingText(left, right); }

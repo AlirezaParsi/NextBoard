@@ -6,6 +6,8 @@ Public notes, shown on the release and by root apps. Write for people who use it
 ### Fixed
 * The Clipboard button sometimes opened Gboard's own clipboard. It happened when the keyboard was in another language than the phone, and Text editing, Scan and the emoji button had the same problem
 * Suggestions and corrections in Termux sometimes left wrong letters in the word
+* Ctrl, Alt and Win work with the letters of more layouts: Arabic, Russian, Ukrainian, Belarusian, Hebrew, Greek, Georgian, Thai and Korean. Before it was only Latin and Persian
+* The emoji button in fields that refuse emoji works with the Russian layout too
 
 ## v1.0.0
 The first public version. NextBoard puts into your Gboard what it is missing, and Gboard keeps its look, languages and updates.

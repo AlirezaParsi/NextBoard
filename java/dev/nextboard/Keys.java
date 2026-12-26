@@ -80,7 +80,29 @@ final class Keys {
         ime.onStartInputView(e, true);
     }
 
-    private static final String FA = "ضصثقفغعهخحجچشسیبلاتنمکگظطزرذدپو", EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,";
+    /** Letters and the key in their place on a computer, from Android's own layouts for those: Persian, what Arabic adds, Russian with Ukrainian and Belarusian, Hebrew, Greek, Georgian, Thai, Korean.
+     *  shortcut: one key for each letter, so Bulgarian and Serbian, which have the Russian ones in other places, get the Russian places; look at the layout's language when somebody asks. */
+    private static final String OTHER = "ضصثقفغعهخحجچشسیبلاتنمکگظطزرذدپو" +
+        "يكئءؤىة" +
+        "ёйцукенгшщзхъфывапролджэячсмитьбюїієў" +
+        "קראטוןםפשדגכעיחלךףזסבהנמצתץ" +
+        "ςερτυθιοπασδφγηξκλζχψωβνμ" +
+        "ქწერტყუიოპასდფგჰჯკლზხცვბნმ" +
+        "ๆไำพะรนยบลฟหกดเาสวงฃผปแอทมใฝ" +
+        "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔㅁㄴㅇㄹㅎㅗㅓㅏㅣㅋㅌㅊㅍㅠㅜㅡ",
+        LATIN = "qwertyuiop[]asdfghjkl;'zxcvbnm," +
+        "d;zxcnm" +
+        "`qwertyuiop[]asdfghjkl;'zxcvbnm,.]s'o" +
+        "ertyuiopasdfghjkl;zxcvbnm,." +
+        "wertyuiopasdfghjklzxcvbnm" +
+        "qwertyuiopasdfghjklzxcvbnm" +
+        "qwertiop[]asdfgkl;'\\zxcvm,./" +
+        "qwertyuiopasdfghjklzxcvbnm";
+    static char onComputer(char c) {
+        int n = OTHER.indexOf(Character.toLowerCase(c));
+        if (n < 0) return c;
+        return Character.isUpperCase(c) ? Character.toUpperCase(LATIN.charAt(n)) : LATIN.charAt(n);
+    }
 
     private final class Between extends InputConnectionWrapper {
         final InputConnection real;
@@ -90,9 +112,8 @@ final class Keys {
             if (SystemClock.uptimeMillis() < quiet) return true;
             String s = t == null ? "" : t.toString().trim();
             if (meta() == 0 || s.length() != 1) return false;
-            // on a Persian layout the key in the same place counts, as on a computer
-            int fa = FA.indexOf(s);
-            KeyEvent[] all = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(new char[] { fa < 0 ? s.charAt(0) : EN.charAt(fa) });
+            // on a layout with other letters the key in the same place counts, as on a computer
+            KeyEvent[] all = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(new char[] { onComputer(s.charAt(0)) });
             if (all == null) return false;
             chord(real, all);
             quiet = SystemClock.uptimeMillis() + 100;

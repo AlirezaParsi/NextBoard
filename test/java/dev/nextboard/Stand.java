@@ -418,6 +418,19 @@ public class Stand extends Activity {
                 if (!has.call().equals(says.get())) { if (bad++ == 0) first = "step " + i + " does " + k + ", terminal " + has.call() + ", keyboard " + says.get(); on(() -> { shell.clear(); return 0; }); l.forget(); }
                 if (n > 60) { on(() -> { shell.clear(); return 0; }); l.forget(); }
             }
+            // Ctrl from the page Keys and then C of the layout: Latin, Persian, Arabic, Russian, a capital one, Hebrew, Greek, Georgian, Thai, Korean
+            StringBuilder wrong = new StringBuilder();
+            for (String c : new String[] { "c", "ز", "ؤ", "с", "С", "ב", "ψ", "ც", "แ", "ㅊ" }) {
+                on(() -> { Keys.start(me.ime, shell, new EditorInfo(), false); deck.show(2); shell.said = ""; return 0; });
+                tap("Ctrl");
+                on(() -> { me.ime.getCurrentInputConnection().commitText(c, 1); return 0; });
+                has.call();
+                String s = on(() -> shell.said);
+                if (!s.equals("Ctrl KEYCODE_C")) wrong.append(c).append(" is ").append(s).append(", ");
+                SystemClock.sleep(150); // it drops the same text said twice
+            }
+            on(() -> { deck.show(-1); return 0; });
+            check("Ctrl and C in ten layouts " + wrong, wrong.length() == 0);
             check("5,000 things at random, " + bad + " times apart " + first, bad == 0);
         }
 

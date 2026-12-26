@@ -94,13 +94,13 @@ final class Gboard {
     }
     /** Its numbers and signs, ?123: they have the ABC key of the emoji page too. */
     boolean numbersOpen() { return named("key_pos_back_to_prime") != null && named("key_pos_space") != null; }
-    /** The emoji button in its menu. [refused]: the one that is off for this field, its name goes on with why. */
+    /** The emoji button in its menu. [refused]: the one that is off for this field, after its name come a comma and why. */
     View emojiTile(boolean refused) {
         View all = menuOpen() ? named("keyboard_holder") : null;
         return all == null ? null : find(all, v -> {
             CharSequence d = v.getContentDescription();
             if (d == null || !refused) return d != null && v.isClickable() && is(v, EMOJI);
-            for (String w : names(v, EMOJI)) if (d.length() > w.length() && d.toString().startsWith(w)) return true;
+            for (String w : names(v, EMOJI)) if (d.toString().startsWith(w + ",")) return true;
             return false;
         });
     }
