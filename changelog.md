@@ -1,7 +1,5 @@
 # NextBoard changelog
 
-Public notes, shown on the release and by root apps. Write for people who use it: what is new, what is fixed.
-
 ## v1.0.1
 ### Fixed
 * The Clipboard button sometimes opened Gboard's own clipboard. It happened when the keyboard was in another language than the phone, and Text editing, Scan and the emoji button had the same problem
