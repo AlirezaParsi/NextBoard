@@ -21,6 +21,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnectionWrapper;
+import android.view.inputmethod.InputConnection;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.TextView;
@@ -371,25 +373,33 @@ public class Stand extends Activity {
         /** Whatever a keyboard does, the terminal has to show what the keyboard believes, by letters, backspaces and arrows only. */
         private void terminal(Deck deck) throws Exception {
             dev.nextboard.test.Term.Shell shell = on(() -> new dev.nextboard.test.Term.Shell(deck));
-            Terminal.Line l = on(() -> new Terminal.Line(deck, shell, () -> { }));
+            // as from one app to another: what is said waits in the other one's queue, only a question waits for its answer
+            InputConnection far = new InputConnectionWrapper(shell, false) {
+                @Override public boolean commitText(CharSequence s, int n) { return main.post(() -> shell.commitText(s, n)); }
+                @Override public boolean deleteSurroundingText(int a, int b) { return main.post(() -> shell.deleteSurroundingText(a, b)); }
+                @Override public boolean sendKeyEvent(android.view.KeyEvent e) { return main.post(() -> shell.sendKeyEvent(e)); }
+                @Override public int getCursorCapsMode(int m) { try { return on(() -> shell.getCursorCapsMode(m)); } catch (Exception e) { throw new RuntimeException(e); } }
+            };
+            Callable<String> has = () -> { on(() -> 0); return on(shell::toString); }; // the keys too
+            Terminal.Line l = on(() -> new Terminal.Line(deck, far, () -> { }));
             java.util.function.Supplier<String> says = () -> { int[] p = l.places(); String s = l.getEditable().toString(); return s.substring(0, p[1]) + "|" + s.substring(p[1]); };
             // a word as it is typed, the suggestion that is tapped, and a correction taken back
             for (String s : new String[] { "h", "he", "hel" }) l.setComposingText(s, 1);
-            String typed = shell.toString();
+            String typed = has.call();
             l.commitText("hello ", 1);
             l.setComposingText("teh", 1); l.beginBatchEdit(); l.commitText("the", 1); l.commitText(" ", 1); l.endBatchEdit();
-            String fixed = shell.toString();
+            String fixed = has.call();
             l.beginBatchEdit(); l.deleteSurroundingText(4, 0); l.commitText("teh ", 1); l.endBatchEdit();
-            check("terminal: letters at once, a suggestion, a correction and back: " + typed + " " + fixed + " " + shell, typed.equals("hel|") && fixed.equals("hello the |") && shell.toString().equals("hello teh |"));
-            l.commitText("\n", 1); boolean empty = says.get().equals("|") && shell.toString().equals("|");
-            shell.commitText("old", 1);
+            check("terminal: letters at once, a suggestion, a correction and back: " + typed + " " + fixed + " " + has.call(), typed.equals("hel|") && fixed.equals("hello the |") && has.call().equals("hello teh |"));
+            l.commitText("\n", 1); boolean empty = says.get().equals("|") && has.call().equals("|");
+            far.commitText("old", 1);
             l.sendKeyEvent(Keys.event(0, android.view.KeyEvent.KEYCODE_DEL, 0));
-            check("Enter ends the line, a backspace goes on in what is not ours: " + shell, empty && shell.toString().equals("ol|"));
+            check("Enter ends the line, a backspace goes on in what is not ours: " + has.call(), empty && has.call().equals("ol|"));
             l.setComposingText("ab", 1); l.forget(); l.commitText("c", 1);
-            check("after a tap in the terminal nothing old is touched: " + shell, shell.toString().equals("olabc|") && says.get().equals("c|"));
+            check("after a tap in the terminal nothing old is touched: " + has.call(), has.call().equals("olabc|") && says.get().equals("c|"));
             java.util.Random r = new java.util.Random(7);
             String[] bits = { "a", "word", "سلام", "😀", "👩‍💻x", " ", "", "Ω≠", "aa" };
-            shell.clear(); l.forget();
+            on(() -> { shell.clear(); return 0; }); l.forget();
             int bad = 0;
             String first = "";
             for (int i = 0; i < 5000; i++) {
@@ -405,8 +415,8 @@ public class Stand extends Activity {
                 else if (k == 6) l.finishComposingText();
                 else l.setComposingText(s + bits[r.nextInt(bits.length)], 1);
                 if (many) { l.commitText(" ", 1); l.endBatchEdit(); }
-                if (!shell.toString().equals(says.get())) { if (bad++ == 0) first = "step " + i + " does " + k + ", terminal " + shell + ", keyboard " + says.get(); shell.clear(); l.forget(); }
-                if (n > 60) { shell.clear(); l.forget(); }
+                if (!has.call().equals(says.get())) { if (bad++ == 0) first = "step " + i + " does " + k + ", terminal " + has.call() + ", keyboard " + says.get(); on(() -> { shell.clear(); return 0; }); l.forget(); }
+                if (n > 60) { on(() -> { shell.clear(); return 0; }); l.forget(); }
             }
             check("5,000 things at random, " + bad + " times apart " + first, bad == 0);
         }

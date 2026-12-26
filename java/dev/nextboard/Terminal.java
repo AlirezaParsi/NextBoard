@@ -82,6 +82,8 @@ final class Terminal {
         /** What the terminal has. */
         private String sent = "";
         private int at, depth;
+        /** A key is on its way to the terminal. */
+        private boolean pressed;
 
         Line(View v, InputConnection real, Runnable told) { super(v, true); this.real = real; this.told = told; }
 
@@ -102,9 +104,10 @@ final class Terminal {
             if (end > 0 && Character.isLowSurrogate(now.charAt(now.length() - end))) end--;
             int old = sent.length() - end, fresh = now.length() - end;
             if (from < old || from < fresh) {
+                // what stands between the change and the cursor is written again, that needs no arrows
+                if (at > old) { fresh += at - old; old = at; }
                 move(sent, at, old);
-                if (from < old) real.deleteSurroundingText(sent.codePointCount(from, old), 0);
-                if (from < fresh) real.commitText(now.substring(from, fresh), 1);
+                write(rubOut(sent.codePointCount(from, old)) + now.substring(from, fresh));
                 at = fresh;
             }
             move(now, at, to);
@@ -117,8 +120,17 @@ final class Terminal {
             for (int i = 0; i < n; i++) key(to < from ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
         }
         private void key(int code) {
-            real.sendKeyEvent(Keys.event(KeyEvent.ACTION_DOWN, code, 0));
-            real.sendKeyEvent(Keys.event(KeyEvent.ACTION_UP, code, 0));
+            press(Keys.event(KeyEvent.ACTION_DOWN, code, 0));
+            press(Keys.event(KeyEvent.ACTION_UP, code, 0));
+        }
+        /** Termux writes text at once, but a key goes through Android's queue first, and so do the backspaces it makes of deleteSurroundingText: the text after them would be faster.
+         *  So a backspace is sent as the letter it is for a terminal, in one piece with the text. */
+        private static String rubOut(int n) { return "\u007f".repeat(n); }
+        private boolean press(KeyEvent e) { pressed = true; return real.sendKeyEvent(e); }
+        private void write(String s) {
+            // after the first answer the key is in the queue, after the second one it is through
+            if (pressed) { pressed = false; real.getCursorCapsMode(0); real.getCursorCapsMode(0); }
+            real.commitText(s, 1);
         }
 
         /** What stands in the terminal stays there, but is no longer ours to change. */
@@ -142,7 +154,7 @@ final class Terminal {
             int more = before - Math.max(0, Selection.getSelectionStart(getEditable()));
             beginBatchEdit(); super.deleteSurroundingText(before, after); endBatchEdit();
             // what was there before us
-            if (more > 0) real.deleteSurroundingText(more, 0);
+            if (more > 0) write(rubOut(more));
             return true;
         }
         @Override public synchronized boolean sendKeyEvent(KeyEvent e) {
@@ -152,7 +164,7 @@ final class Terminal {
                 if (e.getKeyCode() == KeyEvent.KEYCODE_DEL && plain && cursor > 0) return deleteSurroundingTextInCodePoints(1, 0);
                 forget();
             }
-            return real.sendKeyEvent(e);
+            return press(e);
         }
         @Override public boolean performEditorAction(int id) { forget(); key(KeyEvent.KEYCODE_ENTER); return true; }
         @Override public boolean performContextMenuAction(int id) { forget(); return real.performContextMenuAction(id); }

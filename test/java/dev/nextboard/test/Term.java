@@ -6,33 +6,34 @@ import android.util.Log;
 import android.view.*;
 import android.view.inputmethod.*;
 import android.widget.TextView;
-/** Takes text the way Termux does: no text field, letters go out when they are committed, a deletion is so many backspaces, and nobody can ask it for its text. */
+/** Takes text the way Termux does: no text field, letters go out when they are committed, a deletion is so many backspaces, and nobody can ask it for its text.
+ *  Letters are there at once, but every key, also those backspaces, goes through Android's queue and comes after what waits there already. */
 public class Term extends Activity {
     public static final class Shell extends BaseInputConnection {
         private final StringBuilder text = new StringBuilder();
         private int at;
         private final TextView shown;
-        public Shell(View v) { super(v, true); shown = v instanceof TextView ? (TextView) v : null; }
+        private final View view;
+        public Shell(View v) { super(v, true); view = v; shown = v instanceof TextView ? (TextView) v : null; }
         private void out(CharSequence s) {
-            for (int i = 0; i < s.length(); i++) if (s.charAt(i) == '\n') { text.setLength(at = 0); note("Enter"); } else text.insert(at++, s.charAt(i));
+            for (int i = 0; i < s.length(); i++) if (s.charAt(i) == '\n') { text.setLength(at = 0); note("Enter"); } else if (s.charAt(i) == 127) back(); else text.insert(at++, s.charAt(i));
             note("text");
         }
         private void note(String what) { if (shown != null) { Log.i("nbfield", what + " [" + this + "]"); shown.setText("$ " + text); } }
         @Override public boolean finishComposingText() { super.finishComposingText(); Editable e = getEditable(); out(e); e.clear(); return true; }
         @Override public boolean commitText(CharSequence s, int n) { super.commitText(s, n); Editable e = getEditable(); out(e); e.clear(); return true; }
         @Override public boolean deleteSurroundingText(int left, int right) { for (int i = 0; i < left; i++) sendKeyEvent(new KeyEvent(0, KeyEvent.KEYCODE_DEL)); return super.deleteSurroundingText(left, right); }
-        @Override public boolean sendKeyEvent(KeyEvent e) {
-            if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
-            int back = at > 0 ? at - text.offsetByCodePoints(at, -1) : 0;
+        private void back() { int n = at > 0 ? at - text.offsetByCodePoints(at, -1) : 0; text.delete(at - n, at); at -= n; }
+        @Override public boolean sendKeyEvent(KeyEvent e) { if (e.getAction() == KeyEvent.ACTION_DOWN) view.post(() -> key(e)); return true; }
+        private void key(KeyEvent e) {
             switch (e.getKeyCode()) {
-                case KeyEvent.KEYCODE_DEL: text.delete(at - back, at); at -= back; break;
-                case KeyEvent.KEYCODE_ENTER: out("\n"); return true;
-                case KeyEvent.KEYCODE_DPAD_LEFT: at -= back; break;
+                case KeyEvent.KEYCODE_DEL: back(); break;
+                case KeyEvent.KEYCODE_ENTER: out("\n"); return;
+                case KeyEvent.KEYCODE_DPAD_LEFT: if (at > 0) at = text.offsetByCodePoints(at, -1); break;
                 case KeyEvent.KEYCODE_DPAD_RIGHT: if (at < text.length()) at = text.offsetByCodePoints(at, 1); break;
                 default: if (!e.isCtrlPressed() && e.getUnicodeChar() > 0) out(new String(Character.toChars(e.getUnicodeChar())));
             }
             note((e.isCtrlPressed() ? "Ctrl " : "") + KeyEvent.keyCodeToString(e.getKeyCode()));
-            return true;
         }
         public void clear() { text.setLength(at = 0); }
         @Override public String toString() { return text.substring(0, at) + "|" + text.substring(at); }
