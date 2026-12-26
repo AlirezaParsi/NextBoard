@@ -1,0 +1,58 @@
+# Other letters that look like another font in every app, in the order of the list. A line each: name | kind | what
+# "=": instead of A-Z, a-z and 0-9, each a list or where it starts (what Unicode keeps elsewhere make.py finds), "-" when there are none. "<": the same, and backwards
+# "+": behind every character. "~": before and after the whole. U+... is the sign with this number
+# Only for Persian and Arabic, which have no other alphabet in Unicode that phones can draw: "ـ": between letters that join. "ء": behind every letter. "گ": other shapes of single letters, in pairs, with $ only at the end of a word. "﴿": before and after the whole
+Script | = | U+1D4D0 | U+1D4EA | -
+Gothic | = | U+1D56C | U+1D586 | -
+Outline | = | U+1D538 | U+1D552 | U+1D7D8
+Bold | = | U+1D5D4 | U+1D5EE | U+1D7EC
+Italic | = | U+1D608 | U+1D622 | -
+Bold italic | = | U+1D63C | U+1D656 | -
+Book bold | = | U+1D400 | U+1D41A | U+1D7CE
+Book italic | = | U+1D434 | U+1D44E | -
+Book bold italic | = | U+1D468 | U+1D482 | -
+Thin script | = | U+1D49C | U+1D4B6 | -
+Thin gothic | = | U+1D504 | U+1D51E | -
+Typewriter | = | U+1D670 | U+1D68A | U+1D7F6
+Small capitals | = | - | ᴀ ʙ ᴄ ᴅ ᴇ ꜰ ɢ ʜ ɪ ᴊ ᴋ ʟ ᴍ ɴ ᴏ ᴘ ǫ ʀ ꜱ ᴛ ᴜ ᴠ ᴡ x ʏ ᴢ | -
+Circles | = | U+24B6 | U+24D0 | ⓪ ① ② ③ ④ ⑤ ⑥ ⑦ ⑧ ⑨
+Dark circles | = | U+1F150 | U+1F150 | ⓿ ❶ ❷ ❸ ❹ ❺ ❻ ❼ ❽ ❾
+Squares | = | U+1F130 | U+1F130 | -
+Dark squares | = | U+1F170 | U+1F170 | -
+Brackets | = | U+249C | U+249C | 0 ⑴ ⑵ ⑶ ⑷ ⑸ ⑹ ⑺ ⑻ ⑼
+Wide | = | U+FF21 | U+FF41 | U+FF10
+Small above | = | ᴬ ᴮ ᶜ ᴰ ᴱ ᶠ ᴳ ᴴ ᴵ ᴶ ᴷ ᴸ ᴹ ᴺ ᴼ ᴾ ᑫ ᴿ ˢ ᵀ ᵁ ⱽ ᵂ ˣ ʸ ᶻ | ᵃ ᵇ ᶜ ᵈ ᵉ ᶠ ᵍ ʰ ⁱ ʲ ᵏ ˡ ᵐ ⁿ ᵒ ᵖ ᑫ ʳ ˢ ᵗ ᵘ ᵛ ʷ ˣ ʸ ᶻ | ⁰ ¹ ² ³ ⁴ ⁵ ⁶ ⁷ ⁸ ⁹
+Upside down | < | ∀ ᗺ Ɔ ᗡ Ǝ Ⅎ ⅁ H I ſ ʞ ⅂ W N O Ԁ Ò ᴚ S ⊥ ∩ Λ M X ⅄ Z | ɐ q ɔ p ǝ ɟ ƃ ɥ ᴉ ɾ ʞ l ɯ u o d b ɹ s ʇ n ʌ ʍ x ʎ z | 0 Ɩ ᄅ Ɛ ㄣ ϛ 9 ㄥ 8 6
+Underlined | + | U+0332
+Double underlined | + | U+0333
+Struck out | + | U+0336
+Slashed | + | U+0338
+Wave through it | + | U+0334
+Line above | + | U+0305
+Dots above | + | U+0308
+Spaced | + | U+0020
+Calligraphic | گ | ک ڪ ك ڪ ی$ ے ي$ ے ه$ ہ
+Stretched | ـ | ـ
+Stretched far | ـ | ـــ
+Hearts between | ـ | ـ♡ـ
+Flowers between | ـ | ـ✿ـ
+Leaves between | ـ | ـ⸙ـ
+Stars between | ـ | ـ★ـ
+Arcs | ـ | ـU+035CU+0361ـ
+Small alefs | ـ | ـU+0670ـ
+Apart | ـ | U+200C
+Vowels | ء | U+0650U+064E
+Diamonds above | ء | U+06EB
+Diamonds below | ء | U+06EA
+Rings above | ء | U+06DF
+Waves above | ء | U+0653
+Ornate brackets | ﴿ | ﴿ | ﴾
+Stars | ~ | ★彡 | 彡★
+Wings | ~ | ꧁༺ | ༻꧂
+Hearts | ~ | ♡ | ♡
+Leaves | ~ | ⸙ | ⸙
+Buds | ~ | ❦ | ❧
+Waves behind | ~ | | ࿐
+Ribbon | ~ | ʚ | ɞ
+Corners | ~ | 『 | 』
+Steps | ~ | ▁▂▃▅▆ | ▆▅▃▂▁

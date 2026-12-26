@@ -1,0 +1,20 @@
+[package]
+name = "nextboard"
+version = "0.1.0"
+edition = "2021"
+description = "Gives Gboard our panel when it starts. In every other app it is unloaded at once."
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+# only for test/probe.sh: the start code without Zygisk
+probe = []
+
+[dependencies]
+libc = "0.2.169"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

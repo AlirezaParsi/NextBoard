@@ -1,0 +1,131 @@
+# Builds NextBoard from this source and publishes it as a release, then writes update.json, where root apps look for a new version.
+# Run by hand (Actions > release > Run workflow). Without "publish" it only builds and checks, the zip is under the run: do that first.
+# Releases are immutable (a setting of the repo, the KernelSU store asks for it): once published, zip and tag stay as they are, and the version cannot be used
+# again, also not after deleting it. Something wrong in it: the next version. The store takes a new release by itself.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      custom_version:
+        description: "Version (e.g. 1.0.0), with its part in changelog.md"
+        type: string
+        required: true
+      publish:
+        description: "Publish it (off = only build and check)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the version code counts the commits
+
+      - name: version
+        id: version
+        env:
+          V: ${{ inputs.custom_version }}
+        run: |
+          # 1.0.0 or v1.0.0 both work; the tag adds the v
+          v="${V#v}"
+          [[ "$v" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "::error::not a version: $v"; exit 1; }
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: may it go out
+        run: |
+          python3 .github/public_text.py "$VERSION"
+          # the tag counts too: it can outlive its release
+          for what in releases/tags git/ref/tags; do
+            if gh api "repos/$GITHUB_REPOSITORY/$what/v$VERSION" >/dev/null 2>&1; then echo "::error::v$VERSION is out already, a published version cannot be replaced: take the next one"; exit 1; fi
+          done
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: build
+        run: |
+          # what counts as a symbol comes from Python's own table, so the same one as where it was tested
+          python3 -c 'import unicodedata as u; assert u.unidata_version == "16.0.0", u.unidata_version'
+          rustup toolchain install stable --profile minimal --target aarch64-linux-android
+          rustup default stable
+          export ANDROID_JAR="$ANDROID_HOME/platforms/android-36/android.jar"
+          export PATH="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1):$PATH"
+          export CARGO_BUILD_TARGET=aarch64-linux-android
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang"
+          bash build.sh zip
+          mv out/NextBoard.zip "NextBoard-$VERSION.zip"
+
+      - name: check the zip
+        run: |
+          bash .github/check-zip.sh "NextBoard-$VERSION.zip"
+          new=$(unzip -p "NextBoard-$VERSION.zip" module.prop | sed -n 's/^versionCode=//p')
+          old=$(python3 -c 'import json; print(json.load(open("update.json"))["versionCode"])' 2>/dev/null || echo 0)
+          [ "$new" -gt "$old" ] || { echo "::error::version code $new is not above $old, root apps would not offer it"; exit 1; }
+
+      - name: release notes
+        run: |
+          sed -n "/^## v${VERSION}\$/,/^## v/p" changelog.md | sed '1d;/^## v/d' > notes.md
+          cat notes.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NextBoard-${{ env.VERSION }}
+          path: |
+            NextBoard-${{ env.VERSION }}.zip
+            notes.md
+
+  # apart from the build, so that only this may write to the repo
+  publish:
+    needs: build
+    if: inputs.publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: NextBoard-${{ needs.build.outputs.version }}
+          path: ${{ runner.temp }}/new
+
+      - name: publish
+        run: |
+          [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .visibility)" = public ] || { echo "::error::the repo is not public yet, nobody could load the release"; exit 1; }
+          # the zip goes in while it is a draft, publishing locks it. Only a draft that a failed run left is ever deleted, never a release
+          case "$(gh release view "v$VERSION" --json isDraft --jq .isDraft 2>/dev/null || true)" in
+            true) gh release delete "v$VERSION" --yes ;;
+            false) echo "::error::v$VERSION is published already"; exit 1 ;;
+          esac
+          gh release create "v$VERSION" "$RUNNER_TEMP/new/NextBoard-$VERSION.zip" --target "$GITHUB_SHA" --draft --title "NextBoard $VERSION" --notes-file "$RUNNER_TEMP/new/notes.md"
+          gh release edit "v$VERSION" --draft=false
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" --jq .immutable)" = true ] || echo "::warning::v$VERSION is not immutable, the store will not take it"
+
+      - name: update.json
+        run: |
+          # after the release, so nobody is sent to a file that is not there
+          code=$(unzip -p "$RUNNER_TEMP/new/NextBoard-$VERSION.zip" module.prop | sed -n 's/^versionCode=//p')
+          printf '{\n  "version": "%s",\n  "versionCode": %s,\n  "zipUrl": "%s",\n  "changelog": "%s"\n}\n' "$VERSION" "$code" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/NextBoard-$VERSION.zip" "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/changelog.md" > update.json
+          python3 -m json.tool update.json
+          git add update.json
+          git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "NextBoard $VERSION for root apps"
+          git push -q origin HEAD:main

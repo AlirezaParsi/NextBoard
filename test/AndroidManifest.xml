@@ -1,0 +1,17 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.nextboard.test">
+  <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36"/>
+  <uses-permission android:name="android.permission.REORDER_TASKS"/>
+  <uses-permission android:name="android.permission.CAMERA"/>
+  <queries><package android:name="com.google.android.gms"/></queries>
+  <application android:label="NextBoard test" android:hasCode="true">
+    <activity android:name=".Field" android:exported="true"/>
+    <activity android:name=".Old" android:exported="true" android:enableOnBackInvokedCallback="false"/>
+    <activity android:name="dev.nextboard.Stand" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar"/>
+    <activity android:name=".Web" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar"/>
+    <activity android:name=".Term" android:exported="true"/>
+    <activity android:name="dev.nextboard.Show" android:exported="true" android:taskAffinity="dev.nextboard.show" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"/>
+    <provider android:name=".Files" android:authorities="dev.nextboard.test.fileprovider" android:exported="false" android:grantUriPermissions="true"/>
+  </application>
+  <instrumentation android:name="dev.nextboard.Reads" android:targetPackage="dev.nextboard.test"/>
+  <instrumentation android:name="dev.nextboard.Stand$Go" android:targetPackage="dev.nextboard.test"/>
+</manifest>

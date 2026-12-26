@@ -1,0 +1,28 @@
+name: Problem or idea
+description: Something in NextBoard does not work, or is missing
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you did, what you saw, and in which app. Please leave private texts out of pictures of the clipboard.
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: NextBoard and Gboard version
+      description: NextBoard's is in the root app, Gboard's in its settings under About
+    validations:
+      required: true
+  - type: input
+    id: root
+    attributes:
+      label: Root app and Zygisk
+      description: For example KernelSU with Zygisk Next

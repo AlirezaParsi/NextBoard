@@ -1,0 +1,128 @@
+//! The part Zygisk loads into every app that starts. Not Gboard (nearly always): it is unloaded at once. Gboard: the root half
+//! sends the panel (deck.dex, java/), this part starts it (`Start.begin`) and goes too. The panel is read anew at every start of Gboard, so a
+//! new one needs no restart of the phone.
+
+#[allow(dead_code)]
+mod zygisk_api;
+
+use std::ffi::{c_char, c_int, c_void, CStr};
+use std::io::Read;
+use std::os::fd::{AsRawFd, FromRawFd};
+use std::os::unix::net::UnixStream;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, OnceLock};
+use std::time::Duration;
+use zygisk_api::{text, Api, AppArgs, Env, Module, Obj, Opt, Table};
+
+const APP: &str = "com.google.android.inputmethod.latin";
+const DIR: &str = "/data/adb/modules/nextboard";
+
+static API: OnceLock<Api> = OnceLock::new();
+/// The JNIEnv of the thread Zygisk calls us on.
+static ENV: AtomicUsize = AtomicUsize::new(0);
+static DEX: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+
+#[link(name = "log")]
+extern "C" { fn __android_log_write(priority: c_int, tag: *const c_char, text: *const c_char) -> c_int; }
+fn log(s: &CStr) { unsafe { __android_log_write(6, c"nextboard".as_ptr(), s.as_ptr()) }; }
+
+fn unload() { if let Some(a) = API.get() { a.set_option(Opt::DlcloseModule); } }
+
+extern "C" fn pre_app(_: *mut c_void, args: *mut c_void) {
+    let dex = || {
+        let api = API.get()?;
+        let args = unsafe { AppArgs::read(args, api.version) }?;
+        if unsafe { text(ENV.load(Ordering::Relaxed) as Env, *args.nice_name.as_ref()?) }? != APP { return None; }
+        let mut s = api.companion()?;
+        s.set_read_timeout(Some(Duration::from_secs(2))).ok()?;
+        let mut all = Vec::new();
+        s.read_to_end(&mut all).ok()?;
+        // the size comes first: half a file is none
+        let (size, dex) = all.split_first_chunk::<4>()?;
+        (dex.starts_with(b"dex\n") && dex.len() == u32::from_le_bytes(*size) as usize).then(|| dex.to_vec())
+    };
+    match dex() { Some(d) => if let Ok(mut s) = DEX.lock() { *s = d }, None => unload() }
+}
+
+extern "C" fn post_app(_: *mut c_void, _: *const c_void) {
+    let dex = DEX.lock().map(|mut d| std::mem::take(&mut *d)).unwrap_or_default();
+    if dex.is_empty() { return; }
+    if unsafe { start(ENV.load(Ordering::Relaxed) as Env, &dex) }.is_none() { log(c"the panel did not start"); }
+    unload();
+}
+
+/// Android's own code calls us here, so its hidden parts are open to us; the panel gets the few it needs. Then its classes are loaded and run.
+unsafe fn start(env: Env, dex: &[u8]) -> Option<()> {
+    // places in the JNI table (jni.h)
+    macro_rules! jni { ($n:literal, $($t:ty),* => $r:ty) => { std::mem::transmute::<*const c_void, extern "C" fn(Env, $($t),*) -> $r>((**env)[$n]) } }
+    type S = *const c_char;
+    let bad = jni!(228, => u8);
+    let ok = |o: Obj| {
+        if bad(env) != 0 { jni!(16, => ())(env); jni!(17, => ())(env); return None; }
+        (!o.is_null()).then_some(o)
+    };
+    let class = |n: &CStr| ok(jni!(6, S => Obj)(env, n.as_ptr()));
+    let method = |c: Obj, n: &CStr, t: &CStr| ok(jni!(33, Obj, S, S => Obj)(env, c, n.as_ptr(), t.as_ptr()));
+    let fixed = |c: Obj, n: &CStr, t: &CStr| ok(jni!(113, Obj, S, S => Obj)(env, c, n.as_ptr(), t.as_ptr()));
+    let string = |s: &CStr| ok(jni!(167, S => Obj)(env, s.as_ptr()));
+    let none: [Obj; 0] = [];
+
+    let vm = class(c"dalvik/system/VMRuntime")?;
+    let run = ok(jni!(116, Obj, Obj, *const Obj => Obj)(env, vm, fixed(vm, c"getRuntime", c"()Ldalvik/system/VMRuntime;")?, none.as_ptr()))?;
+    let open = [c"Landroid/app/ActivityThread", c"Landroid/app/LoadedApk;", c"Landroid/inputmethodservice/InputMethodService;"];
+    let list = ok(jni!(172, c_int, Obj, Obj => Obj)(env, open.len() as c_int, class(c"java/lang/String")?, std::ptr::null_mut()))?;
+    for (i, s) in open.iter().enumerate() { jni!(174, Obj, c_int, Obj => ())(env, list, i as c_int, string(s)?); }
+    let exempt = method(vm, c"setHiddenApiExemptions", c"([Ljava/lang/String;)V")?;
+    jni!(63, Obj, Obj, *const Obj => ())(env, run, exempt, [list].as_ptr());
+    ok(run)?;
+
+    let bytes = ok(jni!(176, c_int => Obj)(env, dex.len() as c_int))?;
+    jni!(208, Obj, c_int, c_int, *const u8 => ())(env, bytes, 0, dex.len() as c_int, dex.as_ptr());
+    let buffer = class(c"java/nio/ByteBuffer")?;
+    let wrapped = ok(jni!(116, Obj, Obj, *const Obj => Obj)(env, buffer, fixed(buffer, c"wrap", c"([B)Ljava/nio/ByteBuffer;")?, [bytes].as_ptr()))?;
+    let loader = class(c"dalvik/system/InMemoryDexClassLoader")?;
+    let init = method(loader, c"<init>", c"(Ljava/nio/ByteBuffer;Ljava/lang/ClassLoader;)V")?;
+    let own = ok(jni!(30, Obj, Obj, *const Obj => Obj)(env, loader, init, [wrapped, std::ptr::null_mut()].as_ptr()))?;
+    let find = method(loader, c"loadClass", c"(Ljava/lang/String;)Ljava/lang/Class;")?;
+    let entry = ok(jni!(36, Obj, Obj, *const Obj => Obj)(env, own, find, [string(c"dev.nextboard.Start")?].as_ptr()))?;
+    jni!(143, Obj, Obj, *const Obj => ())(env, entry, fixed(entry, c"begin", c"()V")?, none.as_ptr());
+    ok(entry).map(drop)
+}
+
+/// What we register with. In the library itself and not allocated: it is gone when the library is.
+static mut RECORD: Module = Module { version: 0, this: std::ptr::null_mut(), pre_app, post_app, pre_server, post_server };
+extern "C" fn pre_server(_: *mut c_void, _: *mut c_void) { unload(); }
+extern "C" fn post_server(_: *mut c_void, _: *const c_void) {}
+
+#[no_mangle]
+unsafe extern "C" fn zygisk_module_entry(table: *mut Table, env: Env) {
+    ENV.store(env as usize, Ordering::Relaxed);
+    if let Some(api) = Api::register(table, std::ptr::addr_of_mut!(RECORD)) { let _ = API.set(api); }
+}
+
+/// The root half. Switched off in the root app: nothing, already from Gboard's next start on.
+#[no_mangle]
+unsafe extern "C" fn zygisk_companion_entry(fd: c_int) {
+    let s = UnixStream::from_raw_fd(fd);
+    if std::path::Path::new(DIR).join("disable").exists() { return; }
+    let Ok(dex) = std::fs::read(format!("{DIR}/deck.dex")) else { return };
+    let all = [&(dex.len() as u32).to_le_bytes()[..], &dex].concat();
+    let mut left = &all[..];
+    // a plain write to a side that hung up would end this process
+    while !left.is_empty() {
+        let n = libc::send(s.as_raw_fd(), left.as_ptr().cast(), left.len(), libc::MSG_NOSIGNAL);
+        if n <= 0 { return; }
+        left = &left[n as usize..];
+    }
+}
+
+/// For test/probe.sh: runs the start code in a process of its own, with the panel the variable NEXTBOARD_DEX names.
+#[cfg(feature = "probe")]
+#[no_mangle]
+unsafe extern "C" fn JNI_OnLoad(vm: *mut *const [*const c_void; 8], _: *mut c_void) -> c_int {
+    let mut env: Env = std::ptr::null_mut();
+    std::mem::transmute::<*const c_void, extern "C" fn(*mut *const [*const c_void; 8], *mut Env, c_int) -> c_int>((**vm)[6])(vm, &mut env, 0x10006);
+    let dex = std::env::var("NEXTBOARD_DEX").ok().and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
+    println!("start code: {:?}, with half a panel: {:?}", start(env, &dex), start(env, &dex[..dex.len() / 2]));
+    0x10006
+}

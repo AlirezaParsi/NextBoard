@@ -1,0 +1,450 @@
+package dev.nextboard;
+
+import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.content.res.ColorStateList;
+import android.inputmethodservice.InputMethodService;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
+import android.view.PixelCopy;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewTreeObserver;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+
+/** Our pages. They cover the keyboard, and Gboard's own buttons open them: Clipboard, Text editing, and one more that we put into its toolbar for the computer keys.
+ *  This view lies over the whole window of the keyboard and takes only the touches on its own parts. */
+final class Deck extends FrameLayout {
+    private static final int BAR = 44;
+    /** The margin a view of Gboard had before us. Any number an app's own ids may have. */
+    private static final int HAD = 0x7fffff01;
+
+    final InputMethodService ime;
+    final Keys keys;
+    final Clips clips;
+    final Editor editor;
+    /** For all that reads, writes or measures much: the keyboard's own thread has to stay free. */
+    final ExecutorService work = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), new ThreadPoolExecutor.DiscardPolicy());
+    final Symbols symbols;
+    final Styles styles;
+    final Scan scan;
+    private final Emoji emoji;
+    private final Terminal terminal;
+    private final Back back;
+    private Gboard gboard;
+    private LinearLayout page, tabs;
+    private FrameLayout panel;
+    /** In Gboard's toolbar; with a modifier on it is that one's name. */
+    private KeysButton button;
+    /** Below Gboard's emoji. */
+    private TextView more;
+    private int open = -1;
+    private Rect place = new Rect();
+    int base, text, dim, key, special, accent, onAccent;
+
+    static String say(String en, String fa) { return Locale.getDefault().getLanguage().equals("fa") ? fa : en; }
+
+    private static Deck last;
+    static void attach(InputMethodService ime) {
+        try {
+            // Android makes the keyboard anew now and then: the one before must not save what is copied a second time
+            if (last != null) { last.clips.end(); last.work.shutdown(); }
+            Deck d = last = new Deck(ime);
+            d.add();
+            d.watchTouches();
+            Log.i(Start.TAG, "in, build " + Build.ID);
+        } catch (Throwable e) { Log.e(Start.TAG, "attach", e); }
+    }
+
+    private Deck(InputMethodService ime) {
+        super(ime);
+        this.ime = ime;
+        keys = new Keys(this);
+        clips = new Clips(this);
+        editor = new Editor(this);
+        symbols = new Symbols(this);
+        styles = new Styles(this);
+        scan = new Scan(this);
+        emoji = new Emoji(ime);
+        terminal = new Terminal(this);
+        back = new Back(ime, this::goBack);
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        colors(ime.getColor(night ? android.R.color.system_neutral1_900 : android.R.color.system_neutral1_50));
+        build();
+    }
+
+    int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+
+    // ---- our place in the keyboard's window
+
+    private void add() {
+        Window w = ime.getWindow().getWindow();
+        if (getParent() == null) w.addContentView(this, new LayoutParams(-1, -1));
+    }
+
+    private final ViewTreeObserver.OnPreDrawListener follow = () -> {
+        try { return follow(); } catch (Throwable e) { Log.e(Start.TAG, "follow", e); return true; }
+    };
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        gboard = new Gboard(ime, getRootView());
+        getViewTreeObserver().addOnPreDrawListener(follow);
+    }
+
+    /** When the phone is turned or its look changes, Android builds the keyboard's window anew, without us. */
+    @Override protected void onDetachedFromWindow() {
+        getViewTreeObserver().removeOnPreDrawListener(follow);
+        editor.detach();
+        super.onDetachedFromWindow();
+        View decor = ime.getWindow().getWindow().getDecorView();
+        decor.post(() -> { if (decor.isAttachedToWindow()) add(); });
+    }
+
+    @Override protected void onWindowVisibilityChanged(int v) {
+        super.onWindowVisibilityChanged(v);
+        if (v == VISIBLE) { postDelayed(this::matchColor, 300); postDelayed(this::again, 250); }
+        else { busy = false; cover.setVisibility(GONE); show(-1); editor.detach(); keys.release(); emoji.back(); }
+    }
+
+    /** The keyboard went away in the middle of an edit: nothing is lost. */
+    private void again() { if (isShown() && ime.isInputViewShown()) editor.attach(); }
+    /** Of the keyboard, in the window. */
+    Rect place() { return gboard == null ? null : gboard.place(); }
+
+    /** Before every picture: stay where the keyboard is, also small, floating or turned. False: something moved, no picture before it is in its new place. */
+    private boolean follow() {
+        Rect now = gboard.place();
+        if (now == null) { if (open >= 0) show(-1); button.setVisibility(GONE); return true; }
+        editor.place(now);
+        terminal.look();
+        int[] me = new int[2];
+        getLocationInWindow(me);
+        now.offset(-me[0], -me[1]);
+        if (!now.equals(place)) {
+            place = now;
+            LayoutParams p = new LayoutParams(now.width(), now.height());
+            p.gravity = Gravity.TOP | Gravity.LEFT;
+            p.leftMargin = now.left;
+            p.topMargin = now.top;
+            panel.setLayoutParams(p);
+            // the keyboard may reach under Android's own bar at the bottom
+            WindowInsets w = getRootWindowInsets();
+            int free = getRootView().getHeight() - me[1] - (w == null ? 0 : w.getInsets(WindowInsets.Type.navigationBars()).bottom);
+            page.setPadding(dp(4), 0, dp(4), Math.max(0, now.bottom - free) + dp(4));
+        }
+        if (emoji.on() && !busy) { if (gboard.menuOpen() || gboard.emojiOpen()) { waiting = false; removeCallbacks(emojiDone); } else if (!waiting) { waiting = true; postDelayed(emojiDone, 700); } }
+        View off = gboard.menuOpen() && emoji.refused() ? gboard.emojiTile(true) : null;
+        if (off != null) Gboard.light(off);
+        return toolbar(me) & emojiPage(me);
+    }
+    private boolean waiting;
+    private final Runnable emojiDone = this::emojiDone;
+    private void emojiDone() { waiting = false; if (!busy && !gboard.menuOpen() && !gboard.emojiOpen()) emoji.back(); }
+
+    /** Our button at the end of Gboard's, which move together for it. Also beside suggestions, so that nothing jumps while the user types. */
+    private boolean toolbar(int[] me) {
+        LinearLayout strip = open >= 0 ? null : gboard.strip();
+        button.setVisibility(strip == null ? GONE : VISIBLE);
+        if (strip == null) return true;
+        int wide = button.width();
+        Rect r = Gboard.at(strip);
+        boolean mirrored = strip.getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+        button.place(mirrored ? r.left - me[0] : r.right - me[0] - wide, r.top - me[1], wide, r.height());
+        if (strip.getPaddingEnd() == wide) return true;
+        strip.setPaddingRelative(strip.getPaddingStart(), strip.getPaddingTop(), wide, strip.getPaddingBottom());
+        return false;
+    }
+
+    /** One more tab below Gboard's emoji, and one more key beside the space bar of its numbers. */
+    private boolean emojiPage(int[] me) {
+        View tabs = open >= 0 || busy ? null : gboard.emojiTabs();
+        more.setVisibility(tabs == null ? GONE : VISIBLE);
+        if (tabs == null) return true;
+        MarginLayoutParams p = (MarginLayoutParams) tabs.getLayoutParams();
+        Rect r = Gboard.at(tabs);
+        View dot = gboard.numbersOpen() ? Gboard.after(tabs) : null;
+        int wide = dot == null ? dp(58) : dot.getWidth();
+        Integer had = (Integer) tabs.getTag(HAD);
+        if (had == null) tabs.setTag(HAD, had = p.rightMargin);
+        if (Math.abs(p.rightMargin - had - wide) > dp(2)) { // the keys share the row, so each change moves their width a little too
+            p.rightMargin = had + wide;
+            tabs.setLayoutParams(p);
+            return false;
+        }
+        LayoutParams l = (LayoutParams) more.getLayoutParams();
+        int x = r.right - me[0] + dp(5), y = r.top - me[1], w = wide - dp(8), h = r.height();
+        // a key is drawn smaller than it is, by its padding
+        if (dot != null) { x += dot.getPaddingLeft() - dp(5); y += dot.getPaddingTop(); w = wide - dot.getPaddingLeft() - dot.getPaddingRight(); h -= dot.getPaddingTop() + dot.getPaddingBottom(); }
+        if (l.leftMargin == x && l.topMargin == y && l.width == w && l.height == h) return true;
+        l.leftMargin = x; l.topMargin = y; l.width = w; l.height = h;
+        more.setLayoutParams(l);
+        more.setBackground(face(key, dot == null ? 21 : 8));
+        return true;
+    }
+
+    // ---- Gboard's own buttons
+
+    /** Every touch in the keyboard's window goes by here before anyone gets it. */
+    private void watchTouches() {
+        Window w = ime.getWindow().getWindow();
+        Window.Callback real = w.getCallback();
+        w.setCallback((Window.Callback) Proxy.newProxyInstance(Deck.class.getClassLoader(), new Class<?>[] { Window.Callback.class }, (me, m, a) -> {
+            if (m.getName().equals("dispatchTouchEvent")) try { a = new Object[] { touched((MotionEvent) a[0]) }; } catch (Throwable e) { Log.e(Start.TAG, "touch", e); }
+            try { return m.invoke(real, a); } catch (InvocationTargetException e) { throw e.getCause(); }
+        }));
+    }
+    private Runnable tapped;
+    private float downX, downY;
+    /** A short tap on one of the buttons we take over ends for Gboard as no tap. A long one, to move the button, stays Gboard's. */
+    private MotionEvent touched(MotionEvent e) {
+        int x = (int) e.getX(), y = (int) e.getY();
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_OUTSIDE: terminal.outside(); break;
+            case MotionEvent.ACTION_DOWN:
+                downX = e.getX(); downY = e.getY();
+                tapped = open >= 0 || gboard == null ? null
+                    : gboard.hit(Gboard.CLIPBOARD, x, y) ? () -> openFromGboard(0)
+                    : gboard.hit(Gboard.EDIT, x, y) ? () -> openFromGboard(1)
+                    : gboard.hit(Gboard.SCAN, x, y) ? () -> openFromGboard(SCAN)
+                    : emoji.refused() && on(gboard.emojiTile(true), x, y) ? this::pictureThenEmoji : null;
+                break;
+            case MotionEvent.ACTION_MOVE:
+                if (Math.hypot(e.getX() - downX, e.getY() - downY) > dp(12)) tapped = null;
+                break;
+            case MotionEvent.ACTION_UP:
+                Runnable go = tapped;
+                tapped = null;
+                if (go == null || e.getEventTime() - e.getDownTime() > ViewConfiguration.getLongPressTimeout()) break;
+                post(go);
+                MotionEvent no = MotionEvent.obtain(e);
+                no.setAction(MotionEvent.ACTION_CANCEL);
+                return no;
+            case MotionEvent.ACTION_POINTER_DOWN: case MotionEvent.ACTION_CANCEL: tapped = null;
+        }
+        return e;
+    }
+    private static boolean on(View v, int x, int y) { return v != null && Gboard.at(v).contains(x, y); }
+    private void openFromGboard(int n) {
+        tick(this);
+        show(n);
+        if (gboard.menuOpen()) gboard.tapMenu(); // below our page, so that ABC goes to the letters
+    }
+
+    /** On the way to the emoji. Below what we show meanwhile Gboard builds its keyboard anew, opens its menu and then the emoji. */
+    private boolean busy;
+    private ImageView cover;
+    private void pictureThenEmoji() {
+        tick(this);
+        Rect r = new Rect(place);
+        int[] me = new int[2];
+        getLocationInWindow(me);
+        Bitmap b = Bitmap.createBitmap(r.width(), r.height(), Bitmap.Config.ARGB_8888);
+        Rect from = new Rect(r);
+        from.offset(me[0], me[1]);
+        PixelCopy.request(ime.getWindow().getWindow(), from, b, done -> {
+            if (done == PixelCopy.SUCCESS) {
+                LayoutParams p = new LayoutParams(r.width(), r.height());
+                p.leftMargin = r.left; p.topMargin = r.top;
+                cover.setLayoutParams(p);
+                cover.setImageBitmap(b);
+                cover.setVisibility(VISIBLE);
+            }
+            post(this::openEmoji);
+        }, getHandler());
+    }
+    private void openEmoji() {
+        if (busy) return;
+        busy = true;
+        if (emoji.refused()) emoji.allow();
+        long end = SystemClock.uptimeMillis() + 2500;
+        postDelayed(() -> toEmoji(end, 0), 60);
+    }
+    /** [wait]: when it may tap again, each tap needs its time. */
+    private void toEmoji(long end, long wait) {
+        if (!busy) return;
+        long now = SystemClock.uptimeMillis();
+        if (gboard.emojiOpen() || now > end) {
+            busy = false;
+            cover.setVisibility(GONE);
+            cover.setImageBitmap(null);
+            show(-1);
+            return;
+        }
+        View tile = now < wait ? null : gboard.emojiTile(false);
+        if (tile != null) { gboard.tap(tile); wait = now + 600; }
+        else if (now >= wait && !gboard.menuOpen()) { gboard.tapMenu(); wait = now + 150; }
+        long next = wait;
+        postDelayed(() -> toEmoji(end, next), 40);
+    }
+    /** From the symbols to Gboard's emoji or its letters. */
+    void leaveSymbols(boolean toEmoji) {
+        if (toEmoji && !gboard.emojiOpen()) { openEmoji(); return; }
+        if (!toEmoji && gboard.tapLetters()) { postDelayed(() -> show(-1), 120); return; }
+        show(-1);
+    }
+
+    // ---- colors
+
+    /** Take the keyboard's own background, whatever theme it has. */
+    private void matchColor() {
+        Rect r = gboard == null || open >= 0 || !isShown() ? null : gboard.place();
+        if (r == null) return;
+        Bitmap one = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        try {
+            PixelCopy.request(ime.getWindow().getWindow(), new Rect(r.left + 2, r.top + dp(3), r.left + 3, r.top + dp(3) + 1), one, done -> {
+                int c = one.getPixel(0, 0);
+                if (done != PixelCopy.SUCCESS || Color.alpha(c) != 255 || c == base) return;
+                colors(c);
+                build();
+            }, getHandler());
+        } catch (IllegalArgumentException e) { Log.w(Start.TAG, "color", e); } // no surface at this moment
+    }
+
+    private static int mix(int a, int b, float t) {
+        return Color.rgb(Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t), Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t), Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t));
+    }
+    private void colors(int background) {
+        base = background;
+        boolean dark = Color.luminance(base) < 0.4f;
+        accent = getContext().getColor(dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600);
+        onAccent = getContext().getColor(dark ? android.R.color.system_accent1_800 : android.R.color.system_accent1_0);
+        text = getContext().getColor(dark ? android.R.color.system_neutral1_100 : android.R.color.system_neutral1_900);
+        dim = mix(base, text, 0.65f);
+        key = mix(base, dark ? Color.WHITE : Color.BLACK, 0.09f);
+        special = mix(base, accent, 0.22f);
+    }
+
+    // ---- our pages
+
+    private static final String[][] PAGES = { { "Clipboard", "کلیپ‌بورد" }, { "Edit", "ویرایش" }, { "Keys", "کلیدها" }, { "Symbols", "نمادها" }, { "Fonts", "فونت‌ها" }, { "Scan", "اسکن" } };
+    static final int SYMBOLS = 3;
+    /** No page of its own: a line to type into, above the keyboard. */
+    static final int FONTS = 4;
+    static final int SCAN = 5;
+
+    /** All views, in the colors of now. */
+    private void build() {
+        removeAllViews();
+        panel = new FrameLayout(getContext());
+        panel.setBackgroundColor(base);
+        panel.setClickable(true); // nothing of the keyboard below gets a touch
+        page = new LinearLayout(getContext());
+        page.setOrientation(LinearLayout.VERTICAL);
+        tabs = new LinearLayout(getContext());
+        page.addView(tabs, new LinearLayout.LayoutParams(-1, dp(BAR)));
+        panel.addView(page, new LayoutParams(-1, -1));
+        addView(panel, new LayoutParams(0, 0));
+        button = new KeysButton(this);
+        addView(button, new LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
+        button.setVisibility(GONE);
+        more = label("♡", 20, text);
+        more.setBackground(face(key, 21));
+        more.setContentDescription(say("Symbols", "نمادها"));
+        more.setOnClickListener(v -> { tick(v); show(SYMBOLS); });
+        more.setVisibility(GONE);
+        addView(more, new LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
+        cover = new ImageView(getContext());
+        cover.setClickable(true);
+        cover.setVisibility(GONE);
+        addView(cover, new LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
+        place = new Rect();
+        int now = open;
+        open = -2;
+        show(now);
+    }
+
+    /** Open a page, -1 for the keyboard itself. */
+    void show(int n) {
+        if (n == open) return;
+        open = n;
+        if (page.getChildCount() > 1) page.removeViewAt(1);
+        panel.setVisibility(n < 0 ? GONE : VISIBLE);
+        tabs.setVisibility(n == SYMBOLS ? GONE : VISIBLE); // it has its own
+        if (n >= 0) page.addView(n == 0 ? clips.page() : n == 1 ? keys.editPage() : n == 2 ? keys.keysPage() : n == SCAN ? scan.page() : symbols.page(), new LinearLayout.LayoutParams(-1, 0, 1));
+        refreshBar();
+        changed();
+    }
+    boolean isOpen(int n) { return open == n; }
+    /** Where our page begins on the screen. */
+    int top() { int[] p = new int[2]; panel.getLocationOnScreen(p); return p[1]; }
+    /** A page of ours or a text above the keyboard came or went. */
+    void changed() { back.listen(open >= 0 || editor.shown()); }
+    boolean goBack() {
+        if (editor.shown()) return editor.back();
+        if (open < 0) return false;
+        if (open == 0 && clips.stop() || open == SCAN && scan.stop()) return true;
+        show(-1);
+        return true;
+    }
+
+    void refreshBar() {
+        button.refresh();
+        tabs.removeAllViews();
+        if (open == 0 && clips.selecting()) { clips.bar(tabs); return; }
+        if (open == SCAN && scan.away()) { scan.bar(tabs); return; }
+        LinearLayout pages = new LinearLayout(getContext());
+        for (int i = 0; i < PAGES.length; i++) {
+            int n = i;
+            TextView t = tab(pages, say(PAGES[i][0], PAGES[i][1]), open == i ? special : 0, open == i ? text : dim, () -> { if (n != FONTS) { show(n); return; } int from = open; show(-1); editor.search(FONTS, from); });
+            t.setPadding(dp(7), 0, dp(7), 0);
+        }
+        HorizontalScrollView h = new HorizontalScrollView(getContext()); // on a small keyboard, or beside modifiers
+        View now = open >= 0 && open < pages.getChildCount() ? pages.getChildAt(open) : null;
+        if (now != null) h.addOnLayoutChangeListener((v, a, b, c, d, e, f, g, i) -> now.requestRectangleOnScreen(new Rect(0, 0, now.getWidth(), now.getHeight()), true));
+        h.setHorizontalScrollBarEnabled(false);
+        h.addView(pages);
+        tabs.addView(h, new LinearLayout.LayoutParams(0, -1, 1));
+        for (int m : Keys.MODIFIERS) if ((keys.meta() & m) != 0) tab(tabs, Keys.name(m), accent, onAccent, () -> keys.drop(m));
+        tab(tabs, "ABC", key, text, () -> show(-1));
+    }
+    TextView tab(LinearLayout to, String label, int fill, int color, Runnable go) {
+        TextView t = label(label, 14, color);
+        t.setPadding(dp(11), 0, dp(11), 0);
+        t.setBackground(face(fill, 14));
+        t.setOnClickListener(v -> { tick(v); go.run(); });
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -1);
+        p.setMargins(dp(1), dp(6), dp(1), dp(6));
+        to.addView(t, p);
+        return t;
+    }
+
+    // ---- parts the pages use
+
+    TextView label(String s, float size, int color) {
+        TextView t = new TextView(getContext());
+        t.setText(s);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        t.setGravity(Gravity.CENTER);
+        t.setSingleLine();
+        return t;
+    }
+    RippleDrawable face(int fill, float round) {
+        GradientDrawable d = new GradientDrawable(), mask = new GradientDrawable();
+        d.setColor(fill); d.setCornerRadius(dp(round));
+        mask.setColor(Color.WHITE); mask.setCornerRadius(dp(round));
+        return new RippleDrawable(ColorStateList.valueOf(text & 0xffffff | 0x33000000), d, mask);
+    }
+    static void tick(View v) { v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); }
+}

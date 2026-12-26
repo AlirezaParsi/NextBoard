@@ -1,0 +1,622 @@
+package dev.nextboard;
+
+import android.app.Activity;
+import android.app.ActivityOptions;
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.database.sqlite.SQLiteDatabase;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Rect;
+import android.inputmethodservice.InputMethodService;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.BaseInputConnection;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
+
+/** The real panel in an app of its own, with a stand-in for the keyboard: taps, the symbols and the clip editor without the phone's keyboard. Run by test/stand.sh */
+public class Stand extends Activity {
+    static Stand me;
+    Deck deck;
+    Fake ime;
+
+    static final class Fake extends InputMethodService {
+        int told;
+        Fake(Context c) { attachBaseContext(c); }
+        @Override public void onStartInput(EditorInfo e, boolean again) { }
+        private android.app.Dialog window;
+        @Override public android.app.Dialog getWindow() { return window == null ? window = new android.app.Dialog(getBaseContext()) : window; }
+        @Override public void onUpdateSelection(int a, int b, int c, int d, int e, int f) { told = d; }
+    }
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        try {
+            FrameLayout f = new FrameLayout(this);
+            f.setBackgroundColor(0xff335577);
+            View k = new View(this);
+            k.setId(getResources().getIdentifier("keyboard_holder", "id", getPackageName()));
+            f.addView(k, new FrameLayout.LayoutParams(-1, 900, Gravity.BOTTOM));
+            ime = new Fake(this);
+            java.lang.reflect.Constructor<Deck> c = Deck.class.getDeclaredConstructor(InputMethodService.class);
+            c.setAccessible(true);
+            deck = c.newInstance(ime);
+            f.addView(deck, new FrameLayout.LayoutParams(-1, -1));
+            setContentView(f);
+            me = this;
+        } catch (Exception e) { throw new RuntimeException(e); }
+    }
+
+    public static class Go extends Instrumentation {
+        private Bundle args;
+        private int good, bad;
+        @Override public void onCreate(Bundle b) { args = b; start(); }
+        @Override public void onStart() {
+            Bundle out = new Bundle();
+            android.content.ClipboardManager board = getTargetContext().getSystemService(android.content.ClipboardManager.class);
+            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
+            // only now: what the user had copied belongs in no picture of a test
+            if (before != null) try { on(() -> { board.setPrimaryClip(before); return 0; }); } catch (Exception e) { say("BAD the clipboard is not as before"); }
+            say(good + " good, " + bad + " bad");
+            finish(0, out);
+        }
+        void say(String s) { Bundle b = new Bundle(); b.putString("stream", s + "\n"); sendStatus(0, b); }
+        void check(String what, boolean ok) { if (ok) good++; else bad++; say((ok ? "good " : "BAD  ") + what); }
+
+        /** The longest the main thread was held up since the last call. */
+        private volatile long longest, last;
+        private final Handler main = new Handler(Looper.getMainLooper());
+        private final Runnable beat = new Runnable() { @Override public void run() { long now = SystemClock.uptimeMillis(); longest = Math.max(longest, now - last - 8); last = now; main.postDelayed(this, 8); } };
+        long stall() { SystemClock.sleep(60); long l = longest; longest = 0; return l; }
+
+        <T> T on(Callable<T> c) throws Exception { 
+            FutureTask<T> t = new FutureTask<>(c);
+            main.post(t);
+            try { return t.get(4, java.util.concurrent.TimeUnit.SECONDS); } catch (java.util.concurrent.TimeoutException e) {
+                Exception x = new Exception("the main thread is stuck");
+                x.setStackTrace(Looper.getMainLooper().getThread().getStackTrace());
+                throw x;
+            }
+        }
+        View find(View root, String s) { return Gboard.find(root, v -> s.contentEquals(v instanceof TextView ? ((TextView) v).getText() : "") || s.contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())); }
+        View find(String s) throws Exception {
+            for (int i = 0; i < 100; i++) {
+                if (i > 0 && longest > 2000) say("main thread stuck");
+                View v = on(() -> { for (View r : roots()) { View x = find(r, s); if (x != null) return x; } return null; });
+                if (v != null) return v;
+                SystemClock.sleep(30);
+            }
+            Exception e = new Exception("not there: " + s);
+            e.setStackTrace(Looper.getMainLooper().getThread().getStackTrace());
+            throw e;
+        }
+        @SuppressWarnings("unchecked") java.util.List<View> roots() throws Exception {
+            Class<?> g = Class.forName("android.view.WindowManagerGlobal");
+            java.lang.reflect.Field f = g.getDeclaredField("mViews");
+            f.setAccessible(true);
+            java.util.List<View> l = new java.util.ArrayList<>((java.util.List<View>) f.get(g.getMethod("getInstance").invoke(null)));
+            java.util.Collections.reverse(l);
+            return l;
+        }
+        /** Also one the strip has to be moved for. */
+        void tab(String s) throws Exception { View v = find(s); on(v::performClick); SystemClock.sleep(300); }
+        void tap(String s) throws Exception { tap(find(s), 0); }
+        void tap(View v, int hold) throws Exception {
+            long t = SystemClock.uptimeMillis();
+            for (int a : new int[] { MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP }) {
+                on(() -> {
+                    int[] p = new int[2];
+                    v.getLocationInWindow(p);
+                    MotionEvent e = MotionEvent.obtain(t, SystemClock.uptimeMillis(), a, p[0] + v.getWidth() / 2f, p[1] + v.getHeight() / 2f, 0);
+                    v.getRootView().dispatchTouchEvent(e);
+                    return e.getAction();
+                });
+                SystemClock.sleep(a == MotionEvent.ACTION_DOWN ? 20 + hold : 120);
+            }
+        }
+        void picture(String name) throws Exception {
+            on(() -> {
+                Bitmap b = Bitmap.createBitmap(1080, 2000, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(b);
+                java.util.List<View> l = roots();
+                java.util.Collections.reverse(l);
+                for (View v : l) if (v.getWindowVisibility() == View.VISIBLE) { int[] p = new int[2]; v.getLocationOnScreen(p); c.save(); c.translate(p[0], p[1]); v.draw(c); c.restore(); }
+                try (FileOutputStream o = new FileOutputStream(new File(getTargetContext().getExternalFilesDir(null), name + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 90, o); }
+                return 0;
+            });
+        }
+
+        /** As the keyboard does. */
+        void type(String s) throws Exception { on(() -> Keys.started(me.ime).commitText(s, 1)); SystemClock.sleep(250); }
+
+        int cards() throws Exception { return on(() -> strip().count); }
+        Strip strip() throws Exception { return (Strip) Gboard.find(roots().get(0), v -> v instanceof Strip); }
+        /** The font file and its settings. */
+        String drawnBy(android.graphics.Typeface t, String s) {
+            android.graphics.Paint p = new android.graphics.Paint();
+            p.setTypeface(t);
+            android.graphics.fonts.Font f = android.graphics.text.TextRunShaper.shapeTextRun(s, 0, s.length(), 0, s.length(), 0, 0, false, p).getFont(0);
+            return (f.getFile() == null ? "?" : f.getFile().getName()) + " " + f.getStyle().getWeight();
+        }
+
+        String text(int id) {
+            StringBuilder all = new StringBuilder();
+            try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) {
+                for (int from = 1; ; from += 100_000) try (android.database.Cursor c = db.rawQuery("SELECT substr(text,?,100000) FROM clips WHERE _id=?", new String[] { "" + from, "" + id })) {
+                    if (!c.moveToFirst() || c.getString(0).isEmpty()) return all.toString();
+                    all.append(c.getString(0));
+                }
+            }
+        }
+
+        /** As an app does that copies a picture: a small landscape, or only bytes with its name. */
+        void copyPicture(String name, boolean real) throws Exception {
+            File f = new File(getTargetContext().getFilesDir(), "share_content/" + name);
+            f.getParentFile().mkdirs();
+            Bitmap b = Bitmap.createBitmap(1600, 900, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            android.graphics.Paint p = new android.graphics.Paint(1);
+            p.setShader(new android.graphics.LinearGradient(0, 0, 0, 700, 0xff3b4a7a, 0xfff0a868, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, 1600, 900, p); p.setShader(null);
+            p.setColor(0xfffff0c8); c.drawCircle(1050, 430, 110, p);
+            p.setColor(0xff4a4468); c.drawOval(-300, 480, 1100, 1300, p);
+            p.setColor(0xff2c2c48); c.drawOval(500, 560, 2100, 1400, p);
+            try (FileOutputStream o = new FileOutputStream(f)) { if (real) b.compress(Bitmap.CompressFormat.PNG, 90, o); else o.write(new byte[3000]); }
+            on(() -> { me.deck.clips.copied(android.content.ClipData.newUri(me.getContentResolver(), "x", android.net.Uri.parse("content://dev.nextboard.test.fileprovider/content/" + name))); return 0; });
+        }
+        String one(String sql) {
+            try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null); android.database.Cursor q = db.rawQuery(sql, null)) { return q.moveToFirst() ? q.getString(0) : null; }
+        }
+        private android.view.ContentInfo got;
+        private android.content.ClipData before;
+        private void pictures(Deck deck, EditText app) throws Exception {
+            android.content.ClipboardManager board = me.getSystemService(android.content.ClipboardManager.class);
+            String count = "SELECT count(*) FROM clips WHERE head >= char(1) AND head < char(2)", when = "SELECT time FROM clips WHERE head >= char(1) AND head < char(2)";
+            File conf = new File(getTargetContext().getFilesDir(), "nextboard.conf"), ours = new File(getTargetContext().getFilesDir(), "nextboard.pictures");
+            java.nio.file.Files.write(conf.toPath(), "paste=0\n".getBytes());
+            on(() -> { deck.show(0); return 0; });
+            copyPicture("broken.png", false); SystemClock.sleep(300);
+            copyPicture("hills.png", true);
+            for (int i = 0; i < 60 && !"1".equals(one(count)); i++) SystemClock.sleep(50);
+            copyPicture("again.png", true); SystemClock.sleep(700);
+            check("a copied picture is a clip, once, and what only says it is one is none: " + one(count) + ", files " + ours.list().length, "1".equals(one(count)) && ours.list().length == 1);
+            picture("pictures");
+            on(() -> {
+                app.setOnReceiveContentListener(new String[] { "image/*" }, (v, i) -> { got = i; return i.getClip().getItemAt(0).getUri() == null ? i : null; });
+                EditorInfo e = new EditorInfo();
+                Keys.start(me.ime, app.onCreateInputConnection(e), e, false);
+                return 0;
+            });
+            View card = on(() -> (View) Gboard.find(deck, v -> v instanceof android.widget.ImageView && v.isShown() && "Picture".contentEquals(String.valueOf(v.getContentDescription()))).getParent());
+            tap(card, 0); SystemClock.sleep(300);
+            long size = new File(getTargetContext().getFilesDir(), "share_content/hills.png").length(), came = 0;
+            if (got != null) try (java.io.InputStream in = me.getContentResolver().openInputStream(got.getClip().getItemAt(0).getUri())) { came = in.readAllBytes().length; }
+            check("the app gets it from the keyboard, " + came + " bytes", got != null && got.getSource() == android.view.ContentInfo.SOURCE_INPUT_METHOD && came == size);
+            java.nio.file.Files.write(conf.toPath(), "paste=1\n".getBytes());
+            String time = one(when);
+            got = null; tap(card, 0); SystemClock.sleep(400);
+            check("or by Android's paste, and it is no new clip", got != null && got.getSource() == android.view.ContentInfo.SOURCE_CLIPBOARD && time.equals(one(when)) && "1".equals(one(count)));
+            got = null;
+            on(() -> ((View) Gboard.find(deck, y -> y instanceof TextView && ((TextView) y).getText().toString().contains("plain")).getParent()).performClick()); SystemClock.sleep(400);
+            check("a text by Android's paste too", got != null && got.getSource() == android.view.ContentInfo.SOURCE_CLIPBOARD && app.getText().toString().endsWith(" Yoplain one two threeNEW"));
+            tap(card, 600); SystemClock.sleep(200);
+            boolean edit = on(() -> find(deck, "Edit").isShown() && Gboard.find(card, v -> v instanceof TextView && "Edit".contentEquals(((TextView) v).getText())) != null);
+            tap("Delete"); deck.work.submit(() -> { }).get();
+            check("a picture has no Edit, and Delete takes its file too", !edit && "0".equals(one(count)) && ours.list().length == 0);
+        }
+
+        private void several(Deck deck, EditText app) throws Exception {
+            String ids = "SELECT group_concat(_id) FROM (SELECT _id FROM clips ORDER BY pin DESC, time DESC)", pics = "SELECT count(*) FROM clips WHERE head >= char(1) AND head < char(2)";
+            android.content.ContentResolver r = me.getContentResolver();
+            // a new screenshot, in a folder the real keyboard does not look at
+            android.content.ContentValues v = new android.content.ContentValues();
+            v.put("_display_name", "nbtest.png"); v.put("mime_type", "image/png"); v.put("relative_path", "Pictures/NBTEST/");
+            android.net.Uri u = r.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+            try {
+                Bitmap b = Bitmap.createBitmap(700, 1500, Bitmap.Config.ARGB_8888);
+                b.eraseColor(0xff226644);
+                try (java.io.OutputStream o = r.openOutputStream(u)) { b.compress(Bitmap.CompressFormat.PNG, 90, o); }
+                for (int i = 0; i < 60 && !"1".equals(one(pics)); i++) SystemClock.sleep(100);
+                SystemClock.sleep(1200);
+                check("a new screenshot is a clip, once: " + one(pics), "1".equals(one(pics)));
+            } finally { r.delete(u, null, null); }
+
+            deck.work.submit(() -> { for (String s : new String[] { "third", "second", "first" }) { deck.clips.update(-1, s); SystemClock.sleep(5); } }).get();
+            deck.work.submit(() -> { }).get();
+            on(() -> { deck.show(-1); deck.show(0); return 0; }); SystemClock.sleep(400);
+            java.util.function.Function<String, View> card = s -> (View) Gboard.find(deck, y -> y instanceof TextView && s.contentEquals(((TextView) y).getText())).getParent();
+            on(() -> { android.widget.ListView l = (android.widget.ListView) Gboard.find(deck, y -> y instanceof android.widget.ListView); l.setSelection(2); return 0; }); SystemClock.sleep(200);
+            on(() -> card.apply("second").performLongClick()); SystemClock.sleep(200);
+            tap("Select"); SystemClock.sleep(200);
+            on(() -> card.apply("first").performClick()); SystemClock.sleep(200); picture("select");
+            String was = app.getText().toString();
+            java.nio.file.Files.write(new File(getTargetContext().getFilesDir(), "nextboard.conf").toPath(), "paste=0\n".getBytes());
+            on(() -> find(deck, "Paste").performClick()); SystemClock.sleep(400);
+            check("two go into the app together, in the order they were tapped", app.getText().toString().equals(was + "second\nfirst") && !on(() -> deck.clips.selecting()));
+            on(() -> card.apply("third").performLongClick()); SystemClock.sleep(200);
+            tap("Select"); SystemClock.sleep(150);
+            check("Back ends only the selecting", on(() -> deck.goBack() && deck.isOpen(0) && !deck.clips.selecting()));
+            on(() -> card.apply("third").performLongClick()); SystemClock.sleep(200);
+            tap("Select"); SystemClock.sleep(150);
+            android.content.ClipboardManager board = me.getSystemService(android.content.ClipboardManager.class);
+            on(() -> card.apply("first").performClick()); SystemClock.sleep(100);
+            on(() -> find(deck, "Copy").performClick()); SystemClock.sleep(400);
+            String copied = on(() -> board.getPrimaryClip().getItemAt(0).getText() + "");
+            check("Copy puts both into Android's clipboard", copied.equals("third\nfirst"));
+            SystemClock.sleep(300);
+            on(() -> card.apply("third").performLongClick()); SystemClock.sleep(200);
+            tap("Select"); SystemClock.sleep(150);
+            on(() -> find(deck, "All").performClick()); SystemClock.sleep(300);
+            String all = one(ids);
+            on(() -> find(deck, "Delete").performClick()); SystemClock.sleep(200); picture("select-sure");
+            boolean asks = all.equals(one(ids));
+            on(() -> find(deck, "Delete?").performClick()); deck.work.submit(() -> { }).get(); SystemClock.sleep(200);
+            check("All and Delete ask once, the pinned ones stay: " + all + " then " + one(ids), asks && "0".equals(one("SELECT count(*) FROM clips WHERE pin=0")) && !"0".equals(one("SELECT count(*) FROM clips")) && new File(getTargetContext().getFilesDir(), "nextboard.pictures").list().length == 0);
+        }
+
+        /** The page Scan, with the real root half: stand.sh starts it for this app. */
+        private void scan() throws Exception {
+            Context c = getTargetContext();
+            Deck deck = open();
+            EditText app = on(() -> new EditText(me));
+            on(() -> { Keys.start(me.ime, app.onCreateInputConnection(new EditorInfo()), new EditorInfo(), false); return 0; });
+            main.post(() -> { last = SystemClock.uptimeMillis(); beat.run(); });
+            Callable<List<String>> rows = () -> { List<String> l = new ArrayList<>(); for (Found f : deck.scan.found) l.add(f.text); return l; };
+            java.util.function.IntPredicate done = n -> { try { for (int i = 0; i < n / 50; i++) { SystemClock.sleep(50); if (on(() -> !deck.scan.found.isEmpty())) return true; } } catch (Exception e) { } return false; };
+            File ask = new File(c.getFilesDir(), "nextboard.ask");
+            on(() -> { deck.show(Deck.SCAN); return 0; }); SystemClock.sleep(300); picture("scan-first");
+            check("without the right to see pictures it asks", on(() -> find(deck, "Show my pictures here")) != null);
+            for (int i = 0; i < 100 && !ask.exists(); i++) SystemClock.sleep(100);
+            SystemClock.sleep(300);
+
+            // the app in front, by its own words
+            android.os.Bundle there = ActivityOptions.makeBasic().setLaunchDisplayId(Integer.parseInt(args.getString("display", "0"))).toBundle();
+            c.startActivity(new Intent(c, Show.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), there); SystemClock.sleep(1500);
+            long t = SystemClock.uptimeMillis();
+            Root.Answer a = deck.work.submit(() -> Root.ask(c, "screen " + args.getString("display", "0"))).get();
+            List<String> said = a.texts.stream().map(f -> f.text).collect(java.util.stream.Collectors.toList());
+            check("the app in front says " + said + ", no password, " + (SystemClock.uptimeMillis() - t) + " ms", said.contains("شماره‌ی سفارش: ۴۵۱۲") && !said.toString().contains("hunter2"));
+
+            // and from the next one
+            c.getSystemService(android.app.ActivityManager.class).moveTaskToFront(on(() -> me.getTaskId()), 0, there); SystemClock.sleep(1500); on(() -> { deck.show(Deck.SCAN); return 0; }); SystemClock.sleep(300); stall();
+            t = SystemClock.uptimeMillis();
+            tap("Last app"); done.test(9000); long took = SystemClock.uptimeMillis() - t, held = stall(); List<String> l = on(rows); picture("scan-before");
+            check("the app before, after " + took + " ms, held up " + held + " ms: " + l, l.containsAll(List.of("https://example.org/سلام?a=1", "4006381333931", "Table 12 is ready")) && held < 300);
+            tap("4006381333931"); SystemClock.sleep(200);
+            check("a tap writes it, the page stays", app.getText().toString().endsWith("4006381333931") && on(() -> deck.isOpen(Deck.SCAN) && deck.scan.away()));
+            on(() -> { app.setText(""); return 0; }); tap("Write all"); SystemClock.sleep(300);
+            check("and all of them, a line each: " + app.getText().toString().split("\n").length, app.getText().toString().equals(String.join("\n", l)));
+            check("Back leads to the choice, then out", on(() -> deck.goBack() && deck.isOpen(Deck.SCAN) && !deck.scan.away() && deck.goBack() && !deck.isOpen(Deck.SCAN)));
+
+            // a picture; without the right Android names an app only its own
+            android.content.ContentResolver r = me.getContentResolver();
+            android.content.ContentValues v = new android.content.ContentValues();
+            v.put("_display_name", "kdscan.png"); v.put("mime_type", "image/png"); v.put("relative_path", "Pictures/NBTEST/");
+            android.net.Uri u = r.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+            try {
+                try (java.io.OutputStream o = r.openOutputStream(u)) { Reads.picture(me).compress(Bitmap.CompressFormat.PNG, 90, o); }
+                java.util.function.Predicate<String> real = deck.scan.may;
+                on(() -> { deck.scan.may = p -> p.equals(android.Manifest.permission.CAMERA) ? real.test(p) : true; deck.show(Deck.SCAN); return 0; }); find("Picture 1"); SystemClock.sleep(500); picture("scan");
+                tap("Picture 1"); done.test(5000); List<String> p = on(rows); picture("scan-picture");
+                check("a picture: " + p, p.containsAll(List.of("https://example.org/سلام?a=1", "4006381333931", "Table 12 is ready", "Call 0912 345 6789")));
+                on(() -> deck.goBack());
+            } finally { r.delete(u, null, null); }
+
+            // the camera: only that it opens, shows something and is off again. Its pictures are looked at by nobody
+            tap("Camera"); SystemClock.sleep(200);
+            Bitmap f = null; for (int i = 0; i < 80 && f == null; i++) { SystemClock.sleep(100); f = on(() -> { Camera k = (Camera) Gboard.find(deck, x -> x instanceof Camera); return k == null ? null : k.frame(); }); }
+            View k = on(() -> Gboard.find(deck, x -> x instanceof Camera));
+            check("the camera's picture is as large as its place: " + (f == null ? "none" : f.getWidth() + "x" + f.getHeight() + " for " + k.getWidth() + "x" + k.getHeight()), f != null && Math.abs((float) f.getWidth() / f.getHeight() - (float) k.getWidth() / k.getHeight()) < 0.02);
+            on(() -> { deck.show(-1); return 0; }); SystemClock.sleep(700);
+            java.lang.reflect.Field d = Camera.class.getDeclaredField("device"); d.setAccessible(true);
+            check("and off when the page is left", k != null && d.get(k) == null);
+        }
+
+        /** Pictures for the readme, with texts made up for them. */
+        private void demo() throws Exception {
+            Deck deck = open();
+            String[] clips = { "git log --oneline --graph --all", "Meet at 18:30 by the blue door, bring the tickets", "The whole story, chapter one. " + "It was a quiet morning. ".repeat(20000), "https://example.com/a/very/long/link?with=everything", "قرار ساعت ۶ عصر، کنار کتابخانه" };
+            for (int i = clips.length - 1; i >= 0; i--) { deck.clips.update(-1, clips[i]); SystemClock.sleep(20); }
+            deck.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("UPDATE clips SET pin=1 WHERE _id=5"); db.execSQL("UPDATE clips SET time=time-(5-_id)*1500000"); } }).get();
+            on(() -> { deck.show(0); return 0; });
+            copyPicture("hills.png", true); SystemClock.sleep(600);
+            deck.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("UPDATE clips SET time=time-600000 WHERE head < char(2)"); } }).get();
+            String[] names = { "clipboard", "edit", "keys" };
+            for (int i = 0; i < names.length; i++) { int n = i; on(() -> { deck.show(n); return 0; }); SystemClock.sleep(500); picture(names[i]); }
+            on(() -> { deck.show(Deck.SYMBOLS); return 0; }); find("=>"); SystemClock.sleep(300); picture("coding");
+            tab("Cute"); picture("cute");
+            tab("Egyptian pictures"); picture("egypt");
+            on(() -> { deck.show(Deck.SCAN); return 0; }); SystemClock.sleep(400);
+            on(() -> { deck.scan.result(List.of(new Found("https://example.com/menu?table=12", null, true), new Found("Table 12 is ready", new Rect(0, 0, 9, 9), false), new Found("Point your phone at", new Rect(0, 20, 9, 29), false), new Found("the code for the menu", new Rect(0, 40, 9, 49), false))); return 0; });
+            SystemClock.sleep(400); picture("scan");
+            on(() -> { deck.show(0); return 0; }); tap("Fonts"); SystemClock.sleep(300); type("Good morning"); SystemClock.sleep(400); picture("fonts");
+            on(() -> deck.goBack());
+            on(() -> { deck.show(0); return 0; }); SystemClock.sleep(400);
+            on(() -> { ((android.widget.ListView) Gboard.find(deck, v -> v instanceof android.widget.ListView)).setSelection(4); return 0; }); SystemClock.sleep(200);
+            tap(on(() -> (View) Gboard.find(deck, y -> y instanceof TextView && ((TextView) y).getText().toString().startsWith("The whole")).getParent()), 600); SystemClock.sleep(250);
+            tap("Edit"); find("Save"); SystemClock.sleep(300); picture("editor");
+        }
+
+        private Deck open() throws Exception {
+            Context c = getTargetContext();
+            c.deleteDatabase("nextboard.db");
+            for (String n : new String[] { "nextboard.conf", "nextboard.recent", "nextboard.font", "nextboard.emoji", "nextboard.style" }) new File(c.getFilesDir(), n).delete();
+            File[] old = new File(c.getFilesDir(), "nextboard.pictures").listFiles();
+            if (old != null) for (File f : old) f.delete();
+            new File(c.getFilesDir(), "nextboard.shot").delete();
+            Clips.shotsIn = new String[] { "Pictures/NBTEST/%", "-" };
+            c.startActivity(new Intent(c, Stand.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK), ActivityOptions.makeBasic().setLaunchDisplayId(Integer.parseInt(args.getString("display", "0"))).toBundle());
+            for (int i = 0; i < 100 && (me == null || !on(() -> me.deck.isShown() && me.deck.place() != null)); i++) SystemClock.sleep(50);
+            before = on(() -> me.getSystemService(android.content.ClipboardManager.class).getPrimaryClip());
+            return me.deck;
+        }
+
+        /** Whatever a keyboard does, the terminal has to show what the keyboard believes, by letters, backspaces and arrows only. */
+        private void terminal(Deck deck) throws Exception {
+            dev.nextboard.test.Term.Shell shell = on(() -> new dev.nextboard.test.Term.Shell(deck));
+            Terminal.Line l = on(() -> new Terminal.Line(deck, shell, () -> { }));
+            java.util.function.Supplier<String> says = () -> { int[] p = l.places(); String s = l.getEditable().toString(); return s.substring(0, p[1]) + "|" + s.substring(p[1]); };
+            // a word as it is typed, the suggestion that is tapped, and a correction taken back
+            for (String s : new String[] { "h", "he", "hel" }) l.setComposingText(s, 1);
+            String typed = shell.toString();
+            l.commitText("hello ", 1);
+            l.setComposingText("teh", 1); l.beginBatchEdit(); l.commitText("the", 1); l.commitText(" ", 1); l.endBatchEdit();
+            String fixed = shell.toString();
+            l.beginBatchEdit(); l.deleteSurroundingText(4, 0); l.commitText("teh ", 1); l.endBatchEdit();
+            check("terminal: letters at once, a suggestion, a correction and back: " + typed + " " + fixed + " " + shell, typed.equals("hel|") && fixed.equals("hello the |") && shell.toString().equals("hello teh |"));
+            l.commitText("\n", 1); boolean empty = says.get().equals("|") && shell.toString().equals("|");
+            shell.commitText("old", 1);
+            l.sendKeyEvent(Keys.event(0, android.view.KeyEvent.KEYCODE_DEL, 0));
+            check("Enter ends the line, a backspace goes on in what is not ours: " + shell, empty && shell.toString().equals("ol|"));
+            l.setComposingText("ab", 1); l.forget(); l.commitText("c", 1);
+            check("after a tap in the terminal nothing old is touched: " + shell, shell.toString().equals("olabc|") && says.get().equals("c|"));
+            java.util.Random r = new java.util.Random(7);
+            String[] bits = { "a", "word", "سلام", "😀", "👩‍💻x", " ", "", "Ω≠", "aa" };
+            shell.clear(); l.forget();
+            int bad = 0;
+            String first = "";
+            for (int i = 0; i < 5000; i++) {
+                int n = l.getEditable().length(), k = r.nextInt(8);
+                String s = bits[r.nextInt(bits.length)];
+                boolean many = r.nextInt(4) == 0;
+                if (many) l.beginBatchEdit();
+                if (k < 2) l.setComposingText(s, 1);
+                else if (k == 2) l.commitText(s, 1);
+                else if (k == 3) l.deleteSurroundingTextInCodePoints(Math.min(r.nextInt(3), l.getEditable().toString().codePointCount(0, l.places()[0])), 0);
+                else if (k == 4) { int p = r.nextInt(n + 1); if (p < n && Character.isLowSurrogate(l.getEditable().charAt(p))) p--; l.setSelection(p, p); }
+                else if (k == 5) { int p = r.nextInt(n + 1); if (p < n && Character.isLowSurrogate(l.getEditable().charAt(p))) p--; l.setComposingRegion(p, n); }
+                else if (k == 6) l.finishComposingText();
+                else l.setComposingText(s + bits[r.nextInt(bits.length)], 1);
+                if (many) { l.commitText(" ", 1); l.endBatchEdit(); }
+                if (!shell.toString().equals(says.get())) { if (bad++ == 0) first = "step " + i + " does " + k + ", terminal " + shell + ", keyboard " + says.get(); shell.clear(); l.forget(); }
+                if (n > 60) { shell.clear(); l.forget(); }
+            }
+            check("5,000 things at random, " + bad + " times apart " + first, bad == 0);
+        }
+
+        private void all() throws Exception {
+            Context c = getTargetContext();
+            Deck deck = open();
+            terminal(deck);
+            EditText app = on(() -> new EditText(me));
+            on(() -> { Keys.start(me.ime, app.onCreateInputConnection(new EditorInfo()), new EditorInfo(), false); return 0; });
+            main.post(() -> { last = SystemClock.uptimeMillis(); beat.run(); });
+
+            long t0 = SystemClock.uptimeMillis();
+            on(() -> { deck.show(Deck.SYMBOLS); return 0; });
+            find("=>");
+            check("all symbols are there after " + (SystemClock.uptimeMillis() - t0) + " ms, held up " + stall() + " ms", true);
+            picture("symbols");
+            tab("Cute"); SystemClock.sleep(200); picture("cute"); stall();
+            tap("ツ"); tap("☻");
+            check("signs are typed: " + app.getText(), app.getText().toString().equals("ツ☻"));
+            View quick = find("シ");
+            on(() -> {
+                int[] p = new int[2];
+                quick.getLocationInWindow(p);
+                long now = SystemClock.uptimeMillis();
+                for (int m : new int[] { MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP }) quick.getRootView().dispatchTouchEvent(MotionEvent.obtain(now, now, m, p[0] + 60, p[1] + 60, 0));
+                return 0;
+            });
+            SystemClock.sleep(100);
+            check("a tap of no length too", app.getText().toString().endsWith("シ"));
+            tab("Hearts and stars"); tap("❥");
+            check("the tab goes to its group", app.getText().toString().endsWith("❥"));
+            check("symbols hold up the keyboard for " + stall() + " ms", true);
+
+            on(() -> { java.nio.file.Files.write(new File(c.getFilesDir(), "nextboard.conf").toPath(), "greek=1\ncute=0\nclips=3\n".getBytes()); deck.show(-1); deck.show(Deck.SYMBOLS); return 0; });
+            SystemClock.sleep(900);
+            find("Greek");
+            check("the settings count from the next opening on", on(() -> Gboard.find(deck, v -> "Cute".contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())) == null));
+            find("Recent");
+            SystemClock.sleep(300); // the bar is made anew when the page opens
+            // what is seen of every icon in the bar is in the middle of its place, measured in the drawn picture
+            String off = on(() -> {
+                StringBuilder far = new StringBuilder();
+                View first = Gboard.find(deck, v -> v instanceof Sign && "Recent".contentEquals(String.valueOf(v.getContentDescription())));
+                android.view.ViewGroup bar = (android.view.ViewGroup) first.getParent();
+                java.util.List<View> all = new java.util.ArrayList<>(java.util.List.of(Gboard.find(deck, v -> v instanceof Sign && Sign.SEARCH.contentEquals(((TextView) v).getText()))));
+                for (int i = 0; i < bar.getChildCount(); i++) all.add(bar.getChildAt(i));
+                for (View v : all) {
+                    int w = v.getWidth(), h = v.getHeight(), l = w, r = 0, o = h, u = 0;
+                    Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                    android.graphics.drawable.Drawable had = v.getBackground();
+                    Canvas on = new Canvas(b);
+                    on.translate(-v.getScrollX(), -v.getScrollY()); // a text of one line is scrolled in itself
+                    v.setBackground(null); v.draw(on); v.setBackground(had);
+                    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (b.getPixel(x, y) >>> 24 > 60) { l = Math.min(l, x); r = Math.max(r, x + 1); o = Math.min(o, y); u = Math.max(u, y + 1); }
+                    float dx = Math.abs(l + r - w) / 2f / deck.dp(1), dy = Math.abs(o + u - h) / 2f / deck.dp(1);
+                    if (dx > 1 || dy > 1 || r <= l) far.append(" ").append(((TextView) v).getText()).append(" ").append(dx).append("/").append(dy).append(r <= l ? " nothing drawn, " + w + "x" + h : "");
+                }
+                return all.size() + " icons" + far;
+            });
+            check("every icon of the bar is in the middle, not more than 1 dp off: " + off, off.endsWith("icons"));
+            tab("Everything else"); SystemClock.sleep(200); picture("rest");
+            tab("Recent");
+
+            tap("Search symbols"); SystemClock.sleep(300);
+            type("arrows doub"); find("⇒"); long f = stall(); picture("search");
+            check("search in all symbols holds up for " + f + " ms", f < 300);
+            check("more signs are made than are seen, and not all: " + on(() -> ((android.view.ViewGroup) strip().getChildAt(0)).getChildCount()) + " of " + cards(), on(() -> ((android.view.ViewGroup) strip().getChildAt(0)).getChildCount()) >= Math.min(24, cards()));
+            tap("⇒");
+            check("a found sign goes to the app: " + app.getText(), app.getText().toString().endsWith("⇒") && !on(() -> deck.editor.searches(Deck.SYMBOLS)));
+
+            StringBuilder odd = new StringBuilder("odd ");
+            java.util.Random r = new java.util.Random(1);
+            int[] some = { 0x202e, 0x202c, 0x200f, 0x301, 0x489, 0x1F468, 0x200d, 0x1F469, 0xfe0f, 0x0a, 0x20, 0x41, 0x6cc, 0x200c, 0x2028, 0xfdfd };
+            for (int i = 0; i < 250_000; i++) odd.appendCodePoint(some[r.nextInt(some.length)]);
+            String[] clips = { "plain one two three", "big " + "Hello from a chat, line after line سلام\n".repeat(35_000), "marks z" + "\u0301\u0489\u0336".repeat(100_000), odd.toString(),
+                "families " + "\ud83d\udc68\u200d\ud83d\udc69\u200d".repeat(40_000), "oneword " + "x".repeat(400_000), "manylines" + "\na".repeat(150_000) };
+            for (int i = clips.length - 1; i >= 0; i--) { deck.clips.update(-1, clips[i]); SystemClock.sleep(20); }
+            deck.work.submit(() -> { }).get();
+            check("saving seven clips holds it up for " + stall() + " ms", true);
+            on(() -> { deck.show(0); return 0; });
+            SystemClock.sleep(400);
+            long s = stall();
+            picture("cards");
+            check("the list of them: " + s + " ms", s < 200);
+            for (int i = 0; i < clips.length; i++) {
+                int id = clips.length - i;
+                String word = clips[i].split("[ \n]")[0];
+                int n = i;
+                // the third stays where it is, half below the edge: its buttons have to come into view
+                on(() -> { android.widget.ListView l = (android.widget.ListView) Gboard.find(deck, v -> v instanceof android.widget.ListView); if (n != 2) l.setSelection(n + 1); else l.setSelectionFromTop(n + 1, l.getHeight() - deck.dp(60)); return 0; });
+                SystemClock.sleep(200);
+                View card = on(() -> (View) Gboard.find(deck, y -> y instanceof TextView && ((TextView) y).getText().toString().startsWith(word)).getParent());
+                stall();
+                tap(card, 600);
+                SystemClock.sleep(250);
+                if (i == 0 || i == 2) picture("buttons" + i);
+                tap("Edit"); find("Save");
+                SystemClock.sleep(250);
+                if (i > 0) { tap("›"); }
+                on(() -> { me.ime.getCurrentInputConnection().commitText("NEW", 1); return 0; });
+                SystemClock.sleep(150);
+                picture("edit-" + word);
+                tap("Save");
+                deck.work.submit(() -> { }).get();
+                s = stall();
+                String now = text(id), was = clips[i];
+                int at = now.indexOf("NEW");
+                check(word + ", " + was.length() + " characters: held up " + s + " ms, NEW at " + at, at >= 0 && (now.substring(0, at) + now.substring(at + 3)).equals(was) && s < 300);
+            }
+
+            // a long text pasted into the editor, and Cancel
+            tap((View) on(() -> (View) Gboard.find(deck, y -> y instanceof TextView && ((TextView) y).getText().toString().contains("plain")).getParent()), 600);
+            tap("Edit"); find("Save"); SystemClock.sleep(200); stall();
+            on(() -> { me.ime.getCurrentInputConnection().commitText("0123456789".repeat(5000), 1); return 0; });
+            SystemClock.sleep(200);
+            String parts = on(() -> ((TextView) Gboard.find(roots().get(0), v -> v instanceof TextView && ((TextView) v).getText().toString().contains(" / "))).getText().toString());
+            s = stall();
+            check("50,000 characters pasted into it are parts now, " + parts + ", " + s + " ms", parts.endsWith("49") && s < 300);
+            tap("Cancel");
+            check("Cancel changes nothing", text(clips.length).equals(clips[0] + "NEW"));
+            check("the keyboard types to the app again", on(() -> { me.ime.getCurrentInputConnection().commitText("!", 1); return app.getText().toString().endsWith("!"); }));
+            // the keyboard goes away in the middle
+            tap((View) on(() -> (View) Gboard.find(deck, y -> y instanceof TextView && ((TextView) y).getText().toString().contains("plain")).getParent()), 600);
+            tap("Edit"); find("Save"); SystemClock.sleep(150);
+            on(() -> { me.ime.getCurrentInputConnection().commitText("KEPT", 1); deck.editor.detach(); me.ime.getCurrentInputConnection().commitText("?", 1); return 0; });
+            check("away: the app has it", app.getText().toString().endsWith("!?"));
+            on(() -> { deck.editor.attach(); return 0; });
+            SystemClock.sleep(200);
+            check("back: the edit is still there", on(() -> Gboard.find(roots().get(0), v -> v instanceof EditText && ((EditText) v).getText().toString().endsWith("KEPT")) != null));
+            tap("Cancel");
+
+            tap("Search clips"); SystemClock.sleep(300); stall();
+            type("TWO thr"); deck.work.submit(() -> { }).get(); SystemClock.sleep(150); s = stall(); picture("clip-search");
+            check("search in clips holds up for " + s + " ms, found " + cards(), s < 300 && cards() == 1);
+            check("Back from the search goes to the clips, from there to the letters, then it is the keyboard's", on(() -> { boolean a = deck.goBack() && deck.isOpen(0) && !deck.editor.shown(), b = deck.goBack() && deck.isOpen(-1); return a && b && !deck.goBack(); }));
+            on(() -> { deck.show(0); return 0; }); tap("Search clips"); SystemClock.sleep(300); type("TWO thr%"); deck.work.submit(() -> { }).get(); SystemClock.sleep(150);
+            check("what is looked for takes little of the screen: " + on(() -> roots().get(0).getHeight() / deck.dp(1)) + " dp", on(() -> roots().get(0).getHeight() <= deck.dp(110)));
+            check("a percent sign is only itself", cards() == 0 && find("Nothing found") != null);
+            on(() -> me.ime.getCurrentInputConnection().deleteSurroundingText(1, 0)); SystemClock.sleep(300);
+            tap((View) on(() -> (View) Gboard.find(roots().get(0), y -> y instanceof TextView && !(y instanceof EditText) && ((TextView) y).getText().toString().contains("plain"))), 0);
+            deck.work.submit(() -> { }).get(); SystemClock.sleep(200);
+            check("a found clip goes to the app", app.getText().toString().endsWith("!?plain one two threeNEW"));
+
+            // held, a found one opens on the page, where Edit and Delete are
+            on(() -> { deck.show(0); return 0; }); tap("Search clips"); SystemClock.sleep(300); type("TWO thr"); deck.work.submit(() -> { }).get(); SystemClock.sleep(200);
+            on(() -> strip().first().performLongClick()); deck.work.submit(() -> { }).get(); SystemClock.sleep(300); picture("found-held");
+            check("a found clip that is held opens on the page", on(() -> deck.isOpen(0) && !deck.editor.shown() && Gboard.find(deck, y -> y instanceof TextView && "Edit".contentEquals(((TextView) y).getText()) && y.isShown() && y.getHeight() > 0 && ((View) y.getParent()).getVisibility() == View.VISIBLE && Gboard.find((View) y.getParent().getParent(), z -> z instanceof TextView && ((TextView) z).getText().toString().contains("plain")) != null) != null));
+            on(() -> { deck.show(-1); return 0; });
+
+            deck.work.submit(() -> { try (SQLiteDatabase db = c.openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("UPDATE clips SET pin=1 WHERE _id=1"); } }).get();
+            deck.work.submit(deck.clips::limit).get();
+            try (SQLiteDatabase db = c.openOrCreateDatabase("nextboard.db", 0, null); android.database.Cursor q = db.rawQuery("SELECT group_concat(_id) FROM (SELECT _id FROM clips ORDER BY _id)", null)) {
+                q.moveToFirst();
+                check("no more than three, and the pinned one: " + q.getString(0), q.getString(0).equals("1,5,6,7"));
+            }
+
+            deck.work.submit(() -> { try (SQLiteDatabase db = c.openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("INSERT INTO clips(hash,size,time,pin,text,head) SELECT hash,size,time,0,text,head FROM clips WHERE _id IN (1,7)"); } }).get();
+            Clips again = on(() -> new Clips(deck));
+            deck.work.submit(() -> { }).get();
+            on(() -> { again.end(); return 0; });
+            deck.work.submit(() -> { }).get();
+            try (SQLiteDatabase db = c.openOrCreateDatabase("nextboard.db", 0, null); android.database.Cursor q = db.rawQuery("SELECT group_concat(_id) FROM (SELECT _id FROM clips ORDER BY _id)", null)) {
+                q.moveToFirst();
+                check("of a text saved twice one stays, the pinned one if there is one: " + q.getString(0), q.getString(0).equals("1,5,6,9"));
+            }
+
+            on(() -> { deck.show(Deck.SYMBOLS); return 0; }); SystemClock.sleep(500); picture("recent");
+            on(() -> { deck.show(1); return 0; }); stall();
+            tap("Fonts"); SystemClock.sleep(300); type("Hi 5"); deck.work.submit(() -> { }).get(); SystemClock.sleep(150); s = stall(); picture("fonts");
+            tap("Outline"); SystemClock.sleep(200);
+            check("a word in other letters goes to the app, held up " + s + " ms", app.getText().toString().endsWith("ℍ𝕚 𝟝") && !on(() -> deck.editor.shown()) && s < 300);
+            // before anything is typed the keyboard's language decides, also when it changes meanwhile
+            on(() -> { deck.styles.arabic = () -> false; deck.show(1); return 0; });
+            tap("Fonts"); SystemClock.sleep(500); picture("fonts-english");
+            java.util.concurrent.Callable<String> names = () -> { StringBuilder b = new StringBuilder(); android.view.ViewGroup chips = (android.view.ViewGroup) strip().getChildAt(0); for (int i = 0; i < chips.getChildCount(); i++) b.append(((TextView) chips.getChildAt(i)).getText()).append(' '); return b.toString(); };
+            String english = on(names); int many = cards();
+            on(() -> { deck.styles.arabic = () -> true; return 0; }); SystemClock.sleep(800);
+            String persian = on(names);
+            check("nothing Persian for an English keyboard, " + many + " styles, nothing English for a Persian one, " + cards(), !english.matches("(?s).*[\\u0600-\\u06ff].*") && many > 30 && !persian.matches("(?s).*[a-zA-Z\\x{1d400}-\\x{1d7ff}].*") && persian.contains("ســـلـــام") && cards() > 25);
+            type("سلام دنیا"); deck.work.submit(() -> { }).get(); SystemClock.sleep(250); picture("fonts-persian");
+            check("a Persian word has styles of its own, first in the row: " + cards(), cards() > 25 && on(() -> "Calligraphic".contentEquals(strip().first().getContentDescription()) || "Stretched".contentEquals(strip().first().getContentDescription())));
+            tap("Hearts between"); SystemClock.sleep(200);
+            check("and the tapped one goes to the app", app.getText().toString().endsWith("سـ♡ـلـ♡ـام دنـ♡ـیـ♡ـا"));
+            on(() -> { app.append(" Yo"); app.setSelection(app.length() - 2, app.length()); deck.show(1); return 0; });
+            tap("Fonts"); SystemClock.sleep(400);
+            boolean there = on(() -> Gboard.find(roots().get(0), v -> v instanceof EditText && ((EditText) v).getText().toString().equals("Yo")) != null);
+            check("what is selected in the app is there, the style used last is the first, and Back goes where it came from", there && on(() -> "Outline".contentEquals(strip().first().getContentDescription()) && deck.goBack() && deck.isOpen(1)));
+            on(() -> { app.setSelection(app.length()); return 0; });
+            pictures(deck, app);
+            several(deck, app);
+
+            java.nio.file.Path font = new File(c.getFilesDir(), "nextboard.font").toPath(), emoji = new File(c.getFilesDir(), "nextboard.emoji").toPath();
+            java.nio.file.StandardCopyOption over = java.nio.file.StandardCopyOption.REPLACE_EXISTING;
+            android.graphics.Typeface before = android.graphics.Typeface.create("sans-serif-medium", 0);
+            java.nio.file.Files.write(font, new byte[5000]); java.nio.file.Files.write(emoji, new byte[5000]);
+            Fonts.use(c);
+            check("a broken font changes nothing: " + drawnBy(before, "a"), !drawnBy(before, "a").startsWith("nextboard"));
+            String own = drawnBy(null, "a"), ownBold = drawnBy(android.graphics.Typeface.DEFAULT_BOLD, "a");
+            java.nio.file.Files.delete(font); java.nio.file.Files.copy(new File("/system/fonts/NotoColorEmoji.ttf").toPath(), emoji, over);
+            Fonts.use(c);
+            check("own emoji: " + drawnBy(null, "😀") + ", letters stay " + drawnBy(null, "a") + ", bold " + drawnBy(android.graphics.Typeface.DEFAULT_BOLD, "a") + ", digits " + drawnBy(before, "7"),
+                drawnBy(null, "😀").startsWith("nextboard.emoji") && drawnBy(before, "😀").startsWith("nextboard.emoji") && drawnBy(null, "a").equals(own) && drawnBy(android.graphics.Typeface.DEFAULT_BOLD, "a").equals(ownBold) && !drawnBy(null, "7").startsWith("nextboard"));
+            java.nio.file.Files.copy(new File("/system/fonts/DancingScript-Regular.ttf").toPath(), font, over);
+            Fonts.use(c);
+            boolean all = true;
+            for (android.graphics.Typeface x : new android.graphics.Typeface[] { null, before, android.graphics.Typeface.create("google-sans-text-medium", 0), android.graphics.Typeface.create("sans-serif", 1) }) all &= drawnBy(x, "a").startsWith("nextboard.font") && drawnBy(x, "😀").startsWith("nextboard.emoji");
+            check("own letters and emoji, for every name; Persian from the phone: " + drawnBy(null, "س") + ", mono stays " + drawnBy(android.graphics.Typeface.MONOSPACE, "a"),
+                all && !drawnBy(null, "س").startsWith("nextboard") && !drawnBy(android.graphics.Typeface.MONOSPACE, "a").startsWith("nextboard"));
+            on(() -> { deck.show(-1); deck.show(2); return 0; }); SystemClock.sleep(200); picture("font");
+        }
+    }
+}

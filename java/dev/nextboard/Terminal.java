@@ -1,0 +1,160 @@
+package dev.nextboard;
+
+import android.inputmethodservice.InputMethodService;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.Selection;
+import android.util.Log;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.view.inputmethod.BaseInputConnection;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import java.util.Map;
+import java.util.Set;
+
+/** Suggestions in Termux. It says that it is no text field, so Gboard only passes on letters there. When the user wants more (Settings, "term": 1 suggestions, 2 also correction),
+ *  Gboard hears of a text field instead. Its text is the line typed since the last Enter, and what changes in it goes to the terminal as letters and backspaces. */
+final class Terminal {
+    /** Not every field without a type: in games and remote desktops the other side changes what is typed. The second one is ours, for the tests. */
+    private static final Set<String> APPS = Set.of("com.termux", "dev.nextboard.test");
+    private final Deck deck;
+    private final InputMethodService ime;
+    private InputConnection seen;
+    private Line line;
+    private int a, b;
+    private boolean telling;
+
+    Terminal(Deck d) { deck = d; ime = d.ime; }
+
+    /** Before every picture of the keyboard, so it has to be quick: is this a terminal we have not seen? */
+    void look() {
+        InputConnection now = ime.getCurrentInputConnection();
+        if (now == seen) return;
+        seen = now;
+        EditorInfo e = ime.getCurrentInputEditorInfo();
+        if (now != null && Keys.unwrap(now) == now && !(now instanceof Line) && e != null && (e.inputType & InputType.TYPE_MASK_CLASS) == 0 && APPS.contains(e.packageName)) deck.post(() -> start(now, e));
+    }
+
+    private void start(InputConnection now, EditorInfo was) {
+        try {
+            Map<String, String> set = Settings.read(ime);
+            String how = set.getOrDefault("term", "0");
+            if (how.equals("0") || ime.getCurrentInputConnection() != now) return;
+            EditorInfo e = Emoji.copy(was);
+            // a web page's field that does not ask for it is where Gboard suggests and never corrects by itself
+            e.inputType = InputType.TYPE_CLASS_TEXT | (how.equals("2") ? InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT : InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT);
+            // Enter is the key and not "done"
+            e.imeOptions |= EditorInfo.IME_FLAG_NO_ENTER_ACTION;
+            // a password for sudo or ssh must not become a word Gboard knows; it has no microphone then, so the user may choose
+            if (!"1".equals(set.get("mic"))) e.imeOptions |= EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
+            e.initialSelStart = e.initialSelEnd = a = b = 0;
+            line = new Line(deck, now, this::told);
+            // a tap in the terminal, also on its own keys like Tab: from then on nobody knows what stands before the cursor
+            ime.getWindow().getWindow().addFlags(WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);
+            Keys.start(ime, line, e, true);
+        } catch (Throwable x) { Log.e(Start.TAG, "terminal", x); }
+    }
+    /** A tap beside the keyboard. */
+    void outside() { if (line != null) line.forget(); }
+
+    /** The keyboard has to know where the cursor is, and which word it is still building. */
+    private void told() {
+        if (telling) return;
+        telling = true;
+        deck.post(() -> {
+            telling = false;
+            Line l = line;
+            if (l == null || Keys.unwrap(ime.getCurrentInputConnection()) != l) return;
+            int[] n = l.places();
+            ime.onUpdateSelection(a, b, n[0], n[1], n[2], n[3]);
+            a = n[0];
+            b = n[1];
+        });
+    }
+
+    /** The text field the keyboard sees. It may ask from any thread. */
+    static final class Line extends BaseInputConnection {
+        private static final int MOST = 2000;
+        final InputConnection real;
+        private final Runnable told;
+        /** What the terminal has. */
+        private String sent = "";
+        private int at, depth;
+
+        Line(View v, InputConnection real, Runnable told) { super(v, true); this.real = real; this.told = told; }
+
+        // everything the keyboard does is between these two, often several things at once
+        @Override public synchronized boolean beginBatchEdit() { depth++; return true; }
+        @Override public synchronized boolean endBatchEdit() {
+            if (depth > 0 && --depth == 0) send();
+            return depth > 0;
+        }
+
+        private void send() {
+            Editable t = getEditable();
+            String now = t.toString();
+            int to = Math.max(0, Selection.getSelectionEnd(t)), from = 0, end = 0, most = Math.min(sent.length(), now.length());
+            while (from < most && sent.charAt(from) == now.charAt(from)) from++;
+            if (from > 0 && Character.isHighSurrogate(sent.charAt(from - 1))) from--;
+            while (end < most - from && sent.charAt(sent.length() - 1 - end) == now.charAt(now.length() - 1 - end)) end++;
+            if (end > 0 && Character.isLowSurrogate(now.charAt(now.length() - end))) end--;
+            int old = sent.length() - end, fresh = now.length() - end;
+            if (from < old || from < fresh) {
+                move(sent, at, old);
+                if (from < old) real.deleteSurroundingText(sent.codePointCount(from, old), 0);
+                if (from < fresh) real.commitText(now.substring(from, fresh), 1);
+                at = fresh;
+            }
+            move(now, at, to);
+            sent = now;
+            at = to;
+            if (now.indexOf('\n') >= 0 || now.length() > MOST) forget(); else told.run();
+        }
+        private void move(String s, int from, int to) {
+            int n = s.codePointCount(Math.min(from, to), Math.max(from, to));
+            for (int i = 0; i < n; i++) key(to < from ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
+        }
+        private void key(int code) {
+            real.sendKeyEvent(Keys.event(KeyEvent.ACTION_DOWN, code, 0));
+            real.sendKeyEvent(Keys.event(KeyEvent.ACTION_UP, code, 0));
+        }
+
+        /** What stands in the terminal stays there, but is no longer ours to change. */
+        synchronized void forget() {
+            Editable t = getEditable();
+            removeComposingSpans(t);
+            t.clear();
+            sent = "";
+            at = 0;
+            told.run();
+        }
+        synchronized int[] places() {
+            Editable t = getEditable();
+            return new int[] { Math.max(0, Selection.getSelectionStart(t)), Math.max(0, Selection.getSelectionEnd(t)), getComposingSpanStart(t), getComposingSpanEnd(t) };
+        }
+
+        @Override public synchronized boolean commitText(CharSequence s, int cursor) { beginBatchEdit(); super.commitText(s, cursor); endBatchEdit(); return true; }
+        @Override public synchronized boolean setComposingText(CharSequence s, int cursor) { beginBatchEdit(); super.setComposingText(s, cursor); endBatchEdit(); return true; }
+        @Override public synchronized boolean setSelection(int from, int to) { beginBatchEdit(); super.setSelection(from, to); endBatchEdit(); return true; }
+        @Override public synchronized boolean deleteSurroundingText(int before, int after) {
+            int more = before - Math.max(0, Selection.getSelectionStart(getEditable()));
+            beginBatchEdit(); super.deleteSurroundingText(before, after); endBatchEdit();
+            // what was there before us
+            if (more > 0) real.deleteSurroundingText(more, 0);
+            return true;
+        }
+        @Override public synchronized boolean sendKeyEvent(KeyEvent e) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN && !KeyEvent.isModifierKey(e.getKeyCode())) {
+                int cursor = Math.max(0, Selection.getSelectionEnd(getEditable()));
+                boolean plain = !e.isCtrlPressed() && !e.isAltPressed() && !e.isMetaPressed();
+                if (e.getKeyCode() == KeyEvent.KEYCODE_DEL && plain && cursor > 0) return deleteSurroundingTextInCodePoints(1, 0);
+                forget();
+            }
+            return real.sendKeyEvent(e);
+        }
+        @Override public boolean performEditorAction(int id) { forget(); key(KeyEvent.KEYCODE_ENTER); return true; }
+        @Override public boolean performContextMenuAction(int id) { forget(); return real.performContextMenuAction(id); }
+    }
+}

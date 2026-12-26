@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NextBoard</title>
+<!-- KernelSU answers this address itself: how far its bars reach into the page -->
+<link rel="stylesheet" href="https://mui.kernelsu.org/internal/insets.css" onerror="this.remove()">
+<style>
+:root {
+  --base: #0E0E11; --card: rgba(255,255,255,.035); --line: rgba(255,255,255,.08); --press: rgba(255,255,255,.06);
+  --text: #EDEDEF; --second: #A1A1A8; --third: #7C7C85; --accent: #4FD8A8; --on: #0E0E11; --off: rgba(255,255,255,.14); --knob: #FFFFFF; --bad: #E5484D;
+}
+@media (prefers-color-scheme: light) { :root {
+  --base: #F5F5F7; --card: #FFFFFF; --line: rgba(17,17,24,.08); --press: #F0F0F3;
+  --text: #16161D; --second: #52525B; --third: #71717A; --accent: #0B7A56; --on: #FFFFFF; --off: rgba(17,17,24,.18); --bad: #DC2626;
+} }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0 auto; max-width: 640px; background: var(--base); color: var(--text); font: 15px/1.45 system-ui, sans-serif;
+  padding: calc(var(--window-inset-top, env(safe-area-inset-top, 0px)) + 24px) 16px calc(var(--window-inset-bottom, env(safe-area-inset-bottom, 0px)) + 32px);
+}
+h1 { display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 600; margin: 0 4px; }
+h1 img { width: 40px; height: 40px; }
+h2 { font-size: 14px; font-weight: 500; color: var(--second); margin: 28px 4px 8px; }
+.note { margin: 8px 4px 0; color: var(--third); font-size: 13px; }
+#bad { margin: 8px 4px 0; color: var(--bad); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.more { margin-top: 12px; }
+.long { max-height: 340px; overflow-y: auto; }
+.row { display: flex; align-items: center; gap: 16px; width: 100%; padding: 12px 16px; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: start; }
+.row:first-child { border-top: 0; }
+.row:active { background: var(--press); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.some { display: block; color: var(--second); font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.where { display: block; color: var(--third); font-size: 12px; }
+.switch { flex: none; width: 44px; height: 26px; border-radius: 13px; background: var(--off); padding: 3px; transition: background-color .15s; }
+.switch::after { content: ""; display: block; width: 20px; height: 20px; border-radius: 10px; background: var(--knob); transition: transform .15s; }
+[aria-checked=true] .switch { background: var(--accent); }
+[aria-checked=true] .switch::after { transform: translateX(18px); }
+[dir=rtl] [aria-checked=true] .switch::after { transform: translateX(-18px); }
+.dot { flex: none; width: 20px; height: 20px; border-radius: 10px; border: 2px solid var(--off); }
+[aria-checked=true] .dot { border: 6px solid var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }
+.chip { min-width: 56px; height: 40px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--press); color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
+.chip[aria-checked=true] { background: var(--accent); color: var(--on); }
+.two { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+.link { padding: 12px 20px; border: 0; border-radius: 12px; background: none; color: var(--accent); font: inherit; }
+.link:active { background: var(--press); }
+.wait { opacity: .5; pointer-events: none; }
+</style>
+</head>
+<body>
+<h1><img src="icon.png" alt="">NextBoard</h1>
+<p id="bad" role="alert" hidden></p>
+<h2 id="t1"></h2><div class="card chips" id="clips" role="radiogroup"></div><p class="note" id="n1"></p>
+<h2 id="t6"></h2><div class="card" id="shots"></div>
+<h2 id="t5"></h2><div class="card" id="paste" role="radiogroup"></div>
+<h2 id="t7"></h2><div class="card" id="term" role="radiogroup"></div><div class="card more" id="mic"></div>
+<h2 id="t2"></h2><div class="card long" id="font" role="radiogroup"></div>
+<h2 id="t3"></h2><div class="card long" id="emoji" role="radiogroup"></div><p class="note" id="n3"></p>
+<h2 id="t4"></h2><div class="card" id="groups"></div>
+<div class="two"><button class="link" id="all"></button><button class="link" id="none"></button></div>
+<script src="groups.js"></script>
+<script>
+const lang = new URLSearchParams(location.search).get('lang') || navigator.language || 'en';
+const fa = lang.startsWith('fa');
+const say = (en, per) => fa ? per : en;
+document.documentElement.lang = fa ? 'fa' : 'en';
+document.documentElement.dir = fa ? 'rtl' : 'ltr';
+const $ = id => document.getElementById(id);
+const words = {
+  t1: ['How many clips to keep', 'چند کلیپ بماند'],
+  n1: ['With a limit, the oldest go when you copy something new. Pinned clips always stay.', 'با محدودیت، با هر کپی تازه قدیمی‌ترین‌ها پاک می‌شوند. کلیپ‌های سنجاق‌شده همیشه می‌مانند.'],
+  t6: ['What else goes into it', 'چه چیز دیگری در آن برود'],
+  t5: ['When you tap a clip', 'وقتی روی یک کلیپ می‌زنید'],
+  t7: ['Typing in Termux', 'تایپ در ترموکس'],
+  t2: ['Letters of the keyboard', 'فونت کیبورد'],
+  t3: ['Emoji of the keyboard', 'ایموجی کیبورد'],
+  n3: ['Put a .ttf or .otf file into Download, and it is listed here. It changes the keyboard, other apps show what you send in their own look. The keyboard starts anew with each choice.',
+    'یک فایل ttf یا otf در پوشهٔ Download بگذارید تا اینجا بیاید. فقط ظاهر کیبورد عوض می‌شود، برنامه‌های دیگر متن شما را به شکل خودشان نشان می‌دهند. با هر انتخاب، کیبورد از نو باز می‌شود.'],
+  t4: ['Tabs of the symbols page, the heart below the emoji', 'زبانه‌های صفحهٔ نمادها، دکمهٔ قلب زیر ایموجی‌ها'],
+  all: ['Turn all on', 'همه روشن'], none: ['Turn all off', 'همه خاموش'],
+};
+for (const id in words) $(id).textContent = say(...words[id]);
+
+let count = 0;
+const quote = s => "'" + s.replace(/'/g, "'\\''") + "'";
+const run = args => new Promise((ok, no) => {
+  if (typeof ksu === 'undefined' || !ksu.exec) return no(new Error('no bridge'));
+  const name = 'nextboard' + count++;
+  window[name] = (code, out) => { delete window[name]; code === 0 ? ok(out || '') : no(code); };
+  ksu.exec('sh /data/adb/modules/nextboard/settings.sh ' + args, '{}', name);
+});
+const fail = s => { $('bad').textContent = s; $('bad').hidden = !s; if (s) scrollTo({ top: 0, behavior: 'smooth' }); };
+const lost = () => fail(say('Not saved. Open this page from your root manager, with Gboard installed.', 'ذخیره نشد. این صفحه را از برنامهٔ مدیریت روت باز کنید و جی‌بورد هم نصب باشد.'));
+const make = (tag, name, text) => { const e = document.createElement(tag); if (name) e.className = name; if (text) e.textContent = text; return e; };
+const pick = (name, role, ...parts) => { const b = make('button', name); b.setAttribute('role', role); b.append(...parts); return b; };
+const mark = (b, on) => b.setAttribute('aria-checked', on);
+
+// ---- clips and tabs, in one file
+let clips = 0, shots = 0, mic = 0;
+const way = { paste: 0, term: 0 };
+const photo = make('span', 'words', say('Screenshots', 'اسکرین‌شات‌ها'));
+photo.append(make('span', 'where', say('Each new one, right away. Gboard needs to see your pictures for it', 'هر کدام تازه بگیرید، همان لحظه. برای این کار جی‌بورد باید عکس‌هایتان را ببیند')));
+const shot = pick('row', 'switch', photo, make('span', 'switch'));
+shot.onclick = () => { shots = 1 - shots; save(); };
+$('shots').append(shot);
+const voice = make('span', 'words', say('Microphone in Termux', 'میکروفون در ترموکس'));
+voice.append(make('span', 'where', say('Gboard then also learns the words you type there, and that can be a password', 'آن‌وقت جی‌بورد کلمه‌هایی را که آنجا تایپ می‌کنید هم یاد می‌گیرد، و شاید رمزی هم میانشان باشد')));
+const talk = pick('row', 'switch', voice, make('span', 'switch'));
+talk.onclick = () => { mic = 1 - mic; save(); };
+$('mic').append(talk);
+const on = Object.fromEntries(GROUPS.map(g => [g.id, true]));
+const chips = {}, rows = {};
+for (const n of [0, 50, 100, 200, 500, 1000]) {
+  const b = chips[n] = pick('chip', 'radio', n ? n.toLocaleString(fa ? 'fa' : 'en') : say('No limit', 'بی‌نهایت'));
+  b.onclick = () => { clips = n; save(); };
+  $('clips').append(b);
+}
+const ways = (id, list) => list.map(([name, more], i) => {
+  const w = make('span', 'words', name);
+  w.append(make('span', 'where', more));
+  const b = pick('row', 'radio', w, make('span', 'dot'));
+  b.onclick = () => { way[id] = i; save(); };
+  $(id).append(b);
+  return b;
+});
+const dots = { paste: ways('paste', [
+  [say('It is typed', 'تایپ می‌شود'), say('Also in apps that do not let you paste', 'حتی در برنامه‌هایی که اجازهٔ چسباندن نمی‌دهند')],
+  [say('It is pasted by Android', 'اندروید آن را می‌چسباند'), say('Apps see a normal paste. The clip is then in Android\'s clipboard too', 'برنامه یک چسباندن معمولی می‌بیند. کلیپ در کلیپ‌بورد اندروید هم قرار می‌گیرد')],
+]), term: ways('term', [
+  [say('Only letters', 'فقط حروف'), say('As Gboard does it by itself', 'همان‌طور که خود جی‌بورد هست')],
+  [say('With suggestions', 'با پیشنهاد کلمه'), say('Tap a word to write it. Nothing changes by itself', 'روی کلمه بزنید تا نوشته شود. هیچ چیز خودبه‌خود عوض نمی‌شود')],
+  [say('With suggestions and correction', 'با پیشنهاد و تصحیح'), say('Typing mistakes are corrected after a space, sometimes in commands too', 'غلط‌های تایپی بعد از فاصله درست می‌شوند، گاهی در دستورها هم')],
+]) };
+for (const g of GROUPS) {
+  const w = make('span', 'words'), s = make('span', 'some', g.some.join('  '));
+  s.dir = 'ltr'; s.style.textAlign = fa ? 'right' : 'left';
+  w.append(say(g.en, g.fa), s);
+  const b = rows[g.id] = pick('row', 'switch', w, make('span', 'switch'));
+  b.onclick = () => { on[g.id] = !on[g.id]; save(); };
+  $('groups').append(b);
+}
+const show = () => { for (const g of GROUPS) mark(rows[g.id], on[g.id]); for (const n in chips) mark(chips[n], +n === clips); for (const id in dots) dots[id].forEach((b, i) => mark(b, i === way[id])); mark(shot, !!shots); mark(talk, !!mic); $('mic').hidden = !way.term; };
+let last = Promise.resolve();
+function save() {
+  show();
+  // one after the other, else the older one may win
+  last = last.then(() => run('set clips=' + clips + ' paste=' + way.paste + ' term=' + way.term + ' mic=' + mic + ' shots=' + shots + ' ' + GROUPS.map(g => g.id + '=' + (on[g.id] ? 1 : 0)).join(' '))).then(() => fail(''), lost);
+}
+const every = v => () => { for (const g of GROUPS) on[g.id] = v; save(); };
+$('all').onclick = every(true);
+$('none').onclick = every(false);
+
+// ---- fonts
+const used = { font: '', emoji: '' }, files = { font: [], emoji: [] };
+function fonts(kind) {
+  const box = $(kind);
+  box.replaceChildren();
+  const list = [['', say('As it was', 'مثل قبل')], ...files[kind].map(p => [p, p.split('/').pop()])];
+  // in use, and its file is gone from the storage
+  if (used[kind] && !files[kind].some(p => p.split('/').pop() === used[kind])) list.splice(1, 0, [null, used[kind]]);
+  let found = false;
+  for (const [path, name] of list) {
+    const w = make('span', 'words', name);
+    if (path) w.append(make('span', 'where', path.replace('/data/media/0/', '').split('/').slice(0, -1).join('/')));
+    const b = pick('row', 'radio', w, make('span', 'dot'));
+    const now = !found && (used[kind] ? name === used[kind] && path !== '' : path === '');
+    found = found || now;
+    mark(b, now);
+    if (path !== null) b.onclick = () => {
+      box.classList.add('wait');
+      run(kind + (path ? ' ' + quote(path) : '')).then(() => { used[kind] = path ? name : ''; fail(''); },
+        code => code === 2 ? fail(say('This file is no font the keyboard can use.', 'این فایل فونتی نیست که کیبورد بتواند استفاده کند.')) : lost()).then(() => { box.classList.remove('wait'); fonts(kind); });
+    };
+    box.append(b);
+  }
+}
+fonts('font'); fonts('emoji');
+show();
+run('get').then(out => {
+  // on as long as nobody turned it off, but only with the permission
+  shots = /^photos=1$/m.test(out) && !/^shots=0$/m.test(out) ? 1 : 0;
+  for (const l of out.split('\n')) {
+    const i = l.indexOf('='), id = l.slice(0, i), v = l.slice(i + 1).trim();
+    if (id === 'clips') clips = +v || 0; else if (id === 'mic') mic = +v || 0; else if (id in way) way[id] = +v || 0; else if (id in used) used[id] = v; else if (id in on) on[id] = v === '1';
+  }
+  show(); fonts('font'); fonts('emoji');
+  return run('files').then(out => {
+    for (const l of out.split('\n')) { const i = l.indexOf(' '), k = l.slice(0, i); if (k in files) files[k].push(l.slice(i + 1)); }
+    fonts('font'); fonts('emoji');
+  });
+}).catch(() => fail(say('Open this page from your root manager to change something.', 'برای تغییر، این صفحه را از برنامهٔ مدیریت روت باز کنید.')));
+</script>
+</body>
+</html>

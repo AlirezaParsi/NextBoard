@@ -1,0 +1,27 @@
+#!/system/bin/sh
+# The root half of the page Scan, started once after boot. The keyboard asks through a pipe in its private folder, so no other app can, and gets nothing but what stands below:
+#   <number> screen <display> | before     what is on the screen, or in the app before it (See.java)
+#   <number> photos | camera               Gboard may see pictures, use the camera: asked for with a tap on our page
+# root apps run scripts with tools of their own, and those know no security labels
+[ -z "$ASH_STANDALONE" ] || { unset ASH_STANDALONE; exec /system/bin/sh "$0" "$@"; }
+M=${0%/*}; G=${NEXTBOARD_APP:-com.google.android.inputmethod.latin}; D=/data/data/$G/files; A=$D/nextboard.ask; B=$D/nextboard.told
+P=android.permission.READ_MEDIA_IMAGES; [ $(getprop ro.build.version.sdk) -ge 33 ] || P=android.permission.READ_EXTERNAL_STORAGE
+while [ -f $M/deck.dex ]; do
+  # before the first unlock there is no such folder
+  if [ -d $D ] && rm -f $A $B && mkfifo -m 600 $A $B && chown -h $(stat -c %u:%g $D) $A $B && chcon -h $(stat -c %C $D) $A $B; then
+    exec 3<>$A 4<>$B
+    # gone when the user clears Gboard's data
+    while [ -p $A ]; do
+      read -r -t 600 id what display <&3 || continue
+      case $id in *[!0-9a-f]*|"") continue;; esac
+      case $display in *[!0-9]*) continue;; esac
+      [ -f $M/disable ] && continue
+      case $what in
+        screen|before) CLASSPATH=$M/deck.dex timeout 9 app_process / dev.nextboard.See $id $what ${display:-0} >&4 2>/dev/null </dev/null;;
+        photos) pm grant $G $P >/dev/null 2>&1 </dev/null; printf %sE $id >&4;;
+        camera) pm grant $G android.permission.CAMERA >/dev/null 2>&1 </dev/null; printf %sE $id >&4;;
+      esac
+    done
+  fi
+  sleep 10
+done

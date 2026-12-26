@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: nextboard
+name: NextBoard
+summary: "More keyboard for your Gboard. A clipboard without a limit for texts and pictures, PC keys, 54 text fonts, every symbol, your own keyboard font and emoji, and a scanner that reads QR codes, barcodes and text from the camera, a picture or the screen."
+description: README.md
+license: Apache-2.0
+homepage: https://github.com/AlirezaParsi/NextBoard
+support: https://github.com/AlirezaParsi/NextBoard/issues
+icon: art/logo.png
+tags:
+  - gboard
+  - keyboard
+  - clipboard
+  - qr-scanner
+  - fonts
+  - emoji
+  - symbols
+  - zygisk
+compatibility:
+  androidMinApi: 31
+  architectures:
+    - arm64-v8a
+release:
+  assetPattern: "NextBoard-*.zip"
