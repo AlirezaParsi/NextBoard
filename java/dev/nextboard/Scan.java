@@ -64,7 +64,7 @@ final class Scan {
     }
     /** Instead of the tabs. */
     void bar(LinearLayout to) {
-        deck.tab(to, "✕", 0, deck.text, this::stop).setContentDescription(Deck.say("Back", "برگشت"));
+        deck.tab(to, Sign.CLOSE, 0, deck.text, this::stop).setContentDescription(Deck.say("Back", "برگشت"));
         TextView t = deck.label(title, 14, deck.dim);
         t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         t.setEllipsize(TextUtils.TruncateAt.END);

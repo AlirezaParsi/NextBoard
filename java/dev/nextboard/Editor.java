@@ -127,7 +127,7 @@ final class Editor {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, deck.dp(36), 1);
             p.setMarginStart(deck.dp(2));
             top.addView(field, p);
-            TextView x = button("✕", 0, deck.dim, this::cancel);
+            TextView x = button(Sign.CLOSE, 0, deck.dim, this::cancel);
             x.setContentDescription(Deck.say("Close", "بستن"));
             top.addView(x);
             all.addView(top, new LinearLayout.LayoutParams(-1, deck.dp(LINE)));

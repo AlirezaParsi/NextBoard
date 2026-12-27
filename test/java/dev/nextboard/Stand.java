@@ -514,6 +514,14 @@ public class Stand extends Activity {
             SystemClock.sleep(400);
             long s = stall();
             picture("cards");
+            check("every page has an icon with a name, all on the screen", on(() -> {
+                for (String n : new String[] { "Clipboard", "Edit", "Keys", "Symbols", "Fonts", "Scan" }) {
+                    View v = find(deck, n);
+                    android.graphics.Rect at = new android.graphics.Rect();
+                    if (v == null || v.getTooltipText() == null || !v.getGlobalVisibleRect(at) || at.width() < v.getWidth() || v.isSelected() != n.equals("Clipboard")) return false;
+                }
+                return true;
+            }));
             check("the list of them: " + s + " ms", s < 200);
             for (int i = 0; i < clips.length; i++) {
                 int id = clips.length - i;

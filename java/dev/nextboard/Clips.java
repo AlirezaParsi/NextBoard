@@ -381,20 +381,26 @@ final class Clips {
     private void pick(long id) { if (!picked.remove(id)) picked.add(id); picked(); }
     /** Instead of the tabs. */
     void bar(LinearLayout to) {
-        deck.tab(to, "✕", 0, deck.text, this::stop).setContentDescription(Deck.say("End selecting", "پایان انتخاب"));
+        deck.tab(to, Sign.CLOSE, 0, deck.text, this::stop).setContentDescription(Deck.say("End selecting", "پایان انتخاب"));
         TextView n = deck.label(String.format(java.util.Locale.getDefault(), "%d", picked.size()), 14, deck.dim);
         n.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         to.addView(n, new LinearLayout.LayoutParams(0, -1, 1));
         // pinned ones are meant to stay, they have to be tapped
-        deck.tab(to, Deck.say("All", "همه"), 0, deck.text, () -> deck.work.execute(() -> {
+        icon(to, Sign.ALL, Deck.say("All", "همه"), () -> deck.work.execute(() -> {
             List<Long> ids = new ArrayList<>();
             try (Cursor c = db.rawQuery("SELECT _id FROM clips WHERE pin=0 ORDER BY time DESC", null)) { while (c.moveToNext()) ids.add(c.getLong(0)); }
             deck.post(() -> { if (picked != null) { picked.addAll(ids); picked(); } });
         }));
         if (picked.isEmpty()) return;
-        deck.tab(to, Deck.say("Copy", "کپی"), deck.special, deck.text, () -> together(false));
-        deck.tab(to, Deck.say("Paste", "چسباندن"), deck.special, deck.text, () -> together(true));
-        deck.tab(to, Deck.say("Delete", "حذف") + (sure ? Deck.say("?", "؟") : ""), sure ? deck.accent : deck.special, sure ? deck.onAccent : deck.text, () -> { if (sure) delete(); else { sure = true; deck.refreshBar(); } });
+        icon(to, Sign.COPY, Deck.say("Copy", "کپی"), () -> together(false));
+        icon(to, Sign.PASTE, Deck.say("Paste", "چسباندن"), () -> together(true));
+        if (sure) deck.tab(to, Deck.say("Delete?", "حذف؟"), deck.accent, deck.onAccent, this::delete);
+        else icon(to, Sign.DELETE, Deck.say("Delete", "حذف"), () -> { sure = true; deck.refreshBar(); });
+    }
+    private void icon(LinearLayout to, String sign, String name, Runnable go) {
+        TextView t = deck.tab(to, sign, deck.key, deck.text, go);
+        Deck.name(t, name);
+        t.setMinWidth(deck.dp(52));
     }
     /** Its picture's file, "" for a text, null when it is gone. */
     private String file(long id) {

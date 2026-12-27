@@ -1,6 +1,10 @@
 # NextBoard changelog
 
 ## v1.0.2
+### New look
+* The menu is one switch with icons now, in the look of Gboard, and all of it is there without moving it. Hold an icon to see its name
+* Icons for all, copy, paste and delete too when several clips are selected
+
 ### Fixed
 * NextBoard was gone after switching to another keyboard and back, until Gboard or the phone started again
 

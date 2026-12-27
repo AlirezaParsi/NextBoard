@@ -342,7 +342,7 @@ final class Deck extends FrameLayout {
 
     // ---- our pages
 
-    private static final String[][] PAGES = { { "Clipboard", "کلیپ‌بورد" }, { "Edit", "ویرایش" }, { "Keys", "کلیدها" }, { "Symbols", "نمادها" }, { "Fonts", "فونت‌ها" }, { "Scan", "اسکن" } };
+    private static final String[][] PAGES = { { "Clipboard", "کلیپ‌بورد", Sign.CLIPBOARD }, { "Edit", "ویرایش", Sign.EDIT }, { "Keys", "کلیدها", Sign.KEYS }, { "Symbols", "نمادها", Sign.HEART }, { "Fonts", "فونت‌ها", "Aa" }, { "Scan", "اسکن", Sign.SCAN } };
     static final int SYMBOLS = 3;
     /** No page of its own: a line to type into, above the keyboard. */
     static final int FONTS = 4;
@@ -363,7 +363,7 @@ final class Deck extends FrameLayout {
         button = new KeysButton(this);
         addView(button, new LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
         button.setVisibility(GONE);
-        more = label("♡", 20, text);
+        more = label(Sign.HEART, 20, text);
         more.setBackground(face(key, 21));
         more.setContentDescription(say("Symbols", "نمادها"));
         more.setOnClickListener(v -> { tick(v); show(SYMBOLS); });
@@ -407,38 +407,56 @@ final class Deck extends FrameLayout {
     void refreshBar() {
         button.refresh();
         tabs.removeAllViews();
+        tabs.setLayoutDirection(LAYOUT_DIRECTION_INHERIT);
         if (open == 0 && clips.selecting()) { clips.bar(tabs); return; }
         if (open == SCAN && scan.away()) { scan.bar(tabs); return; }
+        // in every language as below Gboard's emoji: the letters, then a switch with one icon for each page
+        tabs.setLayoutDirection(LAYOUT_DIRECTION_LTR);
+        tab(tabs, "ABC", 0, text, () -> show(-1));
         LinearLayout pages = new LinearLayout(getContext());
         for (int i = 0; i < PAGES.length; i++) {
             int n = i;
-            TextView t = tab(pages, say(PAGES[i][0], PAGES[i][1]), open == i ? special : 0, open == i ? text : dim, () -> { if (n != FONTS) { show(n); return; } int from = open; show(-1); editor.search(FONTS, from); });
-            t.setPadding(dp(7), 0, dp(7), 0);
+            TextView t = tab(pages, PAGES[i][2], open == i ? accent : 0, open == i ? onAccent : text, () -> { if (n != FONTS) { show(n); return; } int from = open; show(-1); editor.search(FONTS, from); });
+            name(t, say(PAGES[i][0], PAGES[i][1]));
+            t.setSelected(open == i);
+            t.setPadding(0, 0, 0, 0);
+            t.setTextSize(17);
+            t.setMinWidth(dp(38));
+            LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) t.getLayoutParams();
+            p.weight = 1;
+            p.setMargins(dp(3), dp(3), dp(3), dp(3));
         }
         HorizontalScrollView h = new HorizontalScrollView(getContext()); // on a small keyboard, or beside modifiers
         View now = open >= 0 && open < pages.getChildCount() ? pages.getChildAt(open) : null;
         if (now != null) h.addOnLayoutChangeListener((v, a, b, c, d, e, f, g, i) -> now.requestRectangleOnScreen(new Rect(0, 0, now.getWidth(), now.getHeight()), true));
         h.setHorizontalScrollBarEnabled(false);
+        h.setFillViewport(true);
         h.addView(pages);
-        tabs.addView(h, new LinearLayout.LayoutParams(0, -1, 1));
-        for (int m : Keys.MODIFIERS) if ((keys.meta() & m) != 0) tab(tabs, Keys.name(m), accent, onAccent, () -> keys.drop(m));
-        tab(tabs, "ABC", key, text, () -> show(-1));
+        h.setBackground(face(key, 18));
+        h.setClipToOutline(true);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
+        p.setMargins(dp(2), dp(4), dp(2), dp(4));
+        tabs.addView(h, p);
+        for (int m : Keys.MODIFIERS) if ((keys.meta() & m) != 0) tab(tabs, Keys.name(m), special, text, () -> keys.drop(m));
     }
     TextView tab(LinearLayout to, String label, int fill, int color, Runnable go) {
         TextView t = label(label, 14, color);
         t.setPadding(dp(11), 0, dp(11), 0);
-        t.setBackground(face(fill, 14));
+        t.setBackground(face(fill, 18));
         t.setOnClickListener(v -> { tick(v); go.run(); });
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -1);
-        p.setMargins(dp(1), dp(6), dp(1), dp(6));
+        p.setMargins(dp(2), dp(4), dp(2), dp(4));
         to.addView(t, p);
         return t;
     }
 
     // ---- parts the pages use
 
+    /** Of an icon: for TalkBack, and shown while it is held. */
+    static void name(View v, String s) { v.setContentDescription(s); v.setTooltipText(s); }
+
     TextView label(String s, float size, int color) {
-        TextView t = new TextView(getContext());
+        TextView t = Sign.icon(s) == null ? new TextView(getContext()) : new Sign(this, s, size, color, 0);
         t.setText(s);
         t.setTextSize(size);
         t.setTextColor(color);
