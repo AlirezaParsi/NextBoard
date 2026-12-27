@@ -296,6 +296,7 @@ final class Clips {
         InputConnection to = deck.keys.app();
         if (to == null) return;
         to.finishComposingText();
+        deck.keys.over();
         deck.work.execute(() -> { if (picture == null) text(to, read(id)); else picture(to, picture); });
     }
     /** A text that is no clip. */
@@ -303,6 +304,7 @@ final class Clips {
         InputConnection to = deck.keys.app();
         if (to == null) return;
         to.finishComposingText();
+        deck.keys.over();
         text(to, text);
     }
     private boolean android() { return "1".equals(Settings.read(deck.ime).get("paste")); }
@@ -429,7 +431,7 @@ final class Clips {
         List<Long> ids = new ArrayList<>(picked);
         stop();
         InputConnection to = deck.keys.app();
-        if (paste) { if (to == null) return; to.finishComposingText(); }
+        if (paste) { if (to == null) return; to.finishComposingText(); deck.keys.over(); }
         deck.work.execute(() -> {
             StringBuilder all = new StringBuilder();
             List<String> files = new ArrayList<>();

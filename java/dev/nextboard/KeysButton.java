@@ -5,7 +5,7 @@ import android.graphics.Paint;
 import android.view.View;
 import android.widget.FrameLayout;
 
-/** Opens the computer keys. Drawn like Gboard's icons; with Ctrl or the like on, its name, and a tap ends that. */
+/** Opens the computer keys. Drawn like Gboard's icons; with Ctrl or the like on, or all selected in a terminal, its name, and a tap ends that. */
 final class KeysButton extends View {
     private final Deck deck;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -16,12 +16,13 @@ final class KeysButton extends View {
         deck = d;
         p.setTextSize(d.dp(14));
         setBackground(d.face(0, 14));
-        setOnClickListener(v -> { Deck.tick(v); if (d.keys.meta() != 0) d.keys.release(); else d.show(2); });
+        setOnClickListener(v -> { Deck.tick(v); if (d.keys.meta() != 0 || d.keys.all()) d.keys.release(); else d.show(2); });
         refresh();
     }
     void refresh() {
         StringBuilder s = new StringBuilder();
         for (int m : Keys.MODIFIERS) if ((deck.keys.meta() & m) != 0) s.append(s.length() > 0 ? "+" : "").append(Keys.name(m));
+        if (deck.keys.all()) s.append(Deck.say("All", "همه"));
         on = s.toString();
         setContentDescription(on.isEmpty() ? Deck.say("Computer keys", "کلیدهای کامپیوتر") : on);
         invalidate();

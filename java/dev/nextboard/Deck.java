@@ -225,7 +225,7 @@ final class Deck extends FrameLayout {
     private MotionEvent touched(MotionEvent e) {
         int x = (int) e.getX(), y = (int) e.getY();
         switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_OUTSIDE: terminal.outside(); break;
+            case MotionEvent.ACTION_OUTSIDE: terminal.outside(); keys.nothing(); break;
             case MotionEvent.ACTION_DOWN:
                 downX = e.getX(); downY = e.getY();
                 tapped = open >= 0 || gboard == null ? null
@@ -439,6 +439,7 @@ final class Deck extends FrameLayout {
         p.setMargins(dp(2), dp(4), dp(2), dp(4));
         tabs.addView(h, p);
         for (int m : Keys.MODIFIERS) if ((keys.meta() & m) != 0) tab(tabs, Keys.name(m), special, text, () -> keys.drop(m));
+        if (keys.all()) tab(tabs, say("All", "همه"), special, text, keys::nothing);
         if (!left) tab(tabs, "ABC", 0, text, () -> show(-1));
     }
     TextView tab(LinearLayout to, String label, int fill, int color, Runnable go) {

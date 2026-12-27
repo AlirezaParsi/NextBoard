@@ -2,6 +2,8 @@
 # As root: gboard.sh <folder> <steps file>. The same unseen screen, with the real Gboard: no keyboard is swapped, but it leaves the real screen while this runs.
 # Waits for a moment without touches, nine tries at most.
 O=$1; H=$(cd "$(dirname "$0")/.." && pwd); K="sh $H/tools/screen.sh"; P=dev.nextboard.test; F=/data/local/tmp/nbg
+# two at once would take each other's copy of the user's settings
+L=/data/local/tmp/nb.run; [ -f $L ] && kill -0 $(cat $L) 2>/dev/null && { echo "another run is going"; exit 2; }; echo $$ > $L
 PAD=$(for e in /dev/input/event*; do getevent -p $e 2>/dev/null | grep -q " 0035 " && echo $e; done | head -1)
 still() { [ -z "$(timeout 4 getevent -q -c 1 $PAD 2>/dev/null)" ] && ! dumpsys input_method | grep -q mInputShown=true; }
 cp $H/out/test.apk /data/local/tmp/nbtest.apk; pm install -r /data/local/tmp/nbtest.apk >/dev/null || exit 1; rm /data/local/tmp/nbtest.apk

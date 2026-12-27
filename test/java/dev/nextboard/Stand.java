@@ -385,7 +385,7 @@ public class Stand extends Activity {
                 @Override public boolean commitText(CharSequence s, int n) { return main.post(() -> shell.commitText(s, n)); }
                 @Override public boolean deleteSurroundingText(int a, int b) { return main.post(() -> shell.deleteSurroundingText(a, b)); }
                 @Override public boolean sendKeyEvent(android.view.KeyEvent e) { return main.post(() -> shell.sendKeyEvent(e)); }
-                @Override public int getCursorCapsMode(int m) { try { return on(() -> shell.getCursorCapsMode(m)); } catch (Exception e) { throw new RuntimeException(e); } }
+                @Override public int getCursorCapsMode(int m) { try { return android.os.Looper.getMainLooper().isCurrentThread() ? 0 : on(() -> shell.getCursorCapsMode(m)); } catch (Exception e) { throw new RuntimeException(e); } }
             };
             Callable<String> has = () -> { on(() -> 0); return on(shell::toString); }; // the keys too
             Terminal.Line l = on(() -> new Terminal.Line(deck, far, () -> { }));
@@ -410,6 +410,7 @@ public class Stand extends Activity {
             l.setComposingText("ls", 1); l.commitText("ls ", 1);
             l.performContextMenuAction(android.R.id.paste); l.commitText("!", 1);
             check("Gboard's paste is the terminal's own, and what is typed next comes after it: " + has.call(), has.call().equals("ls /sdcard/a b.png!|") && says.get().equals("!|"));
+            all(deck, shell, l, has, board);
             java.util.Random r = new java.util.Random(7);
             String[] bits = { "a", "word", "سلام", "😀", "👩‍💻x", " ", "", "Ω≠", "aa" };
             on(() -> { shell.clear(); return 0; }); l.forget();
@@ -445,6 +446,58 @@ public class Stand extends Activity {
             on(() -> { deck.show(-1); return 0; });
             check("Ctrl and C in ten layouts " + wrong, wrong.length() == 0);
             check("5,000 things at random, " + bad + " times apart " + first, bad == 0);
+        }
+
+        /** Select all in a terminal: with the text field we make of it, and without. */
+        private void all(Deck deck, dev.nextboard.test.Term.Shell shell, Terminal.Line l, Callable<String> has, android.content.ClipboardManager board) throws Exception {
+            File conf = new File(getTargetContext().getFilesDir(), "nextboard.conf");
+            EditorInfo raw = new EditorInfo(), text = new EditorInfo();
+            raw.packageName = text.packageName = "dev.nextboard.test";
+            text.inputType = 1;
+            Callable<InputConnection> now = () -> me.ime.getCurrentInputConnection();
+            Runnable select = () -> { try { on(() -> { deck.show(1); return 0; }); tap("Select all"); on(() -> 0); } catch (Exception e) { throw new RuntimeException(e); } };
+            Callable<String> copied = () -> on(() -> String.valueOf(board.getPrimaryClip().getItemAt(0).getText()));
+            for (InputConnection to : new InputConnection[] { l, shell }) {
+                String as = to == l ? "with suggestions" : "only letters";
+                on(() -> { shell.clear(); l.forget(); Keys.start(me.ime, to, to == l ? text : raw, false); return 0; });
+                on(() -> now.call().commitText("one two", 1)); select.run();
+                boolean lit = on(() -> deck.keys.all() && find(deck, "Select all").isSelected());
+                on(() -> now.call().commitText("n", 1)); on(() -> now.call().commitText("ew", 1));
+                String typed = has.call();
+                select.run(); on(() -> { now.call().sendKeyEvent(Keys.event(0, android.view.KeyEvent.KEYCODE_DEL, 0)); return 0; });
+                String gone = has.call();
+                on(() -> now.call().commitText("ab", 1)); select.run();
+                on(() -> { now.call().sendKeyEvent(Keys.event(0, android.view.KeyEvent.KEYCODE_DPAD_LEFT, 0)); return 0; }); has.call(); on(() -> now.call().commitText("c", 1));
+                String moved = has.call();
+                select.run(); on(() -> { deck.clips.write("clip"); return 0; }); SystemClock.sleep(150);
+                String pasted = has.call();
+                select.run(); tap("Select all"); on(() -> now.call().commitText("!", 1));
+                check("select all, " + as + ": a letter, a backspace, an arrow, a clip, taken back: " + typed + " " + gone + " " + moved + " " + pasted + " " + has.call(),
+                    lit && typed.equals("new|") && gone.equals("|") && moved.equals("ac|b") && pasted.equals("clip|") && has.call().equals("clip!|") && !on(() -> deck.keys.all()));
+                on(() -> { board.setPrimaryClip(android.content.ClipData.newPlainText("NextBoard", "old")); return 0; });
+                // what came before us is in the line too: nothing to copy, and Cut leaves it
+                on(() -> { shell.clear(); l.forget(); return 0; }); on(() -> now.call().commitText("x", 1)); select.run(); tap("Cut");
+                String kept = has.call() + copied.call();
+                on(() -> { me.ime.getCurrentInputConnection().sendKeyEvent(Keys.event(0, android.view.KeyEvent.KEYCODE_ENTER, 0)); return 0; }); has.call();
+                on(() -> now.call().commitText("ls -la", 1)); select.run(); tap("Copy"); String copy = has.call() + copied.call(); on(() -> 0);
+                on(() -> { board.setPrimaryClip(android.content.ClipData.newPlainText("NextBoard", "old")); return 0; }); select.run(); tap("Cut");
+                String cut = has.call() + copied.call();
+                check("copy and cut, " + as + ": " + kept + " " + copy + " " + cut, kept.equals("x|old") && (to == l ? copy.equals("ls -la|ls -la") && cut.equals("|ls -la") : copy.equals("ls -la|old") && cut.equals("ls -la|old")));
+                StringBuilder a = new StringBuilder();
+                for (String set : new String[] { "0", "1" }) {
+                    java.nio.file.Files.write(conf.toPath(), ("ctrla=" + set + "\n").getBytes());
+                    on(() -> { shell.clear(); l.forget(); Keys.start(me.ime, to, to == l ? text : raw, false); return 0; });
+                    on(() -> now.call().commitText("one", 1)); on(() -> { deck.show(2); return 0; }); tap("Ctrl"); on(() -> now.call().commitText("a", 1));
+                    a.append(has.call()).append(on(() -> shell.said)).append(' '); SystemClock.sleep(150);
+                    on(() -> now.call().commitText("b", 1)); a.append(has.call()).append(' ');
+                }
+                conf.delete();
+                check("Ctrl and A, " + as + ", by the setting: " + a, a.toString().equals("one|Ctrl KEYCODE_A oneb| one|text b| "));
+            }
+            on(() -> { deck.show(-1); shell.clear(); l.forget(); return 0; }); SystemClock.sleep(100);
+            // what was copied is a clip too, and the other checks count theirs
+            SystemClock.sleep(500);
+            deck.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("DELETE FROM clips WHERE text='ls -la'"); } }).get();
         }
 
         private void all() throws Exception {

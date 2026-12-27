@@ -16,7 +16,7 @@ public class Term extends Activity {
         private final View view;
         public Shell(View v) { super(v, true); view = v; shown = v instanceof TextView ? (TextView) v : null; }
         private void out(CharSequence s) {
-            for (int i = 0; i < s.length(); i++) if (s.charAt(i) == '\n') { text.setLength(at = 0); note("Enter"); } else if (s.charAt(i) == 127) back(); else text.insert(at++, s.charAt(i));
+            for (int i = 0; i < s.length(); i++) if (s.charAt(i) == '\n') { text.setLength(at = 0); note("Enter"); } else if (s.charAt(i) == 127) back(); else if (s.charAt(i) == 5) at = text.length(); else if (s.charAt(i) == 21) { text.delete(0, at); at = 0; } else text.insert(at++, s.charAt(i));
             note("text");
         }
         public String said = "";

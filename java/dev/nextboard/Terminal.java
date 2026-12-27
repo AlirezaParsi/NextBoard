@@ -19,6 +19,8 @@ import java.util.Set;
 final class Terminal {
     /** Not every field without a type: in games and remote desktops the other side changes what is typed. The second one is ours, for the tests. */
     private static final Set<String> APPS = Set.of("com.termux", "dev.nextboard.test");
+    /** To the end of the line, then away with what stands before the cursor: shells, Python, Claude Code and password prompts all know it. Two for each line where there can be several, more do no harm. */
+    static final String WIPE = "\u0005" + "\u0015".repeat(20);
     private final Deck deck;
     private final InputMethodService ime;
     private InputConnection seen;
@@ -88,6 +90,8 @@ final class Terminal {
         /** What the terminal has. */
         private String sent = "";
         private int at, depth;
+        /** What stood in the line before ours: nothing after an Enter, null when we can not know. */
+        private String older;
         /** A key is on its way to the terminal. */
         private boolean pressed;
 
@@ -119,7 +123,7 @@ final class Terminal {
             move(now, at, to);
             sent = now;
             at = to;
-            if (now.indexOf('\n') >= 0 || now.length() > MOST) forget(); else told.run();
+            if (now.indexOf('\n') >= 0 || now.length() > MOST) { forget(); if (now.endsWith("\n") && !now.endsWith("\\\n")) older = ""; } else told.run();
         }
         private void move(String s, int from, int to) {
             int n = s.codePointCount(Math.min(from, to), Math.max(from, to));
@@ -146,8 +150,20 @@ final class Terminal {
             t.clear();
             sent = "";
             at = 0;
+            older = null;
             told.run();
         }
+        /** After Enter the line is empty, but not after a backslash: that one goes on. */
+        private void entered() { boolean on = sent.endsWith("\\"); forget(); if (!on) older = ""; }
+        /** All that stands in the line, null when we can not know. The keyboard starts with an empty one. */
+        synchronized String take() {
+            String s = older == null ? null : older + sent;
+            boolean end = at == sent.length();
+            forget();
+            if (end) older = s;
+            return s;
+        }
+        synchronized void wipe() { forget(); write(WIPE); older = ""; }
         synchronized int[] places() {
             Editable t = getEditable();
             return new int[] { Math.max(0, Selection.getSelectionStart(t)), Math.max(0, Selection.getSelectionEnd(t)), getComposingSpanStart(t), getComposingSpanEnd(t) };
@@ -160,19 +176,22 @@ final class Terminal {
             int more = before - Math.max(0, Selection.getSelectionStart(getEditable()));
             beginBatchEdit(); super.deleteSurroundingText(before, after); endBatchEdit();
             // what was there before us
-            if (more > 0) write(rubOut(more));
+            if (more > 0) { write(rubOut(more)); if (!"".equals(older)) older = null; }
             return true;
         }
         @Override public synchronized boolean sendKeyEvent(KeyEvent e) {
             if (e.getAction() == KeyEvent.ACTION_DOWN && !KeyEvent.isModifierKey(e.getKeyCode())) {
                 int cursor = Math.max(0, Selection.getSelectionEnd(getEditable()));
                 boolean plain = !e.isCtrlPressed() && !e.isAltPressed() && !e.isMetaPressed();
-                if (e.getKeyCode() == KeyEvent.KEYCODE_DEL && plain && cursor > 0) return deleteSurroundingTextInCodePoints(1, 0);
-                forget();
+                if (e.getKeyCode() == KeyEvent.KEYCODE_DEL && plain) {
+                    if (cursor > 0) return deleteSurroundingTextInCodePoints(1, 0);
+                    if (sent.isEmpty() && "".equals(older)) return press(e);
+                }
+                if (e.getKeyCode() == KeyEvent.KEYCODE_ENTER && plain && !e.isShiftPressed()) entered(); else forget();
             }
             return press(e);
         }
-        @Override public boolean performEditorAction(int id) { forget(); key(KeyEvent.KEYCODE_ENTER); return true; }
+        @Override public boolean performEditorAction(int id) { entered(); key(KeyEvent.KEYCODE_ENTER); return true; }
         /** Gboard's chip with what was just copied comes here too. */
         @Override public synchronized boolean performContextMenuAction(int id) {
             forget();

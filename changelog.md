@@ -1,5 +1,10 @@
 # NextBoard changelog
 
+## v1.0.4
+### New
+* Select all, Cut and Copy on the Edit page work in Termux too. After Select all the next key, clip or paste replaces the whole line, and a backspace empties it, also with several lines in Claude Code. Cut and Copy know what you typed since the last Enter, with suggestions in Termux turned on
+* Ctrl+A can do the same in Termux. It is off, and the settings page tells you what changes before you turn it on
+
 ## v1.0.3
 ### Fixed
 * In Termux nothing came when you tapped the text you just copied, above the letters. The Paste key on the Edit page and clips that Android pastes had the same problem

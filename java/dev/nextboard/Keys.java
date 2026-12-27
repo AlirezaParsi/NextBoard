@@ -1,5 +1,7 @@
 package dev.nextboard;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.inputmethodservice.InputMethodService;
 import android.os.SystemClock;
 import android.util.Log;
@@ -7,12 +9,14 @@ import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputConnectionWrapper;
 import android.view.inputmethod.TextAttribute;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 /** Computer keys, the edit page, and Ctrl, Alt, Shift and Win that also count for the keyboard's own letters. */
 final class Keys {
@@ -27,6 +31,10 @@ final class Keys {
     private int once, stay;
     /** The edit page: moving selects. */
     private boolean selecting;
+    /** A terminal knows no selection, so we act it out: the one whose line is selected. What is written next empties the line first. Never together with Ctrl and the like. */
+    private volatile InputConnection all;
+    /** What stands in it, null when we can not know. */
+    private String line;
     /** The keyboard may send the text of a key twice; until then what it says about the last one is dropped. */
     private long quiet;
 
@@ -37,13 +45,14 @@ final class Keys {
     // ---- Ctrl and the like
 
     private void press(int m) {
+        all = null;
         if ((stay & m) != 0) stay &= ~m;
         else if ((once & m) != 0) { once &= ~m; stay |= m; }
         else once |= m;
         changed();
     }
     void drop(int m) { once &= ~m; stay &= ~m; changed(); }
-    void release() { if (meta() != 0) { once = stay = 0; changed(); } }
+    void release() { if (meta() != 0 || all != null) { once = stay = 0; all = null; changed(); } }
     private void used() { if (once != 0) { once = 0; changed(); } }
 
     private void changed() {
@@ -52,14 +61,15 @@ final class Keys {
         deck.removeCallbacks(watch);
         catchLetters();
     }
-    // shortcut: looks every 300 ms while a modifier is on; ask the keyboard's own onStartInput when that is not enough
+    // shortcut: looks every 300 ms while a modifier or Select all is on; ask the keyboard's own onStartInput when that is not enough
     private final Runnable watch = this::catchLetters;
 
     /** Put ourselves between the keyboard and the app while a modifier is on, and step out after it. */
     private void catchLetters() {
         try {
             InputConnection now = started(ime);
-            if (meta() != 0) {
+            if (all != null && all != unwrap(now)) { all = null; changed(); return; } // another field
+            if (meta() != 0 || all != null) {
                 if (now != null && !(now instanceof Between)) {
                     now.finishComposingText();
                     to(ime, new Between(now));
@@ -78,6 +88,41 @@ final class Keys {
         if (e == null || !ime.isInputViewShown()) return;
         ime.onStartInput(e, true);
         ime.onStartInputView(e, true);
+    }
+
+    // ---- Select all in a terminal
+
+    boolean all() { return all != null; }
+    private boolean terminal(InputConnection c) { return c instanceof Terminal.Line || Terminal.is(ime.getCurrentInputEditorInfo()); }
+    private void selectAll(InputConnection c) {
+        once = stay = 0;
+        line = c instanceof Terminal.Line ? ((Terminal.Line) c).take() : null;
+        all = c;
+        // a tap in the terminal ends it
+        ime.getWindow().getWindow().addFlags(WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);
+        // by Ctrl and A of the layout: we are in between already, and the keyboard still thinks that it wrote an "a"
+        if (ime.getCurrentInputConnection() instanceof Between) deck.postDelayed(this::anew, 60);
+        deck.post(this::changed);
+    }
+    void nothing() { if (all != null) { all = null; deck.post(this::changed); } }
+    /** Before anything is written: what is selected goes. False: nothing was. */
+    boolean over() {
+        InputConnection c = all;
+        if (c == null) return false;
+        all = null;
+        deck.post(this::changed);
+        if (c != app()) return false;
+        if (c instanceof Terminal.Line) ((Terminal.Line) c).wipe(); else c.commitText(Terminal.WIPE, 1);
+        return true;
+    }
+    private void copy(boolean cut) {
+        if (all == null || line == null || line.isEmpty()) {
+            Toast.makeText(ime, Deck.say("Select all first. Only what you typed since the last Enter can be copied, with suggestions in Termux turned on",
+                "اول «انتخاب همه» را بزنید. فقط چیزی کپی می‌شود که بعد از آخرین اینتر تایپ کرده‌اید، و پیشنهاد کلمه در ترموکس باید روشن باشد"), Toast.LENGTH_LONG).show();
+            return;
+        }
+        ime.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("", line));
+        if (cut) over(); else nothing();
     }
 
     /** Letters and the key in their place on a computer, from Android's own layouts for those: Persian, what Arabic adds, Russian with Ukrainian and Belarusian, Hebrew, Greek, Georgian, Thai, Korean.
@@ -108,14 +153,21 @@ final class Keys {
         final InputConnection real;
         Between(InputConnection real) { super(real, true); this.real = real; }
 
+        /** The first letter after Select all. The keyboard builds a word on it, so we step out without the new start that would end that word. */
+        private boolean first() {
+            if (!over()) return false;
+            try { to(ime, real); } catch (ReflectiveOperationException e) { Log.e(Start.TAG, "first", e); }
+            return true;
+        }
         private boolean takes(CharSequence t) {
             if (SystemClock.uptimeMillis() < quiet) return true;
+            if (t != null && t.length() > 0) { if ("\n".contentEquals(t)) nothing(); else first(); }
             String s = t == null ? "" : t.toString().trim();
             if (meta() == 0 || s.length() != 1) return false;
             // on a layout with other letters the key in the same place counts, as on a computer
-            KeyEvent[] all = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(new char[] { onComputer(s.charAt(0)) });
-            if (all == null) return false;
-            chord(real, all);
+            KeyEvent[] keys = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(new char[] { onComputer(s.charAt(0)) });
+            if (keys == null) return false;
+            chord(real, keys);
             quiet = SystemClock.uptimeMillis() + 100;
             deck.post(Keys.this::used);
             return true;
@@ -124,7 +176,18 @@ final class Keys {
         @Override public boolean commitText(CharSequence t, int at, TextAttribute a) { return takes(t) || real.commitText(t, at, a); }
         @Override public boolean setComposingText(CharSequence t, int at) { return takes(t) || real.setComposingText(t, at); }
         @Override public boolean setComposingText(CharSequence t, int at, TextAttribute a) { return takes(t) || real.setComposingText(t, at, a); }
+        @Override public boolean deleteSurroundingText(int before, int after) { return first() || real.deleteSurroundingText(before, after); }
+        @Override public boolean deleteSurroundingTextInCodePoints(int before, int after) { return first() || real.deleteSurroundingTextInCodePoints(before, after); }
+        @Override public boolean performEditorAction(int id) { nothing(); return real.performEditorAction(id); }
+        @Override public boolean performContextMenuAction(int id) {
+            if (id == android.R.id.paste || id == android.R.id.pasteAsPlainText) first();
+            return real.performContextMenuAction(id);
+        }
         @Override public boolean sendKeyEvent(KeyEvent e) {
+            if (all != null && e.getAction() == KeyEvent.ACTION_DOWN && !KeyEvent.isModifierKey(e.getKeyCode())) {
+                if (erases(e.getKeyCode())) return first();
+                if (e.getUnicodeChar() >= ' ') first(); else nothing();
+            }
             if (meta() == 0) return real.sendKeyEvent(e);
             boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
             if (down) hold(real, KeyEvent.ACTION_DOWN, meta());
@@ -160,9 +223,12 @@ final class Keys {
         long t = SystemClock.uptimeMillis();
         return new KeyEvent(t, t, action, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, KeyEvent.FLAG_SOFT_KEYBOARD | KeyEvent.FLAG_KEEP_TOUCH_MODE);
     }
+    private static boolean erases(int code) { return code == KeyEvent.KEYCODE_DEL || code == KeyEvent.KEYCODE_FORWARD_DEL; }
     private void send(int code, int meta) {
         InputConnection c = app();
         if (c == null) return;
+        if (erases(code) && over()) return;
+        nothing();
         c.finishComposingText();
         hold(c, KeyEvent.ACTION_DOWN, meta);
         c.sendKeyEvent(event(KeyEvent.ACTION_DOWN, code, meta));
@@ -175,29 +241,35 @@ final class Keys {
         for (int i = 0; i < codes.length; i++) if ((meta & MODIFIERS[i]) != 0) c.sendKeyEvent(event(action, codes[i], action == KeyEvent.ACTION_DOWN ? meta : 0));
     }
     /** A character's own key, with the modifiers that are on. */
-    private void chord(InputConnection c, KeyEvent[] all) {
+    private void chord(InputConnection c, KeyEvent[] keys) {
+        for (KeyEvent e : keys) if (e.getKeyCode() == KeyEvent.KEYCODE_A && meta() == CTRL && terminal(c) && "1".equals(Settings.read(ime).get("ctrla"))) { selectAll(c); return; }
         hold(c, KeyEvent.ACTION_DOWN, meta());
-        for (KeyEvent e : all) if (!KeyEvent.isModifierKey(e.getKeyCode())) c.sendKeyEvent(event(e.getAction(), e.getKeyCode(), e.getMetaState() | meta()));
+        for (KeyEvent e : keys) if (!KeyEvent.isModifierKey(e.getKeyCode())) c.sendKeyEvent(event(e.getAction(), e.getKeyCode(), e.getMetaState() | meta()));
         hold(c, KeyEvent.ACTION_UP, meta());
     }
     void erase() { send(KeyEvent.KEYCODE_DEL, 0); }
     void type(String s) {
         InputConnection c = app();
         if (c == null) return;
-        KeyEvent[] all = meta() == 0 ? null : KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(s.toCharArray());
-        if (all == null) c.commitText(s, 1);
-        else chord(c, all);
+        KeyEvent[] keys = meta() == 0 ? null : KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(s.toCharArray());
+        over();
+        if (keys == null) c.commitText(s, 1);
+        else chord(c, keys);
         used();
     }
     void action(int id) {
         InputConnection c = app();
         if (c == null) return;
-        if (id == android.R.id.paste && Terminal.is(ime.getCurrentInputEditorInfo())) Terminal.paste(c); else c.performContextMenuAction(id);
+        if (!terminal(c)) c.performContextMenuAction(id);
+        else if (id == android.R.id.selectAll) { if (all == null) selectAll(c); else nothing(); }
+        else if (id == android.R.id.cut || id == android.R.id.copy) copy(id == android.R.id.cut);
+        else if (id == android.R.id.paste) { over(); if (c instanceof Terminal.Line) c.performContextMenuAction(id); else Terminal.paste(c); }
     }
 
     // ---- pages
 
-    private final TextView[] lit = new TextView[MODIFIERS.length + 1];
+    /** The modifiers, Select and Select all. */
+    private final TextView[] lit = new TextView[MODIFIERS.length + 2];
 
     View keysPage() {
         LinearLayout p = page();
@@ -216,7 +288,9 @@ final class Keys {
     View editPage() {
         selecting = false;
         LinearLayout p = page();
-        row(p, e("Select all", "انتخاب همه", () -> action(android.R.id.selectAll)), e("Cut", "برش", () -> { action(android.R.id.cut); select(false); }),
+        TextView w = lit[MODIFIERS.length + 1] = key(Deck.say("Select all", "انتخاب همه"), deck.special, false, () -> action(android.R.id.selectAll));
+        light(w);
+        row(p, w, e("Cut", "برش", () -> { action(android.R.id.cut); select(false); }),
             e("Copy", "کپی", () -> { action(android.R.id.copy); select(false); }), e("Paste", "چسباندن", () -> { action(android.R.id.paste); select(false); }));
         row(p, m("Word ←", "کلمه ←", KeyEvent.KEYCODE_DPAD_LEFT, CTRL), m("↑", "↑", KeyEvent.KEYCODE_DPAD_UP, 0), m("Word →", "کلمه →", KeyEvent.KEYCODE_DPAD_RIGHT, CTRL),
             e("Undo", "واگرد", () -> action(android.R.id.undo)));
@@ -254,7 +328,7 @@ final class Keys {
         if (t == null) return;
         int i = 0;
         while (lit[i] != t) i++;
-        boolean select = i == MODIFIERS.length, on = select ? selecting : (meta() & MODIFIERS[i]) != 0;
+        boolean select = i >= MODIFIERS.length, on = !select ? (meta() & MODIFIERS[i]) != 0 : i == MODIFIERS.length ? selecting : all != null;
         t.setBackground(deck.face(on ? deck.accent : deck.special, 8));
         t.setTextColor(on ? deck.onAccent : deck.text);
         t.setPaintFlags(!select && (stay & MODIFIERS[i]) != 0 ? t.getPaintFlags() | 8 : t.getPaintFlags() & ~8);

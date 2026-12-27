@@ -54,6 +54,8 @@ pictures work as well.
 Esc, Tab, Ctrl, Alt, Shift, Win, Home, End, PgUp, PgDn, arrows and F1 to F12. Tap Ctrl, go back to the letters, press C, and it is Ctrl+C. For
 Termux, remote desktops, code editors and everything else that was made for a real keyboard.
 
+In Termux, Select all on the Edit page takes the whole line you are typing. Delete it, or type or paste over it.
+
 <br>
 
 <img src="art/show/termux.png" alt="Gboard finishes your words in Termux. Suggestions above the keys while a command is typed">
