@@ -1,5 +1,9 @@
 # NextBoard changelog
 
+## v1.0.2
+### Fixed
+* NextBoard was gone after switching to another keyboard and back, until Gboard or the phone started again
+
 ## v1.0.1
 ### Fixed
 * The Clipboard button sometimes opened Gboard's own clipboard. It happened when the keyboard was in another language than the phone, and Text editing, Scan and the emoji button had the same problem

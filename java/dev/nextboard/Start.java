@@ -1,20 +1,18 @@
 package dev.nextboard;
 
-import android.app.Activity;
-import android.app.AppComponentFactory;
 import android.app.Application;
-import android.app.Service;
-import android.content.BroadcastReceiver;
-import android.content.ContentProvider;
-import android.content.Intent;
 import android.inputmethodservice.InputMethodService;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import java.io.File;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /** The way from "Gboard's process starts" to "our panel sits on Gboard's window". */
 public final class Start {
@@ -47,39 +45,25 @@ public final class Start {
         if (n == 0) Fonts.use(app); // a font that ends the keyboard is not tried again right away
         main.postDelayed(tries::delete, 10_000);
 
-        // Android asks this object for every service it makes, so we get the keyboard itself, also when it is made again
+        // Every service of this process begins as a message to Android's own handler, so we get the keyboard itself, also when it is made again: after another keyboard was on, or when it moves to another screen.
+        // The object that makes them (AppComponentFactory) is no place for us, Android puts a new one there when the look of the phone changes.
         Object thread = at.getDeclaredMethod("currentActivityThread").invoke(null);
-        Object bound = Reflect.get(at, "mBoundApplication", thread);
-        Object apk = Reflect.get(bound.getClass(), "info", bound);
-        AppComponentFactory real = (AppComponentFactory) Reflect.get(apk.getClass(), "mAppComponentFactory", apk);
-        Reflect.field(apk.getClass(), "mAppComponentFactory").set(apk, new Factory(real));
-        // one that was there before us
-        main.post(() -> {
+        Runnable look = () -> {
             try {
-                for (Object s : new ArrayList<>(((Map<?, ?>) Reflect.get(at, "mServices", thread)).values())) found(s);
+                for (Object s : new ArrayList<>(((Map<?, ?>) Reflect.get(at, "mServices", thread)).values())) if (s instanceof InputMethodService && SEEN.add(s)) Deck.attach((InputMethodService) s);
             } catch (Throwable e) { Log.e(TAG, "services", e); }
+        };
+        Object android = Reflect.get(at, "mH", thread);
+        int create = Reflect.field(android.getClass(), "CREATE_SERVICE").getInt(null);
+        Field listener = Reflect.field(Handler.class, "mCallback");
+        Handler.Callback before = (Handler.Callback) listener.get(android);
+        listener.set(android, (Handler.Callback) m -> {
+            if (m.what == create) main.post(look); // after its onCreate
+            return before != null && before.handleMessage(m);
         });
+        main.post(look); // one that was there before us
     }
 
-    private static Object seen;
-    /** On the main thread, after the keyboard's own onCreate. */
-    private static void found(Object service) {
-        if (!(service instanceof InputMethodService) || service == seen) return;
-        seen = service;
-        Deck.attach((InputMethodService) service);
-    }
-
-    private static final class Factory extends AppComponentFactory {
-        private final AppComponentFactory real;
-        Factory(AppComponentFactory real) { this.real = real; }
-        @Override public Service instantiateService(ClassLoader l, String name, Intent i) throws InstantiationException, IllegalAccessException, ClassNotFoundException {
-            Service s = real.instantiateService(l, name, i);
-            new Handler(Looper.getMainLooper()).post(() -> found(s));
-            return s;
-        }
-        @Override public Application instantiateApplication(ClassLoader l, String n) throws InstantiationException, IllegalAccessException, ClassNotFoundException { return real.instantiateApplication(l, n); }
-        @Override public Activity instantiateActivity(ClassLoader l, String n, Intent i) throws InstantiationException, IllegalAccessException, ClassNotFoundException { return real.instantiateActivity(l, n, i); }
-        @Override public BroadcastReceiver instantiateReceiver(ClassLoader l, String n, Intent i) throws InstantiationException, IllegalAccessException, ClassNotFoundException { return real.instantiateReceiver(l, n, i); }
-        @Override public ContentProvider instantiateProvider(ClassLoader l, String n) throws InstantiationException, IllegalAccessException, ClassNotFoundException { return real.instantiateProvider(l, n); }
-    }
+    /** The keyboards that have our panel. Only on the main thread. */
+    private static final Set<Object> SEEN = Collections.newSetFromMap(new WeakHashMap<>());
 }
