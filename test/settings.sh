@@ -14,4 +14,11 @@ echo x > "$W/own/nextboard.tries"
 run font "$F"; is "a font with a hard name" "$? $(run get | tail -1) $(cmp "$F" "$W/own/nextboard.font" && echo same) $(ls "$W/own" | grep -c tries)" "0 font=it's \$HOME [a].ttf same 0"
 run font "$W/sd/Download/x.otf"; is "no font is refused, the old one stays" "$? $(run get | tail -1)" "2 font=it's \$HOME [a].ttf"
 run emoji "$W/sd/Download/e.ttf"; run font; is "back to the phone's, emoji stay" "$(run get | tr '\n' ' ')$(ls "$W/own" | tr '\n' ' ')" "greek=0 clips=100 shots=1 emoji=e.ttf nextboard.conf nextboard.emoji nextboard.emoji.name "
+# as from WebUI X, where Gboard's folder is hidden. The empty folder over it is only for this one process: it stops if others would get it too
+G=/data/data/com.google.android.inputmethod.latin; unset NEXTBOARD_DIR NEXTBOARD_STORAGE
+if [ -d $G ]; then
+  hidden=$(unshare -m --propagation private bash -c 'grep -q shared: /proc/self/mountinfo && exit 9; mount -t tmpfs none '$G' && [ ! -d '$G'/files ] && ASH_STANDALONE=1 PATH=/system/bin '${B:-/system/bin/env}' sh "$PWD/module/settings.sh" get'); code=$?
+  is "from an app that does not see Gboard's folder" "$code $hidden" "0 $(run get)"
+  is "and Gboard still has it" "$([ -d $G/files ] && echo yes)" yes
+fi
 exit $bad

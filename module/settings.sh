@@ -7,6 +7,8 @@
 # root apps run scripts with tools of their own, and those know no security labels
 [ -z "$ASH_STANDALONE" ] || { unset ASH_STANDALONE; exec /system/bin/sh "$0" "$@"; }
 G=com.google.android.inputmethod.latin; D=${NEXTBOARD_DIR:-/data/data/$G/files}; F=$D/nextboard.conf; S=${NEXTBOARD_STORAGE:-/data/media/0}
+# WebUI X runs it with what an app sees, and there the folders of other apps are hidden: once more with what the phone itself sees
+[ -d $D ] || [ "$(readlink /proc/self/ns/mnt)" = "$(readlink /proc/1/ns/mnt)" ] || exec nsenter -t 1 -m -- /system/bin/sh "$0" "$@"
 [ -d $D ] || exit 1
 P=android.permission.READ_MEDIA_IMAGES; [ $(getprop ro.build.version.sdk) -ge 33 ] || P=android.permission.READ_EXTERNAL_STORAGE
 own() { chown $(stat -c %u:%g $D) $1 && chmod 600 $1 && chcon $(stat -c %C $D) $1; }
