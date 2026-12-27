@@ -489,7 +489,9 @@ public class Stand extends Activity {
                     java.nio.file.Files.write(conf.toPath(), ("ctrla=" + set + "\n").getBytes());
                     on(() -> { shell.clear(); l.forget(); Keys.start(me.ime, to, to == l ? text : raw, false); return 0; });
                     on(() -> now.call().commitText("one", 1)); on(() -> { deck.show(2); return 0; }); tap("Ctrl");
-                    on(() -> { if (key) for (int up : new int[] { 0, 1 }) now.call().sendKeyEvent(Keys.event(up, android.view.KeyEvent.KEYCODE_A, 0)); else now.call().commitText("a", 1); return 0; });
+                    // and that not on the main thread
+                    if (key) for (int up : new int[] { 0, 1 }) on(now).sendKeyEvent(Keys.event(up, android.view.KeyEvent.KEYCODE_A, 0)); else on(() -> now.call().commitText("a", 1));
+                    SystemClock.sleep(30); if (on(() -> find(deck, "All") != null)) a.append("All ");
                     a.append(has.call()).append(on(() -> shell.said)).append(' '); SystemClock.sleep(150);
                     on(() -> now.call().commitText("b", 1)); a.append(has.call()).append(' ');
                 }
@@ -502,7 +504,7 @@ public class Stand extends Activity {
                 }
                 check("Select, " + as + ", by the setting: " + s, s.toString().equals("x| lit Shift KEYCODE_DPAD_UP, | dark KEYCODE_DPAD_UP, "));
                 conf.delete();
-                check("Ctrl and A, " + as + ", by the setting: " + a, a.toString().equals("one|Ctrl KEYCODE_A oneb| one|text b| ".repeat(2)));
+                check("Ctrl and A, " + as + ", by the setting: " + a, a.toString().equals("one|Ctrl KEYCODE_A oneb| All one|text b| ".repeat(2)));
             }
             // how Android 12 and 13 tell of a field; the later way is in every run with the real keyboard
             java.nio.file.Files.write(conf.toPath(), "term=1\n".getBytes());

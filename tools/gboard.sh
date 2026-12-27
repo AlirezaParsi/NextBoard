@@ -9,6 +9,8 @@ still() { [ -z "$(timeout ${NB_QUIET:-4} getevent -q -c 1 $PAD 2>/dev/null)" ] &
 i=0; until still; do i=$((i+1)); [ $i -gt 9 ] && { echo busy; exit 2; }; sleep 2; done
 cp $H/out/test.apk /data/local/tmp/nbtest.apk; pm install -r /data/local/tmp/nbtest.apk >/dev/null || exit 1; rm /data/local/tmp/nbtest.apk
 M=/data/adb/modules/nextboard/deck.dex; G=com.google.android.inputmethod.latin
+# a run that was cut off left the user's settings here, and the steps would write over them
+W=/data/data/$G/files/nextboard.conf; [ -f $W.was ] && mv $W.was $W
 T0=$(date '+%m-%d %H:%M:%S.000')
 # a new panel: only Gboard starts again
 if ! cmp -s $H/out/deck.dex $M; then

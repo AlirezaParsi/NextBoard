@@ -98,11 +98,14 @@ final class Keys {
         once = stay = 0;
         line = c instanceof Terminal.Line ? ((Terminal.Line) c).take() : null;
         all = c;
-        // a tap in the terminal ends it
-        ime.getWindow().getWindow().addFlags(WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);
         // by Ctrl and A of the layout: we are in between already, and the keyboard still thinks that it wrote an "a"
         if (ime.getCurrentInputConnection() instanceof Between) deck.postDelayed(this::anew, 60);
-        deck.post(this::changed);
+        // Gboard can send its keys from a thread of its own, and only the main one may touch the window
+        deck.post(() -> {
+            changed();
+            // a tap in the terminal ends it
+            ime.getWindow().getWindow().addFlags(WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);
+        });
     }
     void nothing() { if (all != null) { all = null; deck.post(this::changed); } }
     /** Before anything is written: what is selected goes. False: nothing was. */
