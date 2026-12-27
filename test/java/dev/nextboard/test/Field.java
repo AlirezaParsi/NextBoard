@@ -25,7 +25,7 @@ public class Field extends Activity {
         // a file's text into Android's clipboard: what a test that broke off left there goes away with it
         if (getIntent().hasExtra("put")) t.postDelayed(() -> {
             java.io.File p = new java.io.File(getFilesDir(), "put");
-            before = getSystemService(android.content.ClipboardManager.class).getPrimaryClip();
+            if (before == null) before = getSystemService(android.content.ClipboardManager.class).getPrimaryClip();
             try { getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("", new String(java.nio.file.Files.readAllBytes(p.toPath())))); Log.i("nbfield", "put"); } catch (Exception e) { Log.i("nbfield", "" + e); }
             p.delete();
         }, 900);
