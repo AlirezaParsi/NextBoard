@@ -491,6 +491,14 @@ public class Stand extends Activity {
                     a.append(has.call()).append(on(() -> shell.said)).append(' '); SystemClock.sleep(150);
                     on(() -> now.call().commitText("b", 1)); a.append(has.call()).append(' ');
                 }
+                StringBuilder s = new StringBuilder();
+                for (String set : new String[] { "0", "1" }) {
+                    java.nio.file.Files.write(conf.toPath(), ("enter=" + set + "\n").getBytes());
+                    on(() -> { shell.clear(); l.forget(); Keys.start(me.ime, to, to == l ? text : raw, false); deck.show(-1); deck.show(1); return 0; });
+                    on(() -> now.call().commitText("x", 1));
+                    tap("Select"); s.append(has.call()).append(on(() -> find(deck, "Select").isSelected()) ? " lit " : " dark "); tap("↑"); has.call(); s.append(on(() -> shell.said)).append(", ");
+                }
+                check("Select, " + as + ", by the setting: " + s, s.toString().equals("x| lit Shift KEYCODE_DPAD_UP, | dark KEYCODE_DPAD_UP, "));
                 conf.delete();
                 check("Ctrl and A, " + as + ", by the setting: " + a, a.toString().equals("one|Ctrl KEYCODE_A oneb| one|text b| "));
             }

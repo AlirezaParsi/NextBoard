@@ -44,7 +44,7 @@ public class Term extends Activity {
                 case KeyEvent.KEYCODE_DPAD_RIGHT: if (at < text.length()) at = text.offsetByCodePoints(at, 1); break;
                 default: if (!e.isCtrlPressed() && e.getUnicodeChar() > 0) out(new String(Character.toChars(e.getUnicodeChar())));
             }
-            note((e.isCtrlPressed() ? "Ctrl " : "") + KeyEvent.keyCodeToString(e.getKeyCode()));
+            note((e.isCtrlPressed() ? "Ctrl " : e.isShiftPressed() ? "Shift " : "") + KeyEvent.keyCodeToString(e.getKeyCode()));
         }
         public void clear() { text.setLength(at = 0); }
         @Override public String toString() { return text.substring(0, at) + "|" + text.substring(at); }

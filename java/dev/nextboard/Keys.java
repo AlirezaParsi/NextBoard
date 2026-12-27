@@ -294,13 +294,20 @@ final class Keys {
             e("Copy", "کپی", () -> { action(android.R.id.copy); select(false); }), e("Paste", "چسباندن", () -> { action(android.R.id.paste); select(false); }));
         row(p, m("Word ←", "کلمه ←", KeyEvent.KEYCODE_DPAD_LEFT, CTRL), m("↑", "↑", KeyEvent.KEYCODE_DPAD_UP, 0), m("Word →", "کلمه →", KeyEvent.KEYCODE_DPAD_RIGHT, CTRL),
             e("Undo", "واگرد", () -> action(android.R.id.undo)));
-        TextView s = key(Deck.say("Select", "انتخاب"), deck.special, false, () -> select(!selecting));
+        TextView s = key(Deck.say("Select", "انتخاب"), deck.special, false, this::choose);
         lit[MODIFIERS.length] = s;
         row(p, m("←", "←", KeyEvent.KEYCODE_DPAD_LEFT, 0), s, m("→", "→", KeyEvent.KEYCODE_DPAD_RIGHT, 0), e("Redo", "ازنو", () -> action(android.R.id.redo)));
         TextView erase = key(Sign.BACK, deck.special, true, () -> { send(KeyEvent.KEYCODE_DEL, 0); select(false); });
         erase.setContentDescription(Deck.say("Delete", "پاک کردن"));
         row(p, m("Line start", "اول خط", KeyEvent.KEYCODE_MOVE_HOME, 0), m("↓", "↓", KeyEvent.KEYCODE_DPAD_DOWN, 0), m("Line end", "آخر خط", KeyEvent.KEYCODE_MOVE_END, 0), erase);
         return p;
+    }
+    /** Select: moving selects from here on. In a terminal it can be Enter, a terminal has nothing to select. */
+    private void choose() {
+        InputConnection c = app();
+        if (c == null || !terminal(c) || !"1".equals(Settings.read(ime).get("enter"))) { select(!selecting); return; }
+        select(false);
+        send(KeyEvent.KEYCODE_ENTER, 0);
     }
     private void select(boolean on) { selecting = on; light(lit[MODIFIERS.length]); }
 
