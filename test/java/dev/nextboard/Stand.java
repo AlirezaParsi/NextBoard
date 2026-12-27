@@ -484,10 +484,12 @@ public class Stand extends Activity {
                 String cut = has.call() + copied.call();
                 check("copy and cut, " + as + ": " + kept + " " + copy + " " + cut, kept.equals("x|old") && (to == l ? copy.equals("ls -la|ls -la") && cut.equals("|ls -la") : copy.equals("ls -la|old") && cut.equals("ls -la|old")));
                 StringBuilder a = new StringBuilder();
-                for (String set : new String[] { "0", "1" }) {
+                // the letter comes as a text, or as a key: Gboard does that with English letters where nothing is suggested
+                for (boolean key : new boolean[] { false, true }) for (String set : new String[] { "0", "1" }) {
                     java.nio.file.Files.write(conf.toPath(), ("ctrla=" + set + "\n").getBytes());
                     on(() -> { shell.clear(); l.forget(); Keys.start(me.ime, to, to == l ? text : raw, false); return 0; });
-                    on(() -> now.call().commitText("one", 1)); on(() -> { deck.show(2); return 0; }); tap("Ctrl"); on(() -> now.call().commitText("a", 1));
+                    on(() -> now.call().commitText("one", 1)); on(() -> { deck.show(2); return 0; }); tap("Ctrl");
+                    on(() -> { if (key) for (int up : new int[] { 0, 1 }) now.call().sendKeyEvent(Keys.event(up, android.view.KeyEvent.KEYCODE_A, 0)); else now.call().commitText("a", 1); return 0; });
                     a.append(has.call()).append(on(() -> shell.said)).append(' '); SystemClock.sleep(150);
                     on(() -> now.call().commitText("b", 1)); a.append(has.call()).append(' ');
                 }
@@ -500,7 +502,7 @@ public class Stand extends Activity {
                 }
                 check("Select, " + as + ", by the setting: " + s, s.toString().equals("x| lit Shift KEYCODE_DPAD_UP, | dark KEYCODE_DPAD_UP, "));
                 conf.delete();
-                check("Ctrl and A, " + as + ", by the setting: " + a, a.toString().equals("one|Ctrl KEYCODE_A oneb| one|text b| "));
+                check("Ctrl and A, " + as + ", by the setting: " + a, a.toString().equals("one|Ctrl KEYCODE_A oneb| one|text b| ".repeat(2)));
             }
             // how Android 12 and 13 tell of a field; the later way is in every run with the real keyboard
             java.nio.file.Files.write(conf.toPath(), "term=1\n".getBytes());

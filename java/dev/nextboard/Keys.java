@@ -190,6 +190,8 @@ final class Keys {
             }
             if (meta() == 0) return real.sendKeyEvent(e);
             boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+            // English letters come as keys where nothing is suggested
+            if (down && whole(real, e)) { selectAll(real); return true; }
             if (down) hold(real, KeyEvent.ACTION_DOWN, meta());
             boolean ok = real.sendKeyEvent(event(e.getAction(), e.getKeyCode(), e.getMetaState() | meta()));
             if (!down) { hold(real, KeyEvent.ACTION_UP, meta()); deck.post(Keys.this::used); }
@@ -240,9 +242,11 @@ final class Keys {
         int[] codes = { KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_ALT_LEFT, KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_META_LEFT };
         for (int i = 0; i < codes.length; i++) if ((meta & MODIFIERS[i]) != 0) c.sendKeyEvent(event(action, codes[i], action == KeyEvent.ACTION_DOWN ? meta : 0));
     }
+    /** Ctrl and A, where the user wants that to select all. */
+    private boolean whole(InputConnection c, KeyEvent e) { return e.getKeyCode() == KeyEvent.KEYCODE_A && meta() == CTRL && terminal(c) && "1".equals(Settings.read(ime).get("ctrla")); }
     /** A character's own key, with the modifiers that are on. */
     private void chord(InputConnection c, KeyEvent[] keys) {
-        for (KeyEvent e : keys) if (e.getKeyCode() == KeyEvent.KEYCODE_A && meta() == CTRL && terminal(c) && "1".equals(Settings.read(ime).get("ctrla"))) { selectAll(c); return; }
+        for (KeyEvent e : keys) if (whole(c, e)) { selectAll(c); return; }
         hold(c, KeyEvent.ACTION_DOWN, meta());
         for (KeyEvent e : keys) if (!KeyEvent.isModifierKey(e.getKeyCode())) c.sendKeyEvent(event(e.getAction(), e.getKeyCode(), e.getMetaState() | meta()));
         hold(c, KeyEvent.ACTION_UP, meta());
