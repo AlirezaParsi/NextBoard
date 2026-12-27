@@ -40,9 +40,24 @@ public class Field extends Activity {
             });
             if (getIntent().hasExtra("pictures")) t.postDelayed(this::copy, 900);
         }
+        if (getIntent().hasExtra("heights")) heights(f, t);
         f.addView(t, new FrameLayout.LayoutParams(-1, -1));
         setContentView(f);
         t.requestFocus();
+    }
+    /** Every height the keyboard gives while it opens, and the room that is left for the text. */
+    private void heights(View f, View t) {
+        long zero = android.os.SystemClock.uptimeMillis();
+        java.util.function.Consumer<String> say = x -> Log.i("nbfield", "height " + (android.os.SystemClock.uptimeMillis() - zero) + " ms " + x);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        int ime = WindowInsets.Type.ime();
+        f.setOnApplyWindowInsetsListener((v, i) -> { say.accept("keyboard " + i.getInsets(ime).bottom + " shown " + i.isVisible(ime) + " bar " + i.getInsets(WindowInsets.Type.navigationBars()).bottom); return v.onApplyWindowInsets(i); });
+        t.addOnLayoutChangeListener((v, l, top, r, b, ol, ot, or, ob) -> { if (b - top != ob - ot) say.accept("room " + (b - top)); });
+        f.setWindowInsetsAnimationCallback(new WindowInsetsAnimation.Callback(WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+            @Override public WindowInsetsAnimation.Bounds onStart(WindowInsetsAnimation a, WindowInsetsAnimation.Bounds b) { say.accept("slides to " + b.getUpperBound().bottom); return b; }
+            @Override public WindowInsets onProgress(WindowInsets i, java.util.List<WindowInsetsAnimation> all) { return i; }
+            @Override public void onEnd(WindowInsetsAnimation a) { say.accept("slide ends"); }
+        });
     }
     private java.io.File picture() { return new java.io.File(getFilesDir(), "share_content/nbtest.png"); }
     private static android.content.ClipData before;

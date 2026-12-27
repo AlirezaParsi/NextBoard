@@ -50,7 +50,7 @@ final class Deck extends FrameLayout {
     final Styles styles;
     final Scan scan;
     private final Emoji emoji;
-    private final Terminal terminal;
+    final Terminal terminal;
     private final Back back;
     private Gboard gboard;
     private LinearLayout page, tabs;
@@ -76,6 +76,8 @@ final class Deck extends FrameLayout {
             Log.i(Start.TAG, "in, build " + Build.ID);
         } catch (Throwable e) { Log.e(Start.TAG, "attach", e); }
     }
+
+    static Deck of(InputMethodService ime) { return last != null && last.ime == ime ? last : null; }
 
     private Deck(InputMethodService ime) {
         super(ime);

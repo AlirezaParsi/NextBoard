@@ -11,6 +11,10 @@ import android.view.WindowManager;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputMethod;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.util.Map;
 import java.util.Set;
 
@@ -30,6 +34,24 @@ final class Terminal {
 
     Terminal(Deck d) { deck = d; ime = d.ime; }
 
+    /** What Android tells the keyboard goes through here, so it hears of a text field from the start. Told later (look), it has made room for the numbers it shows in a terminal by then, and the app jumps. */
+    static InputMethod between(InputMethodService ime, InputMethod real) {
+        return (InputMethod) Proxy.newProxyInstance(Terminal.class.getClassLoader(), new Class<?>[] { InputMethod.class }, (p, m, a) -> {
+            if (m.getName().equals("dispatchStartInput")) try { first(ime, a); } catch (Throwable x) { Log.e(Start.TAG, "first", x); }
+            try { return m.invoke(real, a); } catch (InvocationTargetException x) { throw x.getCause(); }
+        });
+    }
+    /** [a]: the connection, and what is known of the field, since Android 14 in an object with more. */
+    private static void first(InputMethodService ime, Object[] a) throws ReflectiveOperationException {
+        Deck d = Deck.of(ime);
+        if (d == null || a[0] == null) return;
+        Field in = a[1] instanceof EditorInfo ? null : Reflect.field(a[1].getClass(), "editorInfo");
+        EditorInfo was = (EditorInfo) (in == null ? a[1] : in.get(a[1])), e = is(was) ? d.terminal.open((InputConnection) a[0], was) : null;
+        if (e == null) return;
+        if (in == null) a[1] = e; else in.set(a[1], e);
+        a[0] = d.terminal.line;
+    }
+
     /** Before every picture of the keyboard, so it has to be quick: is this a terminal we have not seen? */
     void look() {
         InputConnection now = ime.getCurrentInputConnection();
@@ -47,22 +69,27 @@ final class Terminal {
 
     private void start(InputConnection now, EditorInfo was) {
         try {
-            Map<String, String> set = Settings.read(ime);
-            String how = set.getOrDefault("term", "0");
-            if (how.equals("0") || ime.getCurrentInputConnection() != now) return;
-            EditorInfo e = Emoji.copy(was);
-            // a web page's field that does not ask for it is where Gboard suggests and never corrects by itself
-            e.inputType = InputType.TYPE_CLASS_TEXT | (how.equals("2") ? InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT : InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT);
-            // Enter is the key and not "done"
-            e.imeOptions |= EditorInfo.IME_FLAG_NO_ENTER_ACTION;
-            // a password for sudo or ssh must not become a word Gboard knows; it has no microphone then, so the user may choose
-            if (!"1".equals(set.get("mic"))) e.imeOptions |= EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
-            e.initialSelStart = e.initialSelEnd = a = b = 0;
-            line = new Line(deck, now, this::told);
-            // a tap in the terminal, also on its own keys like Tab: from then on nobody knows what stands before the cursor
-            ime.getWindow().getWindow().addFlags(WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);
-            Keys.start(ime, line, e, true);
+            EditorInfo e = ime.getCurrentInputConnection() == now ? open(now, was) : null;
+            if (e != null) Keys.start(ime, line, e, true);
         } catch (Throwable x) { Log.e(Start.TAG, "terminal", x); }
+    }
+    /** A new line for this terminal, and what to say of it. Null: the user does not want it. */
+    private EditorInfo open(InputConnection now, EditorInfo was) {
+        Map<String, String> set = Settings.read(ime);
+        String how = set.getOrDefault("term", "0");
+        if (how.equals("0")) return null;
+        EditorInfo e = Emoji.copy(was);
+        // a web page's field that does not ask for it is where Gboard suggests and never corrects by itself
+        e.inputType = InputType.TYPE_CLASS_TEXT | (how.equals("2") ? InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT : InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT);
+        // Enter is the key and not "done"
+        e.imeOptions |= EditorInfo.IME_FLAG_NO_ENTER_ACTION;
+        // a password for sudo or ssh must not become a word Gboard knows; it has no microphone then, so the user may choose
+        if (!"1".equals(set.get("mic"))) e.imeOptions |= EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
+        e.initialSelStart = e.initialSelEnd = a = b = 0;
+        line = new Line(deck, now, this::told);
+        // a tap in the terminal, also on its own keys like Tab: from then on nobody knows what stands before the cursor
+        ime.getWindow().getWindow().addFlags(WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);
+        return e;
     }
     /** A tap beside the keyboard. */
     void outside() { if (line != null) line.forget(); }

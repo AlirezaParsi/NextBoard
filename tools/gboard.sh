@@ -5,9 +5,9 @@ O=$1; H=$(cd "$(dirname "$0")/.." && pwd); K="sh $H/tools/screen.sh"; P=dev.next
 # two at once would take each other's copy of the user's settings
 L=/data/local/tmp/nb.run; [ -f $L ] && kill -0 $(cat $L) 2>/dev/null && { echo "another run is going"; exit 2; }; echo $$ > $L
 PAD=$(for e in /dev/input/event*; do getevent -p $e 2>/dev/null | grep -q " 0035 " && echo $e; done | head -1)
-still() { [ -z "$(timeout 4 getevent -q -c 1 $PAD 2>/dev/null)" ] && ! dumpsys input_method | grep -q mInputShown=true; }
-cp $H/out/test.apk /data/local/tmp/nbtest.apk; pm install -r /data/local/tmp/nbtest.apk >/dev/null || exit 1; rm /data/local/tmp/nbtest.apk
+still() { [ -z "$(timeout ${NB_QUIET:-4} getevent -q -c 1 $PAD 2>/dev/null)" ] && ! dumpsys input_method | grep -q mInputShown=true; }
 i=0; until still; do i=$((i+1)); [ $i -gt 9 ] && { echo busy; exit 2; }; sleep 2; done
+cp $H/out/test.apk /data/local/tmp/nbtest.apk; pm install -r /data/local/tmp/nbtest.apk >/dev/null || exit 1; rm /data/local/tmp/nbtest.apk
 M=/data/adb/modules/nextboard/deck.dex; G=com.google.android.inputmethod.latin
 T0=$(date '+%m-%d %H:%M:%S.000')
 # a new panel: only Gboard starts again

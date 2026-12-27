@@ -1,6 +1,7 @@
 package dev.nextboard;
 
 import android.app.Application;
+import android.inputmethodservice.AbstractInputMethodService;
 import android.inputmethodservice.InputMethodService;
 import android.os.Handler;
 import android.os.Looper;
@@ -54,11 +55,20 @@ public final class Start {
             } catch (Throwable e) { Log.e(TAG, "services", e); }
         };
         Object android = Reflect.get(at, "mH", thread);
-        int create = Reflect.field(android.getClass(), "CREATE_SERVICE").getInt(null);
+        int create = Reflect.field(android.getClass(), "CREATE_SERVICE").getInt(null), bind = Reflect.field(android.getClass(), "BIND_SERVICE").getInt(null);
+        // Android asks the service once, when it binds it, for whom to talk to. If we are too late for that, Terminal.look does it.
+        Field method = Reflect.field(AbstractInputMethodService.class, "mInputMethod");
+        Runnable between = () -> {
+            try {
+                for (Object s : ((Map<?, ?>) Reflect.get(at, "mServices", thread)).values()) if (s instanceof InputMethodService && method.get(s) == null)
+                    method.set(s, Terminal.between((InputMethodService) s, ((InputMethodService) s).onCreateInputMethodInterface()));
+            } catch (Throwable e) { Log.e(TAG, "between", e); }
+        };
         Field listener = Reflect.field(Handler.class, "mCallback");
         Handler.Callback before = (Handler.Callback) listener.get(android);
         listener.set(android, (Handler.Callback) m -> {
             if (m.what == create) main.post(look); // after its onCreate
+            if (m.what == bind) between.run();
             return before != null && before.handleMessage(m);
         });
         main.post(look); // one that was there before us
