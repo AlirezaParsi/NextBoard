@@ -334,6 +334,13 @@ public class Stand extends Activity {
         /** Pictures for the readme, with texts made up for them. */
         private void demo() throws Exception {
             Deck deck = open();
+            // one look for all pictures, whatever wallpaper the phone has
+            on(() -> {
+                deck.base = 0xff1d1c15; deck.key = 0xff31302a; deck.special = 0xff44422f; deck.accent = 0xffd0c88b; deck.onAccent = 0xff35310a; deck.text = 0xffebe6db; deck.dim = 0xffa39f96;
+                java.lang.reflect.Method build = Deck.class.getDeclaredMethod("build");
+                build.setAccessible(true);
+                return build.invoke(deck);
+            });
             String[] clips = { "git log --oneline --graph --all", "Meet at 18:30 by the blue door, bring the tickets", "The whole story, chapter one. " + "It was a quiet morning. ".repeat(20000), "https://example.com/a/very/long/link?with=everything", "قرار ساعت ۶ عصر، کنار کتابخانه" };
             for (int i = clips.length - 1; i >= 0; i--) { deck.clips.update(-1, clips[i]); SystemClock.sleep(20); }
             deck.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("UPDATE clips SET pin=1 WHERE _id=5"); db.execSQL("UPDATE clips SET time=time-(5-_id)*1500000"); } }).get();
