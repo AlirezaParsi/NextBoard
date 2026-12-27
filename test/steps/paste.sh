@@ -11,5 +11,5 @@ trap 'undo; $K stop; am force-stop $P; rm -f $F /data/local/tmp/nbu.xml; end' EX
 field --ei type 145 --ez pictures true; sleep 1.2; shown || exit 4
 N=$(sha256sum /data/data/$P/files/share_content/nbtest.png | head -c 32)
 echo "clips with it: $(sql "UPDATE clips SET pin=1, time=3999999999999 WHERE substr(head, 1, 33) = char(1) || ?" $N)"
-tap 892 1290 Keys 0.6; tap 234 1290 Clipboard 0.8; shot; tap 200 1540 card 0.6
+tap 892 1290 Keys 0.6; tap 92 1290 Clipboard 0.8; shot; tap 200 1540 card 0.6
 $X set $(cat $O/conf 2>/dev/null) paste=1; tap 200 1540 card 0.8; shown || exit 4

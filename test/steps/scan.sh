@@ -13,4 +13,4 @@ shot; grep -oE '(content-desc|text)="Scan [^"]*"' /data/local/tmp/nbu.xml | sort
 press 'Scan [Tt]ext( with OCR)?' 1; upper page
 press "Last app" 1; read_is 4006381333931 "the app before"; shot; press 4006381333931
 press Back; press "This screen" 1; read_is "NextBoard test" "the screen"; shot; press "NextBoard test"
-press Back; tap 180 1480 Camera 2; echo "camera on: $(lens)"; press Back 1; echo "after it: $(lens)"; tap 85 1370 ABC 0.5; shown || exit 4
+press Back; tap 180 1480 Camera 2; echo "camera on: $(lens)"; press Back 1; echo "after it: $(lens)"; tap 995 1370 ABC 0.5; shown || exit 4

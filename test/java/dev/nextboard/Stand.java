@@ -522,6 +522,15 @@ public class Stand extends Activity {
                 }
                 return true;
             }));
+            File chosen = new File(getTargetContext().getFilesDir(), "nextboard.conf");
+            byte[] kept = chosen.exists() ? java.nio.file.Files.readAllBytes(chosen.toPath()) : new byte[0];
+            Callable<Boolean> right = () -> { int[] abc = new int[2], scan = new int[2]; find(deck, "ABC").getLocationOnScreen(abc); find(deck, "Scan").getLocationOnScreen(scan); return abc[0] > scan[0]; };
+            boolean first = on(right);
+            java.nio.file.Files.write(chosen.toPath(), (new String(kept) + "left=1\n").getBytes());
+            on(() -> { deck.refreshBar(); return 0; }); SystemClock.sleep(200); picture("left");
+            check("ABC is on the right, on the left when chosen", first && !on(right));
+            java.nio.file.Files.write(chosen.toPath(), kept);
+            on(() -> { deck.refreshBar(); return 0; }); SystemClock.sleep(200); stall();
             check("the list of them: " + s + " ms", s < 200);
             for (int i = 0; i < clips.length; i++) {
                 int id = clips.length - i;

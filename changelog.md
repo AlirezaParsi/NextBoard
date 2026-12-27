@@ -3,6 +3,7 @@
 ## v1.0.2
 ### New look
 * The menu is one switch with icons now, in the look of Gboard, and all of it is there without moving it. Hold an icon to see its name
+* ABC, the way back to the letters, can be on the left too, for the left hand. It is on the settings page
 * Icons for all, copy, paste and delete too when several clips are selected
 
 ### Fixed

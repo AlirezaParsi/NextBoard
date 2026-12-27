@@ -410,9 +410,10 @@ final class Deck extends FrameLayout {
         tabs.setLayoutDirection(LAYOUT_DIRECTION_INHERIT);
         if (open == 0 && clips.selecting()) { clips.bar(tabs); return; }
         if (open == SCAN && scan.away()) { scan.bar(tabs); return; }
-        // in every language as below Gboard's emoji: the letters, then a switch with one icon for each page
+        // the same way round in every language: a switch with one icon for each page, and the letters where the thumb is
         tabs.setLayoutDirection(LAYOUT_DIRECTION_LTR);
-        tab(tabs, "ABC", 0, text, () -> show(-1));
+        boolean left = "1".equals(Settings.read(ime).get("left"));
+        if (left) tab(tabs, "ABC", 0, text, () -> show(-1));
         LinearLayout pages = new LinearLayout(getContext());
         for (int i = 0; i < PAGES.length; i++) {
             int n = i;
@@ -438,6 +439,7 @@ final class Deck extends FrameLayout {
         p.setMargins(dp(2), dp(4), dp(2), dp(4));
         tabs.addView(h, p);
         for (int m : Keys.MODIFIERS) if ((keys.meta() & m) != 0) tab(tabs, Keys.name(m), special, text, () -> keys.drop(m));
+        if (!left) tab(tabs, "ABC", 0, text, () -> show(-1));
     }
     TextView tab(LinearLayout to, String label, int fill, int color, Runnable go) {
         TextView t = label(label, 14, color);
