@@ -3,7 +3,7 @@
 ## v1.0.3
 ### Fixed
 * In Termux nothing came when you tapped the text you just copied, above the letters. The Paste key on the Edit page and clips that Android pastes had the same problem
-* Opened in WebUI X, the settings page said to open it from your root manager and saved nothing
+* In KernelSU and WebUI X the settings page could say that you should open it from your root manager, and saved nothing
 
 ## v1.0.2
 ### New look
