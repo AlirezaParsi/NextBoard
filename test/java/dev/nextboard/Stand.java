@@ -502,6 +502,20 @@ public class Stand extends Activity {
                 conf.delete();
                 check("Ctrl and A, " + as + ", by the setting: " + a, a.toString().equals("one|Ctrl KEYCODE_A oneb| one|text b| "));
             }
+            // how Android 12 and 13 tell of a field; the later way is in every run with the real keyboard
+            java.nio.file.Files.write(conf.toPath(), "term=1\n".getBytes());
+            String old = on(() -> {
+                Terminal.Line was = deck.terminal.line;
+                Object[] a = { shell, raw, false, null };
+                java.lang.reflect.Field last = Reflect.field(Deck.class, "last"); // attach does it in the real one
+                last.set(null, deck);
+                Terminal.first(me.ime, a);
+                last.set(null, null);
+                deck.terminal.line = was;
+                return a[0].getClass().getSimpleName() + " " + ((EditorInfo) a[1]).inputType + " " + raw.inputType;
+            });
+            conf.delete();
+            check("Android 12 and 13 hear of a text field from the start: " + old, old.equals("Line " + (android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT) + " 0"));
             on(() -> { deck.show(-1); shell.clear(); l.forget(); return 0; }); SystemClock.sleep(100);
             // what was copied is a clip too, and the other checks count theirs
             SystemClock.sleep(500);

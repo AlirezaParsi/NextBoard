@@ -28,7 +28,7 @@ final class Terminal {
     private final Deck deck;
     private final InputMethodService ime;
     private InputConnection seen;
-    private Line line;
+    Line line;
     private int a, b;
     private boolean telling;
 
@@ -37,12 +37,12 @@ final class Terminal {
     /** What Android tells the keyboard goes through here, so it hears of a text field from the start. Told later (look), it has made room for the numbers it shows in a terminal by then, and the app jumps. */
     static InputMethod between(InputMethodService ime, InputMethod real) {
         return (InputMethod) Proxy.newProxyInstance(Terminal.class.getClassLoader(), new Class<?>[] { InputMethod.class }, (p, m, a) -> {
-            if (m.getName().equals("dispatchStartInput")) try { first(ime, a); } catch (Throwable x) { Log.e(Start.TAG, "first", x); }
+            if (m.getName().startsWith("dispatchStartInput")) try { first(ime, a); } catch (Throwable x) { Log.e(Start.TAG, "first", x); }
             try { return m.invoke(real, a); } catch (InvocationTargetException x) { throw x.getCause(); }
         });
     }
-    /** [a]: the connection, and what is known of the field, since Android 14 in an object with more. */
-    private static void first(InputMethodService ime, Object[] a) throws ReflectiveOperationException {
+    /** [a]: the connection, and what is known of the field, since Android 14 in an object with more. Before that the name goes on with "WithToken". */
+    static void first(InputMethodService ime, Object[] a) throws ReflectiveOperationException {
         Deck d = Deck.of(ime);
         if (d == null || a[0] == null) return;
         Field in = a[1] instanceof EditorInfo ? null : Reflect.field(a[1].getClass(), "editorInfo");
