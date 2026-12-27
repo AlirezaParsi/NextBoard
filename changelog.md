@@ -1,5 +1,9 @@
 # NextBoard changelog
 
+## v1.0.3
+### Fixed
+* In Termux nothing came when you tapped the text you just copied, above the letters. The Paste key on the Edit page and clips that Android pastes had the same problem
+
 ## v1.0.2
 ### New look
 * The menu is one switch with icons now, in the look of Gboard, and all of it is there without moving it. Hold an icon to see its name

@@ -404,6 +404,12 @@ public class Stand extends Activity {
             check("Enter ends the line, a backspace goes on in what is not ours: " + has.call(), empty && has.call().equals("ol|"));
             l.setComposingText("ab", 1); l.forget(); l.commitText("c", 1);
             check("after a tap in the terminal nothing old is touched: " + has.call(), has.call().equals("olabc|") && says.get().equals("c|"));
+            l.commitText("\n", 1); has.call();
+            android.content.ClipboardManager board = me.getSystemService(android.content.ClipboardManager.class);
+            on(() -> { board.setPrimaryClip(android.content.ClipData.newPlainText("NextBoard", "/sdcard/a b.png")); return 0; });
+            l.setComposingText("ls", 1); l.commitText("ls ", 1);
+            l.performContextMenuAction(android.R.id.paste); l.commitText("!", 1);
+            check("Gboard's paste is the terminal's own, and what is typed next comes after it: " + has.call(), has.call().equals("ls /sdcard/a b.png!|") && says.get().equals("!|"));
             java.util.Random r = new java.util.Random(7);
             String[] bits = { "a", "word", "سلام", "😀", "👩‍💻x", " ", "", "Ω≠", "aa" };
             on(() -> { shell.clear(); return 0; }); l.forget();

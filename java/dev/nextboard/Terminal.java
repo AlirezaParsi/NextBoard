@@ -34,7 +34,13 @@ final class Terminal {
         if (now == seen) return;
         seen = now;
         EditorInfo e = ime.getCurrentInputEditorInfo();
-        if (now != null && Keys.unwrap(now) == now && !(now instanceof Line) && e != null && (e.inputType & InputType.TYPE_MASK_CLASS) == 0 && APPS.contains(String.valueOf(e.packageName))) deck.post(() -> start(now, e));
+        if (now != null && Keys.unwrap(now) == now && !(now instanceof Line) && is(e)) deck.post(() -> start(now, e));
+    }
+
+    static boolean is(EditorInfo e) { return e != null && (e.inputType & InputType.TYPE_MASK_CLASS) == 0 && APPS.contains(String.valueOf(e.packageName)); }
+    /** Android's "paste" does nothing in Termux, Ctrl+Alt+V is its own. It comes as one paste, so lines do not run one by one. */
+    static void paste(InputConnection to) {
+        for (int action : new int[] { KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP }) to.sendKeyEvent(Keys.event(action, KeyEvent.KEYCODE_V, Keys.CTRL | Keys.ALT));
     }
 
     private void start(InputConnection now, EditorInfo was) {
@@ -167,6 +173,12 @@ final class Terminal {
             return press(e);
         }
         @Override public boolean performEditorAction(int id) { forget(); key(KeyEvent.KEYCODE_ENTER); return true; }
-        @Override public boolean performContextMenuAction(int id) { forget(); return real.performContextMenuAction(id); }
+        /** Gboard's chip with what was just copied comes here too. */
+        @Override public synchronized boolean performContextMenuAction(int id) {
+            forget();
+            if (id != android.R.id.paste && id != android.R.id.pasteAsPlainText) return real.performContextMenuAction(id);
+            paste(real);
+            return pressed = true;
+        }
     }
 }

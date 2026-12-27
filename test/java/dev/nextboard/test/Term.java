@@ -24,9 +24,19 @@ public class Term extends Activity {
         @Override public boolean finishComposingText() { super.finishComposingText(); Editable e = getEditable(); out(e); e.clear(); return true; }
         @Override public boolean commitText(CharSequence s, int n) { super.commitText(s, n); Editable e = getEditable(); out(e); e.clear(); return true; }
         @Override public boolean deleteSurroundingText(int left, int right) { for (int i = 0; i < left; i++) sendKeyEvent(new KeyEvent(0, KeyEvent.KEYCODE_DEL)); return super.deleteSurroundingText(left, right); }
+        // what Termux leaves to Android, and Android does nothing
+        @Override public boolean performContextMenuAction(int id) { Log.i("nbfield", "menu " + (id == android.R.id.paste ? "paste" : id == android.R.id.pasteAsPlainText ? "paste as plain text" : "" + id)); return super.performContextMenuAction(id); }
+        @Override public boolean commitContent(InputContentInfo c, int flags, Bundle b) { Log.i("nbfield", "content " + c.getDescription()); return super.commitContent(c, flags, b); }
         private void back() { int n = at > 0 ? at - text.offsetByCodePoints(at, -1) : 0; text.delete(at - n, at); at -= n; }
         @Override public boolean sendKeyEvent(KeyEvent e) { if (e.getAction() == KeyEvent.ACTION_DOWN) view.post(() -> key(e)); return true; }
         private void key(KeyEvent e) {
+            if (e.isCtrlPressed() && e.isAltPressed() && e.getUnicodeChar(0) == 'v') {
+                android.content.ClipData c = view.getContext().getSystemService(android.content.ClipboardManager.class).getPrimaryClip();
+                String s = c == null ? "" : String.valueOf(c.getItemAt(0).getText());
+                text.insert(at, s); at += s.length();
+                note("paste");
+                return;
+            }
             switch (e.getKeyCode()) {
                 case KeyEvent.KEYCODE_DEL: back(); break;
                 case KeyEvent.KEYCODE_ENTER: out("\n"); return;

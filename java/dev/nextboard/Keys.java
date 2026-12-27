@@ -189,7 +189,11 @@ final class Keys {
         else chord(c, all);
         used();
     }
-    private void action(int id) { InputConnection c = app(); if (c != null) c.performContextMenuAction(id); }
+    void action(int id) {
+        InputConnection c = app();
+        if (c == null) return;
+        if (id == android.R.id.paste && Terminal.is(ime.getCurrentInputEditorInfo())) Terminal.paste(c); else c.performContextMenuAction(id);
+    }
 
     // ---- pages
 

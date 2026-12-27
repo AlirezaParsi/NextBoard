@@ -348,7 +348,7 @@ final class Clips {
         CharSequence text = c.getItemAt(0).getText();
         // the same text is in there already: nothing to put in, and no message of Android about it
         if (text == null || now == null || now.getItemCount() != 1 || !TextUtils.equals(text, now.getItemAt(0).getText())) board.setPrimaryClip(c);
-        to.performContextMenuAction(android.R.id.paste);
+        deck.keys.action(android.R.id.paste);
     }
     private void edit(long id) {
         deck.work.execute(() -> { String text = read(id); deck.post(() -> { deck.show(-1); deck.editor.open(id, text); }); });
