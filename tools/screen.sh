@@ -4,6 +4,7 @@ T=/data/local/tmp/nbt; H=$(cd "$(dirname "$0")/.." && pwd)
 id() { sed -n 's/^display //p' $T/log; }
 case $1 in
 start)
+  [ -f $T/tail ] && kill $(cat $T/tail) # the screen of a run that was cut off
   mkdir -p $T; : > $T/cmd; : > $T/log
   cp $H/out/screen.dex $T/screen.dex; chmod 444 $T/screen.dex
   (tail -n +1 -f $T/cmd & echo $! > $T/tail; wait) | CLASSPATH=$T/screen.dex app_process /system/bin Screen 2000 >> $T/log 2>&1 &
