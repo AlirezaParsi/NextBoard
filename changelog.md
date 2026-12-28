@@ -9,6 +9,7 @@
 * The Edit page has upper and lower case, start and end of the text, and Del. Copy with nothing selected copies everything
 * Backup: your clips, pictures, pins, settings and fonts in one file, with a password if you want one. Bring it back on this phone or on a new one, what is already there stays
 * The settings page is new, with a part for the clipboard, typing, symbols, the look and backups
+* The clip editor has pointers to pull: one below the cursor, two when you hold a word to select it. Or slide your finger along a line and the cursor goes with it
 ### Fixed
 * Moving the cursor, selecting and deleting in the clip editor made the keyboard hang for a moment each time
 

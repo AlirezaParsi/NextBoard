@@ -363,6 +363,78 @@ public class Stand extends Activity {
             tap("Edit"); find("Save"); SystemClock.sleep(300); picture("editor");
         }
 
+        /** Down at the first place of the view, held so long, then over all others and up. */
+        private void finger(View v, int hold, float... at) throws Exception {
+            long t = SystemClock.uptimeMillis();
+            int steps = 8;
+            for (int i = 0; i <= (at.length / 2 - 1) * steps + 1; i++) {
+                int leg = Math.min(at.length / 2 - 1, i / steps), next = Math.min(at.length / 2 - 1, leg + 1), a = i == 0 ? MotionEvent.ACTION_DOWN : i > (at.length / 2 - 1) * steps ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE;
+                float part = i % steps / (float) steps, x = at[leg * 2] + (at[next * 2] - at[leg * 2]) * part, y = at[leg * 2 + 1] + (at[next * 2 + 1] - at[leg * 2 + 1]) * part;
+                on(() -> {
+                    int[] p = new int[2], s = new int[2];
+                    v.getLocationInWindow(p); v.getLocationOnScreen(s);
+                    if (a == MotionEvent.ACTION_DOWN) { fingerX = p[0]; fingerY = p[1]; }
+                    MotionEvent e = MotionEvent.obtain(t, SystemClock.uptimeMillis(), a, fingerX + x, fingerY + y, 0);
+                    v.getRootView().dispatchTouchEvent(e);
+                    e.recycle();
+                    return 0;
+                });
+                SystemClock.sleep(i == 0 ? 30 + hold : 12);
+            }
+            SystemClock.sleep(150);
+        }
+        private int fingerX, fingerY;
+        /** The pointers in the editor, pulled as with a finger. */
+        private void pointers(EditText shown, InputConnection typing) throws Exception {
+            on(() -> { shown.setText("one two three\nfour five"); shown.setSelection(0); return 0; }); SystemClock.sleep(100);
+            Grips g = on(() -> (Grips) Gboard.find(shown.getRootView(), v -> v instanceof Grips));
+            java.util.function.IntFunction<float[]> spot = i -> { android.text.Layout l = shown.getLayout(); int n = l.getLineForOffset(i); return new float[] { l.getPrimaryHorizontal(i) + shown.getTotalPaddingLeft(), (l.getLineTop(n) + l.getLineBottom(n)) / 2f + shown.getTotalPaddingTop() }; };
+            Callable<String> is = () -> shown.getSelectionStart() + "-" + shown.getSelectionEnd() + " " + (g.grips[0].isShown() ? "|" : "") + (g.grips[1].isShown() ? "<" : "") + (g.grips[2].isShown() ? ">" : "");
+            float[] a = spot.apply(5), b = spot.apply(11), c = spot.apply(18), d = spot.apply(1);
+            String was = on(is);
+            finger(shown, 0, a[0], a[1]); picture("pointer");
+            check("a tap brings the pointer: " + was + ", " + on(is), was.equals("0-0 ") && on(is).equals("5-5 |"));
+            View one = g.grips[Grips.CURSOR];
+            float w = one.getWidth() / 2f, h = one.getHeight() / 2f;
+            finger(one, 0, w, h, w + b[0] - a[0], h + 6);
+            check("pulled along the line: " + on(is) + ", the keyboard has " + typing.getTextBeforeCursor(99, 0), on(is).equals("11-11 |") && "one two thr".contentEquals(typing.getTextBeforeCursor(99, 0)));
+            finger(one, 0, w, h, w + c[0] - b[0], h + c[1] - b[1]);
+            check("and into the next one: " + on(is), on(is).equals("18-18 |"));
+            finger(shown, 0, d[0], d[1], a[0], a[1] + 4);
+            check("a finger along the text takes the cursor with it: " + on(is), on(is).equals("5-5 |"));
+            finger(shown, 700, a[0], a[1]); picture("selected");
+            check("a held word is selected, a pointer at each end: " + on(is), on(is).equals("4-7 <>"));
+            View end = g.grips[Grips.END], start = g.grips[Grips.START];
+            float[] f = spot.apply(7), z = spot.apply(4), o = spot.apply(0);
+            finger(end, 0, 20, h, 20 + c[0] - f[0], h + c[1] - f[1]);
+            String more = on(is);
+            finger(start, 0, 60, h, 60 + o[0] - z[0], h);
+            check("both can be pulled: " + more + ", " + on(is), more.equals("4-18 <>") && on(is).equals("0-18 <>"));
+            finger(end, 0, 20, h, -900, h - 200);
+            check("one letter stays selected: " + on(is), on(is).equals("0-1 <>"));
+            typing.commitText("O", 1); on(() -> 0); SystemClock.sleep(100);
+            check("what is typed takes its place, and no pointer is in the way: " + on(() -> shown.getText().toString()) + " " + on(is), on(() -> shown.getText().toString()).equals("One two three\nfour five") && on(is).equals("1-1 "));
+            on(() -> { shown.setText("سلام دنیا خوب"); shown.setSelection(0); return 0; }); SystemClock.sleep(100);
+            float[] fa = spot.apply(6), first = spot.apply(5), after = spot.apply(9);
+            finger(shown, 700, fa[0], fa[1]); picture("selected-persian");
+            check("in Persian the first pointer is on the right, and they look away from each other: " + on(is), on(is).equals("5-9 <>") && first[0] > after[0] && start.getTranslationX() + start.getWidth() / 2f > first[0] && end.getTranslationX() + end.getWidth() / 2f < after[0]);
+            finger(end, 0, 60, h, 60 + spot.apply(13)[0] - after[0], h);
+            check("and pull the right way: " + on(is), on(is).equals("5-13 <>"));
+            on(() -> { shown.setText("line\n".repeat(60)); shown.setSelection(0); return 0; }); SystemClock.sleep(100);
+            finger(shown, 0, d[0], d[1]);
+            long t = SystemClock.uptimeMillis();
+            on(() -> { int[] p = new int[2]; one.getLocationInWindow(p); fingerX = p[0]; fingerY = p[1]; return 0; });
+            for (int i = 0; i < 2; i++) { int k = i; on(() -> { one.getRootView().dispatchTouchEvent(MotionEvent.obtain(t, SystemClock.uptimeMillis(), k == 0 ? 0 : 2, fingerX + w, fingerY + h + k * 3000, 0)); return 0; }); }
+            SystemClock.sleep(1200);
+            int line = on(() -> shown.getLayout().getLineForOffset(shown.getSelectionStart()));
+            on(() -> { one.getRootView().dispatchTouchEvent(MotionEvent.obtain(t, SystemClock.uptimeMillis(), 1, fingerX + w, fingerY + h, 0)); return 0; }); SystemClock.sleep(100);
+            int there = on(shown::getScrollY);
+            check("held below the text it goes on by itself: line " + line + ", scrolled " + there, line > 10 && there > 0);
+            float[] low = { d[0], shown.getHeight() / 2f };
+            finger(shown, 0, low[0], low[1], low[0] + 5, low[1] + 200);
+            check("up and down it scrolls: " + on(shown::getScrollY), on(shown::getScrollY) < there);
+        }
+
         /** The calculator, all pages by name, letters large and small, copy without a selection, and clips that go by themselves. */
         private void newer(Deck deck, EditText app) throws Exception {
             on(() -> { app.setText(""); deck.show(Deck.ALL); return 0; }); SystemClock.sleep(300); picture("all");
@@ -774,6 +846,7 @@ public class Stand extends Activity {
             check("the keyboard knows of a tap in it: " + typing.getTextBeforeCursor(99, 0), "one".contentEquals(typing.getTextBeforeCursor(99, 0)));
             typing.commitText("!", 1); on(() -> 0);
             check("and writes there: " + on(() -> shown.getText().toString()), on(() -> shown.getText().toString().equals("one! two")));
+            pointers(shown, typing);
             }
             tap("Cancel");
 

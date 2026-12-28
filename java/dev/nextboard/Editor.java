@@ -19,6 +19,7 @@ import android.text.method.TextKeyListener;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.inputmethod.BaseInputConnection;
@@ -151,7 +152,7 @@ final class Editor {
         View line = new View(deck.getContext());
         line.setBackgroundColor(deck.key);
         all.addView(line, new LinearLayout.LayoutParams(-1, deck.dp(1)));
-        window = new PopupWindow(all, 1, 1, false);
+        window = new PopupWindow(field.grips = new Grips(deck, all, field), 1, 1, false);
         window.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
         window.setAnimationStyle(0);
         load(0);
@@ -242,12 +243,13 @@ final class Editor {
     /** The text itself. Only what it needs: no spelling marks, no looking for addresses in it, and the simple way to break lines. */
     @SuppressLint("ViewConstructor")
     private final class Field extends EditText {
+        Grips grips;
         Field(Context c) {
             super(c);
             setBackground(null);
             setTextColor(deck.text);
             setTextSize(16);
-            setPadding(deck.dp(16), deck.dp(4), deck.dp(16), deck.dp(8));
+            setPadding(deck.dp(20), deck.dp(4), deck.dp(20), deck.dp(24)); // beside the lines and below the last one is room for a pointer
             setGravity(Gravity.TOP | Gravity.START);
             setTextDirection(TEXT_DIRECTION_FIRST_STRONG);
             setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -275,7 +277,7 @@ final class Editor {
             addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
                 @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
-                @Override public void afterTextChanged(Editable s) { if (typed != null) typed.heard(true); told(); if (searched >= 0) { if (!loading) look(); } else save.setAlpha(parts.size() == 1 && s.toString().trim().isEmpty() ? 0.4f : 1); }
+                @Override public void afterTextChanged(Editable s) { if (grips != null) grips.typed(); if (typed != null) typed.heard(true); told(); if (searched >= 0) { if (!loading) look(); } else save.setAlpha(parts.size() == 1 && s.toString().trim().isEmpty() ? 0.4f : 1); }
             });
         }
         /** Something long is pasted into this part: more parts instead. */
@@ -294,6 +296,8 @@ final class Editor {
             });
             return d.subSequence(a, b);
         }
+        @SuppressLint("ClickableViewAccessibility") // the clicks are still the field's own
+        @Override public boolean onTouchEvent(MotionEvent e) { return grips == null ? super.onTouchEvent(e) : grips.touch(e, super::onTouchEvent); }
         @Override public boolean isSuggestionsEnabled() { return false; }
         @Override protected void onSelectionChanged(int a, int b) { super.onSelectionChanged(a, b); if (typed != null) typed.heard(false); told(); }
     }
