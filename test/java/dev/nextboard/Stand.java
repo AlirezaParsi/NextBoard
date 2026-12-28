@@ -670,6 +670,61 @@ public class Stand extends Activity {
             on(() -> { deck.editor.attach(); return 0; });
             SystemClock.sleep(200);
             check("back: the edit is still there", on(() -> Gboard.find(roots().get(0), v -> v instanceof EditText && ((EditText) v).getText().toString().endsWith("KEPT")) != null));
+            {
+            EditText shown = on(() -> (EditText) Gboard.find(roots().get(0), v -> v instanceof EditText));
+            // Gboard asks on a thread of its own, and its main one waits for the answer
+            String[] said = { "" };
+            long held = on(() -> {
+                InputConnection i = me.ime.getCurrentInputConnection();
+                long t = SystemClock.uptimeMillis();
+                Thread x = new Thread(() -> {
+                    i.setSelection(0, 5);
+                    for (int k : new int[] { 0, 1 }) i.sendKeyEvent(Keys.event(k, android.view.KeyEvent.KEYCODE_DEL, 0));
+                    i.setComposingText("hel", 1); i.commitText("hello 👩‍💻", 1);
+                    for (int k : new int[] { 0, 1 }) i.sendKeyEvent(Keys.event(k, android.view.KeyEvent.KEYCODE_DEL, 0));
+                    said[0] = i.getTextBeforeCursor(600, 0) + "|" + i.getTextAfterCursor(4, 0);
+                });
+                x.start(); x.join(8000);
+                return SystemClock.uptimeMillis() - t;
+            });
+            SystemClock.sleep(150);
+            check("a word deleted while the main thread waits: " + held + " ms, " + said[0], held < 300 && said[0].equals("hello | one") && on(() -> shown.getText().toString()).startsWith("hello  one"));
+            // whatever is written from there, the field ends up as one that Android serves itself
+            EditText own = on(() -> { EditText e = new EditText(me); e.setInputType(shown.getInputType()); e.setText(shown.getText().toString()); e.setSelection(shown.getSelectionStart()); return e; });
+            InputConnection typing = me.ime.getCurrentInputConnection(), real = on(() -> own.onCreateInputConnection(new EditorInfo()));
+            java.util.Random dice = new java.util.Random(5);
+            String[] words = { "a", "word", "سلام", "👩‍💻", " ", "\n", "é", "x👍🏽y" };
+            String wrong = "";
+            for (int i = 0; i < 500 && wrong.isEmpty(); i++) {
+                int k = dice.nextInt(9), n = on(own::length), from = dice.nextInt(n + 1), to = Math.min(n, from + dice.nextInt(4));
+                String w = words[dice.nextInt(words.length)];
+                for (InputConnection x : new InputConnection[] { typing, real }) {
+                    Callable<Object> go = () -> {
+                        switch (k) {
+                            case 0: return x.commitText(w, 1);
+                            case 1: case 2: return x.setComposingText(w, 1);
+                            case 3: return x.finishComposingText();
+                            case 4: return x.deleteSurroundingText(from % 3, to % 2);
+                            case 5: return x.setSelection(from, to);
+                            case 6: return x.setComposingRegion(from, to);
+                            case 7: x.beginBatchEdit(); x.deleteSurroundingText(1, 0); x.commitText(w, 1); return x.endBatchEdit();
+                            default: return x == typing ? x.sendKeyEvent(Keys.event(0, android.view.KeyEvent.KEYCODE_DEL, 0)) : own.onKeyDown(android.view.KeyEvent.KEYCODE_DEL, Keys.event(0, android.view.KeyEvent.KEYCODE_DEL, 0));
+                        }
+                    };
+                    if (x == typing) go.call(); else on(go);
+                }
+                String now = typing.getTextBeforeCursor(9999, 0) + "|" + typing.getTextAfterCursor(9999, 0), is = on(() -> real.getTextBeforeCursor(9999, 0) + "|" + real.getTextAfterCursor(9999, 0));
+                if (!now.equals(is)) wrong = i + " after " + k + ": [" + now + "] and not [" + is + "]";
+            }
+            SystemClock.sleep(150);
+            if (wrong.isEmpty() && !on(() -> shown.getText().toString() + shown.getSelectionStart() + "-" + shown.getSelectionEnd()).equals(on(() -> own.getText().toString() + own.getSelectionStart() + "-" + own.getSelectionEnd()))) wrong = "what is seen is not what was written";
+            check("500 changes from another thread, the same as in a field of Android's: " + wrong, wrong.isEmpty());
+            // and the other way: a paste and a tap in the field itself
+            on(() -> { shown.setText("one two"); shown.setSelection(3); return 0; });
+            check("the keyboard knows of a tap in it: " + typing.getTextBeforeCursor(99, 0), "one".contentEquals(typing.getTextBeforeCursor(99, 0)));
+            typing.commitText("!", 1); on(() -> 0);
+            check("and writes there: " + on(() -> shown.getText().toString()), on(() -> shown.getText().toString().equals("one! two")));
+            }
             tap("Cancel");
 
             tap("Search clips"); SystemClock.sleep(300); stall();
