@@ -20,6 +20,7 @@ A new panel does not need a reboot: put `out/deck.dex` over `/data/adb/modules/n
 On a rooted phone with Gboard. They run on a screen nobody sees, so the phone can be used meanwhile.
 
     bash test/probe.sh                                      # the start code alone
+    bash test/open.sh                                       # after it: does the panel get at all it needs on phones that hide more than yours
     su -c "bash test/settings.sh"                           # what the settings page has done as root, in folders of its own
     su -c "sh test/page.sh <folder>"                        # pictures of the settings page
     bash test/texts.sh                                      # clips that are huge or hard to draw

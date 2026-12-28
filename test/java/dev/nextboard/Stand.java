@@ -519,6 +519,7 @@ public class Stand extends Activity {
                 return a[0].getClass().getSimpleName() + " " + ((EditorInfo) a[1]).inputType + " " + raw.inputType;
             });
             conf.delete();
+            check("a phone that does not let us between: we start all the same", !Start.between(Object.class, null, new Object()).handleMessage(new android.os.Message()));
             check("Android 12 and 13 hear of a text field from the start: " + old, old.equals("Line " + (android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT) + " 0"));
             on(() -> { deck.show(-1); shell.clear(); l.forget(); return 0; }); SystemClock.sleep(100);
             // what was copied is a clip too, and the other checks count theirs

@@ -1,5 +1,9 @@
 # NextBoard changelog
 
+## v1.0.5
+### Fixed
+* On some phones NextBoard was gone from Gboard after the update to 1.0.4. It is back, with everything you saved
+
 ## v1.0.4
 ### New
 * Select all, Cut and Copy on the Edit page work in Termux too. After Select all the next key, clip or paste replaces the whole line, and a backspace empties it, also with several lines in Claude Code. Cut and Copy know what you typed since the last Enter, with suggestions in Termux turned on

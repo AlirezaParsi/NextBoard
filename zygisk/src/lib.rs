@@ -69,7 +69,9 @@ unsafe fn start(env: Env, dex: &[u8]) -> Option<()> {
 
     let vm = class(c"dalvik/system/VMRuntime")?;
     let run = ok(jni!(116, Obj, Obj, *const Obj => Obj)(env, vm, fixed(vm, c"getRuntime", c"()Ldalvik/system/VMRuntime;")?, none.as_ptr()))?;
-    let open = [c"Landroid/app/ActivityThread", c"Landroid/app/LoadedApk;", c"Landroid/inputmethodservice/InputMethodService;"];
+    // All of Android's own that the panel looks into. A phone that hides nothing (another module can do that) does not show what is missing here: test/open.sh does.
+    let open = [c"Landroid/app/ActivityThread", c"Landroid/app/LoadedApk;", c"Landroid/inputmethodservice/InputMethodService;", c"Landroid/inputmethodservice/AbstractInputMethodService;",
+        c"Lcom/android/internal/inputmethod/IInputMethod$StartInputParams;", c"Landroid/graphics/Typeface;", c"Landroid/os/Handler;"];
     let list = ok(jni!(172, c_int, Obj, Obj => Obj)(env, open.len() as c_int, class(c"java/lang/String")?, std::ptr::null_mut()))?;
     for (i, s) in open.iter().enumerate() { jni!(174, Obj, c_int, Obj => ())(env, list, i as c_int, string(s)?); }
     let exempt = method(vm, c"setHiddenApiExemptions", c"([Ljava/lang/String;)V")?;
