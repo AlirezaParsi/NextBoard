@@ -73,7 +73,7 @@ public class Stand extends Activity {
         @Override public void onStart() {
             Bundle out = new Bundle();
             android.content.ClipboardManager board = getTargetContext().getSystemService(android.content.ClipboardManager.class);
-            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
+            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("edit")) newer(); else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
             // only now: what the user had copied belongs in no picture of a test
             if (before != null) try { on(() -> { board.setPrimaryClip(before); return 0; }); } catch (Exception e) { say("BAD the clipboard is not as before"); }
             say(good + " good, " + bad + " bad");
@@ -436,7 +436,10 @@ public class Stand extends Activity {
         }
 
         /** The calculator, all pages by name, letters large and small, copy without a selection, and clips that go by themselves. */
-        private void newer(Deck deck, EditText app) throws Exception {
+        private void newer() throws Exception {
+            Deck deck = open();
+            EditText app = on(() -> new EditText(me));
+            on(() -> { Keys.start(me.ime, app.onCreateInputConnection(new EditorInfo()), new EditorInfo(), false); return 0; });
             on(() -> { app.setText(""); deck.show(Deck.ALL); return 0; }); SystemClock.sleep(300); picture("all");
             tap("Calculator"); SystemClock.sleep(200);
             for (String s : "2 π × ( 3 + 1".split(" ")) tap(s);
@@ -460,12 +463,41 @@ public class Stand extends Activity {
             on(() -> { app.setSelection(0, 7); return 0; });
             for (String w : new String[] { "One Two", "ONE TWO" }) { tap("Upper or lower case"); deck.work.submit(() -> { }).get(); SystemClock.sleep(80); was.append(app.getText()).append(", "); ok &= app.getText().toString().equals(w) && app.getSelectionStart() == 0 && app.getSelectionEnd() == 7; }
             check("letters large and small, of the word and of what is selected: " + was, ok);
-            android.content.ClipboardManager board = me.getSystemService(android.content.ClipboardManager.class);
+            // what is copied goes no further than here: the real keyboard would keep it among the user's clips
+            String[] copied = { "" };
+            EditorInfo info = on(() -> me.ime.getCurrentInputEditorInfo());
+            InputConnection real = on(() -> Keys.unwrap(Keys.started(me.ime)));
+            on(() -> { Keys.start(me.ime, new android.view.inputmethod.InputConnectionWrapper(real, false) {
+                @Override public boolean performContextMenuAction(int id) { if (id != android.R.id.copy) return super.performContextMenuAction(id); copied[0] = getSelectedText(0) + ""; return true; }
+            }, info, false); return 0; });
             on(() -> { app.setSelection(3); return 0; }); tap("Copy"); deck.work.submit(() -> { }).get(); SystemClock.sleep(150);
-            CharSequence copied = on(() -> board.getPrimaryClip().getItemAt(0).getText());
-            check("Copy with nothing selected takes all, the cursor stays: " + copied + " " + app.getSelectionStart(), "ONE TWO".contentEquals(copied) && app.getSelectionStart() == 3 && app.getSelectionEnd() == 3);
+            check("Copy with nothing selected takes all, the cursor stays: " + copied[0] + " " + app.getSelectionStart(), "ONE TWO".equals(copied[0]) && app.getSelectionStart() == 3 && app.getSelectionEnd() == 3);
             on(() -> { app.setSelection(1, 2); return 0; }); tap("Copy"); deck.work.submit(() -> { }).get(); SystemClock.sleep(150);
-            check("and with a selection only that", "N".contentEquals(on(() -> board.getPrimaryClip().getItemAt(0).getText())));
+            check("and with a selection only that", "N".equals(copied[0]));
+            on(() -> { Keys.start(me.ime, real, info, false); deck.show(-1); return 0; });
+
+            StringBuilder board = new StringBuilder();
+            deck.editor.copied = s -> { board.setLength(0); board.append(s); };
+            deck.editor.held = () -> board;
+            on(() -> { deck.editor.open(-1, "one two three"); return 0; }); find("Save"); SystemClock.sleep(400);
+            View bar = find("Save");
+            EditText f = on(() -> (EditText) Gboard.find(bar.getRootView(), v -> v instanceof EditText));
+            boolean off = on(() -> !find(f.getRootView(), "Cut").isEnabled() && !find(f.getRootView(), "Copy").isEnabled());
+            on(() -> { f.setSelection(4, 7); return 0; }); picture("editor-actions"); tap("Copy");
+            String one = f.getText() + "|" + board;
+            tap("Cut"); String two = f.getText() + "|" + board;
+            on(() -> { f.setSelection(0); return 0; }); tap("Paste"); String three = f.getText() + "|" + f.getSelectionStart();
+            tap("Select all"); tap("Paste"); String four = f.getText().toString();
+            check("cut, copy and paste in the editor: " + off + " " + one + ", " + two + ", " + three + ", " + four, off && one.equals("one two three|two") && two.equals("one  three|two") && three.equals("twoone  three|3") && four.equals("two"));
+            pointers(f, on(() -> Keys.unwrap(Keys.started(me.ime))));
+            on(() -> { f.setText("two"); return 0; });
+            InputConnection types = on(() -> Keys.unwrap(Keys.started(me.ime)));
+            tap("Select all"); types.commitText("x", 1); tap("Paste"); SystemClock.sleep(100);
+            check("and the keyboard goes on behind it: " + types.getTextBeforeCursor(99, 0), "xtwo".contentEquals(types.getTextBeforeCursor(99, 0)));
+            on(() -> { deck.editor.open(-1, "word ".repeat(3000)); return 0; }); View nav = find("1 / 5"); SystemClock.sleep(300); picture("editor-parts");
+            int high = on(() -> nav.getRootView().getHeight());
+            check("a long one has a line more, for its parts: " + high + " px", high == deck.dp(298));
+            tap("Cancel"); on(() -> { deck.show(1); return 0; });
             picture("edit");
 
             File conf = new File(getTargetContext().getFilesDir(), "nextboard.conf");
@@ -846,7 +878,6 @@ public class Stand extends Activity {
             check("the keyboard knows of a tap in it: " + typing.getTextBeforeCursor(99, 0), "one".contentEquals(typing.getTextBeforeCursor(99, 0)));
             typing.commitText("!", 1); on(() -> 0);
             check("and writes there: " + on(() -> shown.getText().toString()), on(() -> shown.getText().toString().equals("one! two")));
-            pointers(shown, typing);
             }
             tap("Cancel");
 
@@ -909,7 +940,6 @@ public class Stand extends Activity {
             on(() -> { app.setSelection(app.length()); return 0; });
             pictures(deck, app);
             several(deck, app);
-            newer(deck, app);
 
             java.nio.file.Path font = new File(c.getFilesDir(), "nextboard.font").toPath(), emoji = new File(c.getFilesDir(), "nextboard.emoji").toPath();
             java.nio.file.StandardCopyOption over = java.nio.file.StandardCopyOption.REPLACE_EXISTING;

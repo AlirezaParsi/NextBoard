@@ -1,4 +1,4 @@
-# The pointers in the clip editor: one below the cursor after a tap, pulled along the line and into the next, then a held word with one at each end, the second pulled down. Look at the pictures: g2 the pointer, g3 it is further, g4 a word, g5 more of it.
+# The pointers in the clip editor: one below the cursor after a tap, pulled along the line and into the next, then a held word with one at each end, the second pulled down. Look at the pictures: g2 the pointer, g3 it is further, g4 a word, g5 more of it. Then that is cut by the button in the bar: "after Cut" in try.log is shorter. It does go into the phone's clipboard, so this is only done with NB_CUT=1.
 Y="/data/data/com.termux/files/usr/bin/python3 $H/test/clips.py"
 trap '$K stop; am force-stop $P; rm -f $F /data/local/tmp/nbu.xml; $Y gone; end' EXIT
 $Y gone; $Y put lines
@@ -13,3 +13,4 @@ input -d $D tap $((X + 200)) $((T + 82)); sleep 0.5; shot
 input -d $D swipe $((X + 200)) $((T + 150)) $((X + 420)) $((T + 208)) 700; sleep 0.3; shot
 input -d $D swipe $((X + 60)) $((T + 82)) $((X + 60)) $((T + 82)) 800; sleep 0.4; shot
 input -d $D swipe $((X + 190)) $((T + 150)) $((X + 260)) $((T + 266)) 700; sleep 0.3; shot; shown || exit 4
+[ -z "$NB_CUT" ] || { press Cut 0.6; log -t nbfield "after Cut $(box "NBTEST lines" text | tr '\n' '/' | cut -c1-120)"; shot; }

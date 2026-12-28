@@ -1,6 +1,8 @@
 package dev.nextboard;
 
 import android.annotation.SuppressLint;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
@@ -13,6 +15,7 @@ import android.text.InputType;
 import android.text.Layout;
 import android.text.Selection;
 import android.text.SpannableStringBuilder;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.text.method.QwertyKeyListener;
 import android.text.method.TextKeyListener;
@@ -36,13 +39,15 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** A text above the keyboard, and the keyboard types into it instead of the app: one clip, or the word to search clips or symbols by or to see in other letters, with what was
  *  found below it. A long clip comes in parts: laying out a whole book, or a message made of thousands of odd characters, would hold up the keyboard. */
 final class Editor {
     private static final int PART = 3000;
-    /** Height of the line to type in, in dp. */
-    private static final int LINE = 46;
+    /** Height of the line to type in, in dp, and of the one that leads through the parts. */
+    private static final int LINE = 46, PARTS = 38;
 
     private final Deck deck;
     private final InputMethodService ime;
@@ -56,6 +61,8 @@ final class Editor {
     private PopupWindow window;
     private Field field;
     private TextView where, save;
+    /** They need something selected. */
+    private TextView cut, copy;
     private View nav;
 
     Editor(Deck d) { deck = d; ime = d.ime; }
@@ -138,15 +145,23 @@ final class Editor {
             all.addView(searched == 0 ? deck.clips.results() : searched == Deck.FONTS ? deck.styles.results() : deck.symbols.results(), new LinearLayout.LayoutParams(-1, 0, 1));
         } else {
             top.addView(button(Deck.say("Cancel", "انصراف"), 0, deck.dim, this::cancel));
+            LinearLayout acts = new LinearLayout(deck.getContext());
+            acts.setGravity(Gravity.CENTER);
+            acts.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            cut = act(acts, Sign.CUT, Deck.say("Cut", "برش"), () -> take(true));
+            copy = act(acts, Sign.COPY, Deck.say("Copy", "کپی"), () -> take(false));
+            act(acts, Sign.PASTE, Deck.say("Paste", "چسباندن"), () -> { CharSequence s = held.get(); if (!TextUtils.isEmpty(s)) put(s); });
+            act(acts, Sign.ALL, Deck.say("Select all", "انتخاب همه"), () -> { text(); Selection.selectAll(field.getText()); });
+            top.addView(acts, new LinearLayout.LayoutParams(0, -1, 1));
             LinearLayout n = new LinearLayout(deck.getContext());
             n.setGravity(Gravity.CENTER);
             n.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             n.addView(button("‹", 0, deck.text, () -> go(at - 1)));
             n.addView(where = deck.label("", 13, deck.dim));
             n.addView(button("›", 0, deck.text, () -> go(at + 1)));
-            top.addView(nav = n, new LinearLayout.LayoutParams(0, -1, 1));
             top.addView(save = button(Deck.say("Save", "ذخیره"), deck.accent, deck.onAccent, this::save));
             all.addView(top, new LinearLayout.LayoutParams(-1, deck.dp(48)));
+            all.addView(nav = n, new LinearLayout.LayoutParams(-1, deck.dp(PARTS)));
             all.addView(field, new LinearLayout.LayoutParams(-1, 0, 1));
         }
         View line = new View(deck.getContext());
@@ -177,7 +192,7 @@ final class Editor {
         if (window == null || keyboard == null) return;
         WindowInsets w = deck.getRootWindowInsets();
         int free = keyboard.top - (w == null ? 0 : w.getInsets(WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()).top);
-        Rect r = new Rect(keyboard.left, keyboard.top - Math.min(free, deck.dp(searched < 0 ? 260 : LINE + 1 + (searched == 0 ? 62 : 48))), keyboard.right, keyboard.top);
+        Rect r = new Rect(keyboard.left, keyboard.top - Math.min(free, deck.dp(searched < 0 ? 260 + (parts.size() > 1 ? PARTS : 0) : LINE + 1 + (searched == 0 ? 62 : 48))), keyboard.right, keyboard.top);
         if (window.isShowing() && r.equals(last)) return;
         last = r;
         if (window.isShowing()) { window.update(r.left, r.top, r.width(), r.height()); return; }
@@ -198,6 +213,42 @@ final class Editor {
         return t;
     }
 
+    private TextView act(LinearLayout to, String sign, String name, Runnable go) {
+        TextView t = deck.label(sign, 14, deck.text);
+        Deck.name(t, name);
+        t.setBackground(deck.face(0, 20));
+        t.setOnClickListener(v -> { Deck.tick(v); go.run(); });
+        to.addView(t, new LinearLayout.LayoutParams(deck.dp(42), deck.dp(40)));
+        return t;
+    }
+    /** Android's clipboard. The test has one of its own. */
+    Consumer<String> copied = s -> board().setPrimaryClip(ClipData.newPlainText(null, s));
+    Supplier<CharSequence> held = () -> {
+        ClipData c = board().getPrimaryClip();
+        StringBuilder all = new StringBuilder(); // only texts, a picture has none
+        for (int i = 0; c != null && i < c.getItemCount(); i++) { CharSequence s = c.getItemAt(i).getText(); if (!TextUtils.isEmpty(s)) all.append(all.length() > 0 ? "\n" : "").append(s); }
+        return all;
+    };
+    private ClipboardManager board() { return ime.getSystemService(ClipboardManager.class); }
+    private void take(boolean cut) {
+        text();
+        int a = Math.min(field.getSelectionStart(), field.getSelectionEnd()), b = Math.max(field.getSelectionStart(), field.getSelectionEnd());
+        if (a < 0 || a == b) return;
+        try { copied.accept(field.getText().subSequence(a, b).toString()); } catch (RuntimeException e) { Log.e(Start.TAG, "copy", e); return; } // too much for Android: nothing may be cut
+        if (cut) put("");
+    }
+    /** In place of what is selected, or where the cursor is. */
+    private void put(CharSequence s) {
+        text();
+        int a = Math.max(0, Math.min(field.getSelectionStart(), field.getSelectionEnd())), b = Math.max(a, Math.max(field.getSelectionStart(), field.getSelectionEnd()));
+        field.getText().replace(a, b, s.toString());
+    }
+    private void marked() {
+        if (cut == null || field == null) return;
+        boolean some = field.getSelectionStart() != field.getSelectionEnd();
+        for (TextView t : new TextView[] { cut, copy }) { t.setEnabled(some); t.setAlpha(some ? 1 : 0.35f); }
+    }
+
     /** With what the keyboard wrote a moment ago. */
     private String text() { if (typed != null) typed.show(); return field.getText().toString(); }
 
@@ -215,7 +266,8 @@ final class Editor {
         Selection.setSelection(field.getText(), Math.min(cursor, field.length()));
         loading = false;
         if (searched >= 0) { look(); return; }
-        nav.setVisibility(parts.size() > 1 ? View.VISIBLE : View.INVISIBLE);
+        nav.setVisibility(parts.size() > 1 ? View.VISIBLE : View.GONE);
+        marked();
         where.setText(String.format(java.util.Locale.getDefault(), "%d / %d", at + 1, parts.size()));
     }
 
@@ -299,7 +351,7 @@ final class Editor {
         @SuppressLint("ClickableViewAccessibility") // the clicks are still the field's own
         @Override public boolean onTouchEvent(MotionEvent e) { return grips == null ? super.onTouchEvent(e) : grips.touch(e, super::onTouchEvent); }
         @Override public boolean isSuggestionsEnabled() { return false; }
-        @Override protected void onSelectionChanged(int a, int b) { super.onSelectionChanged(a, b); if (typed != null) typed.heard(false); told(); }
+        @Override protected void onSelectionChanged(int a, int b) { super.onSelectionChanged(a, b); if (typed != null) typed.heard(false); told(); if (searched < 0) marked(); }
     }
 
     // ---- the keyboard types into it

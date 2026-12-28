@@ -15,7 +15,7 @@ import android.widget.TextView;
 final class Sign extends TextView {
     static final String CLOCK = "◷", SEARCH = "⌕";
     /** Of no font: they are not among the symbols, and cannot be typed. */
-    static final String CLIPBOARD = "\uf101", EDIT = "\uf102", KEYS = "\uf103", HEART = "\uf104", SCAN = "\uf105", CLOSE = "\uf106", ALL = "\uf107", COPY = "\uf108", PASTE = "\uf109", DELETE = "\uf10a", SMILE = "\uf10b", BACK = "\uf10c", FONTS = "\uf10d", CALC = "\uf10e";
+    static final String CLIPBOARD = "\uf101", EDIT = "\uf102", KEYS = "\uf103", HEART = "\uf104", SCAN = "\uf105", CLOSE = "\uf106", ALL = "\uf107", COPY = "\uf108", PASTE = "\uf109", DELETE = "\uf10a", SMILE = "\uf10b", BACK = "\uf10c", FONTS = "\uf10d", CALC = "\uf10e", CUT = "\uf10f";
     /** Size of a drawn icon, and the units it is drawn in. */
     private static final int ICON = 22, UNITS = 24;
     private final Deck deck;
@@ -84,6 +84,9 @@ final class Sign extends TextView {
             case COPY:
                 p.addRoundRect(8.5f, 8, 20, 20.5f, 2.5f, 2.5f, Path.Direction.CW);
                 p.moveTo(4.5f, 15.5f); p.lineTo(4.5f, 6); p.quadTo(4.5f, 3.5f, 7, 3.5f); p.lineTo(15, 3.5f); break;
+            case CUT: // scissors, open upwards
+                p.addCircle(7, 17.6f, 2.8f, Path.Direction.CW); p.addCircle(17, 17.6f, 2.8f, Path.Direction.CW);
+                p.moveTo(8.5f, 15.2f); p.lineTo(16.3f, 3.5f); p.moveTo(15.5f, 15.2f); p.lineTo(7.7f, 3.5f); break;
             case DELETE:
                 p.moveTo(4.5f, 6.5f); p.lineTo(19.5f, 6.5f); p.moveTo(9, 6.5f); p.lineTo(9, 3.7f); p.lineTo(15, 3.7f); p.lineTo(15, 6.5f);
                 p.moveTo(6.5f, 6.5f); p.lineTo(7, 18.5f); p.quadTo(7.1f, 20.5f, 9.1f, 20.5f); p.lineTo(14.9f, 20.5f); p.quadTo(16.9f, 20.5f, 17, 18.5f); p.lineTo(17.5f, 6.5f); break;

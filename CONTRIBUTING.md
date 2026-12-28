@@ -25,6 +25,7 @@ On a rooted phone with Gboard. They run on a screen nobody sees, so the phone ca
     su -c "sh test/page.sh <folder>"                        # pictures of the settings page, and what it asks root for
     bash test/texts.sh                                      # clips that are huge or hard to draw, and sums
     su -c "sh test/stand.sh <folder>"                       # the whole panel in the test app: taps, symbols, the clip editor, how long it holds up
+    su -c "sh test/stand.sh <folder> edit"                  # pulling the pointers in the clip editor, cut and paste there, the calculator and other newer things
     su -c "sh test/stand.sh <folder> demo"                  # no test, the pictures of the pages above, with texts made up for them
     su -c "sh test/stand.sh <folder> scan"                  # the page Scan, with its root half for the test app; the camera goes on for a second
     su -c "sh test/reads.sh"                                # only the readers for text and codes, on a picture with known content
