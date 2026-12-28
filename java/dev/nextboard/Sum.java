@@ -6,20 +6,22 @@ import java.math.RoundingMode;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** The sum right before the cursor, worked out: "12*8" is 96, also in Persian and Arabic digits, with × ÷ ( ) % ^ and "1,200". Null when there is none, or when it looks like a date, a phone number or a range. */
+/** The sum right before the cursor, worked out: "12*8" is 96, also in Persian and Arabic digits, with × ÷ ( ) % ^ √ π ² ! and "1,200", sin cos tan log ln. Null when there is none, or when it looks like a date, a phone number or a range. */
 final class Sum {
     /** The most characters a sum may have. */
     static final int LONGEST = 100;
-    private static final String DIGITS = "۰۱۲۳۴۵۶۷۸۹", ARABIC = "٠١٢٣٤٥٦٧٨٩";
-    private static final Pattern TAIL = Pattern.compile("[0-9.,()+*/^%\\- ]*[0-9)%] ?=? ?$"), NUMBER = Pattern.compile("\\d[\\d,]*(?:\\.\\d+)?|\\.\\d+"), THOUSANDS = Pattern.compile("\\d{1,3}(,\\d{3})+(\\.\\d+)?"), ONCE = Pattern.compile("[^,]*,\\d+");
-    /** Only minus or slash without a space may be a date, a range, a page or half a phone number. */
-    private static final Pattern NO_SUM = Pattern.compile("0\\d+[-/].*|\\d+([-/])\\d+(\\1\\d+)+|\\d+/\\d+");
+    private static final String DIGITS = "۰۱۲۳۴۵۶۷۸۹", ARABIC = "٠١٢٣٤٥٦٧٨٩", UP = "⁰¹²³⁴⁵⁶⁷⁸⁹⁻";
+    private static final Pattern WORD = Pattern.compile("a?(?:sin|cos|tan)|log|ln|sqrt"),
+        // an x is a times only between numbers, and "blog 5" no logarithm
+        TAIL = Pattern.compile("(?:(?<![a-z])(?:" + WORD + ")(?=[ (√π0-9.])|(?<=[0-9)π²³!] ?)x(?= ?[0-9(√π.])|[0-9.,()+*/^%\\- √∛π!°" + UP + "])*[0-9)%π!°" + UP + "] ?=? ?$"),
+        NUMBER = Pattern.compile("\\d[\\d,]*(?:\\.\\d+)?|\\.\\d+"), THOUSANDS = Pattern.compile("\\d{1,3}(,\\d{3})+(\\.\\d+)?"), ONCE = Pattern.compile("[^,]*,\\d+");
+    /** Only minus or slash without a space may be a date, a range, a page or half a phone number. And 0x10 is a number of programmers. */
+    private static final Pattern NO_SUM = Pattern.compile("0\\d+[-/].*|\\d+([-/])\\d+(\\1\\d+)+|\\d+/\\d+|0x.*");
 
-    /** What stands in the text, with its length, and what it makes. [ended]: with "=" behind it, so the result goes after it. */
-    final String result;
+    /** What it makes, the sum with that behind it, and how much of the text the sum is. */
+    final String result, whole;
     final int length;
-    final boolean ended;
-    private Sum(String result, int length, boolean ended) { this.result = result; this.length = length; this.ended = ended; }
+    private Sum(String result, String whole, int length) { this.result = result; this.whole = whole; this.length = length; }
 
     /** [before]: the text left of the cursor, or its end. */
     static Sum of(CharSequence before) {
@@ -28,7 +30,7 @@ final class Sum {
         Matcher m = TAIL.matcher(s);
         if (!m.find()) return null;
         int from = m.start();
-        while (from < s.length() && " ,".indexOf(s.charAt(from)) >= 0) from++;
+        while (from < s.length() && " ,!".indexOf(s.charAt(from)) >= 0) from++;
         // cut off, or part of a word, a version or a name
         if (from == 0 && s.length() > LONGEST || from > 0 && from == m.start() && (Character.isLetterOrDigit(s.charAt(from - 1)) || "_@#$:\\".indexOf(s.charAt(from - 1)) >= 0)) return null;
         String sum = s.substring(from).trim();
@@ -36,16 +38,19 @@ final class Sum {
         if (ended) sum = sum.substring(0, sum.length() - 1).trim();
         if (!ended && NO_SUM.matcher(sum).matches()) return null;
         try {
-            Sum.Reader r = new Reader(sum);
+            Reader r = new Reader(sum.replace('x', '*'));
             BigDecimal x = r.plus();
             r.space();
-            if (r.at < sum.length() || r.signs == 0) return null;
+            // "I am 5!" is not meant as one
+            if (r.at < sum.length() || r.signs == 0 && !(ended && r.loud)) return null;
             // whole numbers to the last digit, or not at all
             x = x.stripTrailingZeros();
             if (x.scale() > 0) x = x.round(new MathContext(12, RoundingMode.HALF_UP)).stripTrailingZeros();
             String out = x.toPlainString();
             if (out.length() > 20) return null;
-            return new Sum(like(all.substring(from), out), all.length() - from, ended);
+            out = like(all.substring(from), out);
+            String text = all.substring(from, from + s.substring(from).stripTrailing().length());
+            return new Sum(out, text + (!ended ? sum.indexOf(' ') < 0 ? "=" : " = " : s.startsWith(" =", from + text.length() - 2) ? " " : "") + out, all.length() - from);
         } catch (ArithmeticException | NumberFormatException | IndexOutOfBoundsException e) { return null; } // through zero, or not finished
     }
 
@@ -55,7 +60,7 @@ final class Sum {
         for (int i = 0; i < b.length(); i++) {
             char c = b.charAt(i);
             int d = Math.max(DIGITS.indexOf(c), ARABIC.indexOf(c));
-            b.setCharAt(i, d >= 0 ? (char) ('0' + d) : c == '×' || c == '∗' || c == '·' ? '*' : c == '÷' || c == '∕' ? '/' : c == '−' || c == '–' ? '-' : c == '٪' ? '%' : c == '٫' ? '.' : c == '٬' ? ',' : c == '\u00a0' || c == '\u202f' ? ' ' : c);
+            b.setCharAt(i, d >= 0 ? (char) ('0' + d) : c == '×' || c == '∗' || c == '·' || c == '⋅' ? '*' : c == '÷' || c == '∕' ? '/' : c == '−' || c == '–' ? '-' : c == '٪' ? '%' : c == '٫' ? '.' : c == '٬' ? ',' : c == '\u00a0' || c == '\u202f' ? ' ' : c >= 'A' && c <= 'Z' ? (char) (c + 32) : c);
         }
         return b.toString();
     }
@@ -70,13 +75,20 @@ final class Sum {
     }
 
     private static final class Reader {
+        private static final BigDecimal PI = new BigDecimal("3.14159265358979323846264338327950288");
         final String s;
         int at, signs;
+        /** There is a "!" in it. */
+        boolean loud;
         /** The last part was a percentage alone: "200 + 10%" is 220. */
         private boolean percent;
+        /** For an angle: it has π in it, or °. */
+        private boolean pi, degree;
         Reader(String s) { this.s = s; }
         void space() { while (at < s.length() && s.charAt(at) == ' ') at++; }
         private boolean next(char c) { space(); if (at < s.length() && s.charAt(at) == c) { at++; return true; } return false; }
+        /** Of these the one that comes now, or -1. */
+        private int peek(String some) { return at < s.length() ? some.indexOf(s.charAt(at)) : -1; }
         BigDecimal plus() {
             BigDecimal x = times();
             for (;;) {
@@ -93,40 +105,93 @@ final class Sum {
         private BigDecimal times() {
             BigDecimal x = power();
             for (;;) {
-                boolean times = next('*');
+                // 2π, 3√2 and 2(3+4) need no sign
+                boolean none = peek("π√∛(") >= 0 || peek("aclst") >= 0, times = none || next('*');
                 if (!times && !next('/')) return x;
-                signs++;
+                if (!none) signs++;
                 BigDecimal y = power();
                 percent = false;
                 x = times ? x.multiply(y) : x.divide(y, MathContext.DECIMAL128);
             }
         }
         private BigDecimal power() {
+            if (next('-')) return power().negate(); // -5² is -25
             BigDecimal x = one();
-            if (!next('^')) return x;
+            space();
+            if (s.startsWith("**", at)) at += 2; else if (!next('^')) return x;
             signs++;
             BigDecimal y = power();
             percent = false;
+            return power(x, y);
+        }
+        private static BigDecimal power(BigDecimal x, BigDecimal y) {
             if (Math.abs(y.doubleValue()) > 999) throw new ArithmeticException();
             try { int n = y.intValueExact(); return n >= 0 && x.precision() * n < 400 ? x.pow(n) : x.pow(n, MathContext.DECIMAL128); }
-            catch (ArithmeticException e) { return new BigDecimal(Math.pow(x.doubleValue(), y.doubleValue()), MathContext.DECIMAL64); }
+            catch (ArithmeticException e) { return of(Math.pow(x.doubleValue(), y.doubleValue())); }
         }
+        /** Without the last places, where a computer's sin(180) is not quite 0. */
+        private static BigDecimal of(double d) { return new BigDecimal(d, new MathContext(15)).setScale(15, RoundingMode.HALF_UP); }
         private BigDecimal one() {
-            if (next('-')) return one().negate();
             BigDecimal x;
-            if (next('(')) { x = plus(); if (!next(')')) throw new NumberFormatException(); percent = false; }
+            space();
+            Matcher w = WORD.matcher(s).region(at, s.length()), m = NUMBER.matcher(s).region(at, s.length());
+            if (w.lookingAt()) { at = w.end(); signs++; x = word(w.group()); }
+            else if (next('√')) { signs++; x = word("sqrt"); }
+            else if (next('∛')) { signs++; x = of(Math.cbrt(one().doubleValue())); }
+            else if (next('π')) { signs++; pi = true; x = PI; }
+            else if (peek("(") >= 0) x = bracket();
             else {
-                Matcher m = NUMBER.matcher(s);
-                space();
-                if (!m.find(at) || m.start() != at) throw new NumberFormatException();
+                if (!m.lookingAt()) throw new NumberFormatException();
                 at = m.end();
                 String n = m.group();
                 // "1,200" and "1,5": three digits behind each comma are thousands
                 if (n.indexOf(',') >= 0) n = THOUSANDS.matcher(n).matches() ? n.replace(",", "") : ONCE.matcher(n).matches() ? n.replace(',', '.') : "";
                 x = new BigDecimal(n);
             }
-            if (next('%')) { signs++; percent = true; x = x.movePointLeft(2); }
+            percent = false;
+            for (;;) {
+                if (next('%')) { signs++; percent = true; x = x.movePointLeft(2); }
+                else if (next('°')) degree = true;
+                else if (next('!')) {
+                    int n = x.intValueExact();
+                    if (n < 0 || n > 200) throw new ArithmeticException();
+                    loud = true;
+                    for (x = BigDecimal.ONE; n > 1; n--) x = x.multiply(BigDecimal.valueOf(n));
+                } else if (peek(UP) >= 0) {
+                    StringBuilder n = new StringBuilder();
+                    for (int i; (i = peek(UP)) >= 0; at++) n.append(i == 10 ? "-" : "" + i);
+                    signs++;
+                    x = power(x, new BigDecimal(n.toString()));
+                } else return x;
+            }
+        }
+        private BigDecimal bracket() {
+            at++;
+            BigDecimal x = plus();
+            if (!next(')')) throw new NumberFormatException();
             return x;
+        }
+        /** Angles are degrees as on a pocket calculator, with π in them they are not: sin(30) and sin(π/6) are both 0.5. */
+        private BigDecimal word(String w) {
+            boolean was = pi;
+            pi = degree = false;
+            space();
+            boolean open = peek("(") >= 0; // sin(30)² is the square of the sine
+            BigDecimal in = open ? bracket() : one();
+            while (!open && peek("π") >= 0) in = in.multiply(one());
+            double x = in.doubleValue(), a = pi && !degree ? x : Math.toRadians(x);
+            pi |= was;
+            switch (w) {
+                case "sqrt": return of(Math.sqrt(x));
+                case "log": return of(Math.log10(x));
+                case "ln": return of(Math.log(x));
+                case "sin": return of(Math.sin(a));
+                case "cos": return of(Math.cos(a));
+                case "tan": if (Math.abs(Math.cos(a)) < 1e-15) throw new ArithmeticException(); return of(Math.tan(a));
+                case "asin": return of(Math.toDegrees(Math.asin(x)));
+                case "acos": return of(Math.toDegrees(Math.acos(x)));
+                default: return of(Math.toDegrees(Math.atan(x)));
+            }
         }
     }
 }

@@ -97,7 +97,7 @@ Take any font file from your storage and the whole keyboard wears it. Your own e
 | Symbols | The common ones | All your phone can draw, with search |
 | Emoji where an app refuses them | No | Yes |
 | Your own font and emoji set | No | Yes |
-| Works out 12*8 while you type | No | Yes |
+| Calculator | No | While you type 12*8, and on a page of its own with √, π and sin |
 | Your clips in a backup | No | Yes, with a password if you like |
 | Languages, themes, typing, updates | Yes | Yes, it is the same Gboard |
 

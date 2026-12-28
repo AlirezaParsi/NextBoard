@@ -10,13 +10,13 @@ for l in en fa; do for p in clips typing symbols look backup; do web --es lang $
 W=2.4
 web --es lang en --es page typing --es js "ctrla=[...document.querySelectorAll('#page-typing .row')].find(x=>x.innerText.includes('Ctrl+A'));ctrla.click();scrollTo(0,9999)"; $K shot $O/en-ask.png
 tap() { echo "[...document.querySelectorAll('button')].find(x=>x.innerText.startsWith('$1')).click();"; }
-web --es lang en --es page typing --es js "$(tap Calculator)$(tap Ctrl+A)$(tap 'Turn it on')"
+web --es lang en --es page typing --es js "$(tap '7 days')$(tap Calculator)$(tap Ctrl+A)$(tap 'Turn it on')"
 web --es lang en --es page backup --es js "i=document.querySelector('#page-backup input');i.value='it\\'s \$x';$(tap 'Save to')"
 web --es lang fa --es page backup --es js "document.querySelector('#page-backup .row').click();i=document.querySelectorAll('#page-backup input')[1];i.value='wrong';document.querySelectorAll('#page-backup .main')[1].click()"; $K shot $O/fa-wrong.png
 web --es lang en --es page backup --es js "r=document.querySelectorAll('#page-backup [aria-expanded]')[1];r.click();f=r.nextSibling;f.querySelector('[role=switch]').click();f.querySelector('.main').click()"
 logcat -d -v raw -T "$T0" -s nbfield:I chromium:E | sed "s|sh /data/adb/modules/nextboard/settings.sh||" > $O/asked.txt; chmod 666 $O/*
 asked() { grep -qF -e "$2" $O/asked.txt && echo "good $1" || { echo "BAD  $1"; grep "root:" $O/asked.txt | grep -vE " (get|files|saved)$"; }; }
-asked "switches keep the rest, Ctrl+A after the warning" "set clips=100 paste=0 term=0 mic=0 ctrla=1 enter=0 left=0 shots=1 calc=0 code=1"
+asked "switches keep the rest, Ctrl+A after the warning" "set clips=100 days=7 paste=0 term=0 mic=0 ctrla=1 enter=0 left=0 shots=1 calc=0 code=1"
 asked "tabs that were off stay off" "greek=0"
 asked "a password with quotes" "save 'it'\\''s \$x'"
 asked "bring one back with a password" "load '/data/media/0/Download/NextBoard backup 2026-12-28 18.30.locked' 0 'wrong'"

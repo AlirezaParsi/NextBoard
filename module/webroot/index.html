@@ -46,7 +46,8 @@ h2 { margin: 24px 4px 8px; font-size: 14px; line-height: 20px; font-weight: 500;
 .dot { flex: none; width: 20px; height: 20px; border-radius: 10px; border: 2px solid var(--off); }
 [aria-checked=true] .dot { border: 6px solid var(--accent); }
 .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; }
-.chip { height: 44px; padding: 0 8px; border-radius: 8px; background: var(--key); text-align: center; font-variant-numeric: tabular-nums; }
+.chips.four { grid-template-columns: repeat(4, 1fr); }
+.chip { height: 44px; padding: 0 4px; border-radius: 8px; background: var(--key); text-align: center; font-variant-numeric: tabular-nums; }
 .chip[aria-checked=true] { background: var(--accent); color: var(--on); }
 .two { display: flex; gap: 8px; margin-top: 12px; }
 .key { flex: 1; min-height: 48px; padding: 0 16px; border-radius: 12px; background: var(--key); text-align: center; font-weight: 500; }
@@ -66,7 +67,9 @@ h2 { margin: 24px 4px 8px; font-size: 14px; line-height: 20px; font-weight: 500;
 .bar .pages { flex: 1; display: flex; justify-content: space-around; border-radius: 20px; background: var(--key); color: var(--second); }
 .bar .abc { width: 56px; font-weight: 500; }
 .bar .word { flex: 1; color: var(--second); }
-.bar .sum { padding: 0 16px; border-radius: 20px; background: var(--accent); color: var(--on); font-weight: 500; font-variant-numeric: tabular-nums; }
+.bar .sum { flex: none; padding: 0 16px; border-radius: 20px; background: var(--accent); color: var(--on); font-weight: 500; font-variant-numeric: tabular-nums; }
+.bar .sum.all { background: var(--key); color: var(--text); }
+.bar .gap { flex: 1; }
 .keys > * { flex: 1; min-width: 0; background: var(--key); font-size: 18px; }
 .clip { flex: 1; min-width: 0; height: 72px; padding: 8px 12px; border-radius: 12px; background: var(--key); overflow: hidden; }
 .clip.shot { flex: none; width: 72px; padding: 8px; }
@@ -117,6 +120,7 @@ const SVG = {
   symbols: '<path d="M12 20C6.5 15.6 3 12.6 3 8.9 3 6.2 5.1 4.2 7.7 4.2c1.7 0 3.3.8 4.3 2.4 1-1.6 2.6-2.4 4.3-2.4 2.6 0 4.7 2 4.7 4.7 0 3.7-3.5 6.7-9 11.1z"/>',
   look: '<path d="M2.5 18l5-12 5 12M4.2 14h6.6M21 11.5V18"/><circle cx="17.6" cy="14.7" r="3.3"/>',
   backup: '<path d="M12 3.5v10.5M8 10.2l4 4 4-4M4 15.5v2.5q0 2.5 2.5 2.5h11q2.5 0 2.5-2.5v-2.5"/>',
+  calc: '<rect x="4.5" y="3" width="15" height="18" rx="2.8"/><path d="M8.3 7.5h7.4M8.5 12.5v.1M12 12.5v.1M15.5 12.5v.1M8.5 16.7v.1M12 16.7v.1M15.5 16.7v.1"/>',
   edit: '<path d="M9.3 4.5h5.4M12 4.5v15M9.3 19.5h5.4M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
 };
 const icon = id => { const t = document.createElement('template'); t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + SVG[id] + '</svg>'; return t.content.firstChild; };
@@ -136,7 +140,7 @@ const note = (page, text) => pages[page].append(make('p', 'note', text));
 const row = (role, name, more, end) => { const w = make('span', 'words', name), b = make('button', 'row', w, make('span', end)); if (more) w.append(more.nodeType ? more : make('small', '', more)); b.setAttribute('role', role); return b; };
 
 // ---- what is set, all of it in one file
-const v = { clips: 0, paste: 0, term: 0, mic: 0, ctrla: 0, enter: 0, left: 0, shots: 0, calc: 1 };
+const v = { clips: 0, days: 0, paste: 0, term: 0, mic: 0, ctrla: 0, enter: 0, left: 0, shots: 0, calc: 1 };
 const on = Object.fromEntries(GROUPS.map(g => [g.id, true]));
 const follow = []; // everything that shows a setting
 let ready = false, last = Promise.resolve();
@@ -157,16 +161,22 @@ board('clips', () => {
   return [make('div', 'clips', clip(say('Meet at 18:30 by the blue door', 'ساعت ۱۸:۳۰ جلوی درِ آبی')), clip('git log --oneline'), ...v.shots ? [shot] : [])];
 });
 head('clips', say('How many clips to keep', 'چند کلیپ بماند'));
-const chips = card('clips', 'chips');
-chips.setAttribute('role', 'radiogroup');
-for (const n of [0, 50, 100, 200, 500, 1000]) {
-  const b = make('button', 'chip', n ? digits(n) : say('No limit', 'بی‌نهایت'));
-  b.setAttribute('role', 'radio');
-  b.onclick = () => { v.clips = n; save(); };
-  follow.push(() => mark(b, v.clips === n));
-  chips.append(b);
-}
+const pick = (id, name, list) => {
+  const box = card('clips', name);
+  box.setAttribute('role', 'radiogroup');
+  for (const [n, text] of list) {
+    const b = make('button', 'chip', text);
+    b.setAttribute('role', 'radio');
+    b.onclick = () => { v[id] = n; save(); };
+    follow.push(() => mark(b, v[id] === n));
+    box.append(b);
+  }
+};
+pick('clips', 'chips', [[0, say('No limit', 'بی‌نهایت')], ...[50, 100, 200, 500, 1000].map(n => [n, digits(n)])]);
 note('clips', say('With a limit, the oldest go when you copy something new. Pinned clips always stay.', 'با محدودیت، با هر کپی تازه قدیمی‌ترین‌ها پاک می‌شوند. کلیپ‌های سنجاق‌شده همیشه می‌مانند.'));
+head('clips', say('How long to keep them', 'چه مدت بمانند'));
+pick('days', 'chips four', [[0, say('Always', 'همیشه')], [1, say('1 day', '۱ روز')], [7, say('7 days', '۷ روز')], [30, say('30 days', '۳۰ روز')]]);
+note('clips', say('Older ones are gone the next time you open the clipboard. Pinned clips always stay.', 'قدیمی‌ترها دفعهٔ بعد که کلیپ‌بورد را باز کنید پاک شده‌اند. کلیپ‌های سنجاق‌شده همیشه می‌مانند.'));
 head('clips', say('Screenshots', 'اسکرین‌شات‌ها'));
 toggle(card('clips'), 'shots', say('Keep screenshots too', 'اسکرین‌شات‌ها هم بمانند'), say('Each new one, right away. Gboard needs to see your pictures for it', 'هر کدام تازه بگیرید، همان لحظه. برای این کار جی‌بورد باید عکس‌هایتان را ببیند'));
 head('clips', say('When you tap a clip', 'وقتی روی یک کلیپ می‌زنید'));
@@ -178,12 +188,12 @@ choose(card('clips'), 'paste', [
 // ---- typing
 board('typing', () => {
   const abc = make('span', 'abc', 'ABC');
-  return [make('div', 'bar', ...v.left ? [abc] : [], make('span', 'pages', icon('clips'), icon('edit'), icon('typing'), icon('symbols')), ...v.left ? [] : [abc]),
-    make('div', 'bar', make('span', 'word', digits('12*8')), v.calc ? make('span', 'sum', '= ' + digits(96)) : make('span', 'abc', icon('typing')))];
+  return [make('div', 'bar', ...v.left ? [abc] : [], make('span', 'pages', icon('clips'), icon('edit'), icon('typing'), icon('symbols'), icon('calc')), ...v.left ? [] : [abc]),
+    make('div', 'bar', make('span', 'gap'), ...v.calc ? [make('span', 'sum', digits(96)), make('span', 'sum all', digits('12×8=96'))] : [], make('span', 'gap'), make('span', 'abc', icon('typing')))];
 });
 head('typing', say('In every app', 'در همهٔ برنامه‌ها'));
 const every = card('typing');
-toggle(every, 'calc', say('Calculator', 'ماشین‌حساب'), say('Type a sum and its result stands above the letters. Tap it to write it', 'یک حساب بنویسید تا جوابش بالای حروف بیاید. رویش بزنید تا نوشته شود'));
+toggle(every, 'calc', say('Calculator', 'ماشین‌حساب'), say('Type a sum and its result stands above the letters, alone and with the sum. Tap one to write it', 'یک حساب بنویسید تا جوابش بالای حروف بیاید، تنها و همراه خود حساب. روی هر کدام بزنید تا نوشته شود'));
 toggle(every, 'left', say('ABC on the left', 'دکمهٔ ABC سمت چپ'), say('The way back to the letters, for the left hand', 'برگشت به حروف، برای کسانی که با دست چپ تایپ می‌کنند'));
 head('typing', say('In Termux', 'در ترموکس'));
 choose(card('typing'), 'term', [

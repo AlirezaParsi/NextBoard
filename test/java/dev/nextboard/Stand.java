@@ -363,6 +363,56 @@ public class Stand extends Activity {
             tap("Edit"); find("Save"); SystemClock.sleep(300); picture("editor");
         }
 
+        /** The calculator, all pages by name, letters large and small, copy without a selection, and clips that go by themselves. */
+        private void newer(Deck deck, EditText app) throws Exception {
+            on(() -> { app.setText(""); deck.show(Deck.ALL); return 0; }); SystemClock.sleep(300); picture("all");
+            tap("Calculator"); SystemClock.sleep(200);
+            for (String s : "2 π × ( 3 + 1".split(" ")) tap(s);
+            find("2π×(3+1)=25.1327412287"); picture("calculator"); tap("2π×(3+1)=25.1327412287"); SystemClock.sleep(300);
+            check("the calculator writes the sum with its result: " + app.getText(), app.getText().toString().equals("2π×(3+1)=25.1327412287"));
+            on(() -> { app.setText(""); return 0; });
+            for (String s : "sin 3 0 Delete Delete Delete √ 1 6".split(" ")) tap(s);
+            find("√16=4"); tap("4"); // the key, as the result has the same name and comes after it
+            boolean key = on(() -> find(deck, "√164=12.8062484749")) != null;
+            tap("12.8062484749"); SystemClock.sleep(300);
+            check("or the result alone, and sin( goes at once: " + app.getText(), key && app.getText().toString().equals("12.8062484749") && on(() -> find(deck, "0")) != null);
+            tap("+"); tap("−"); SystemClock.sleep(100);
+            check("half a sum has no result", on(() -> find(deck, "+-")) != null);
+            tap("Delete"); tap("Delete");
+
+            on(() -> { app.setText("one two"); app.setSelection(7); deck.show(1); return 0; });
+            String[] want = { "one Two", "one TWO", "one two" };
+            StringBuilder was = new StringBuilder();
+            boolean ok = true;
+            for (String w : want) { tap("Upper or lower case"); deck.work.submit(() -> { }).get(); SystemClock.sleep(80); was.append(app.getText()).append(", "); ok &= app.getText().toString().equals(w); }
+            on(() -> { app.setSelection(0, 7); return 0; });
+            for (String w : new String[] { "One Two", "ONE TWO" }) { tap("Upper or lower case"); deck.work.submit(() -> { }).get(); SystemClock.sleep(80); was.append(app.getText()).append(", "); ok &= app.getText().toString().equals(w) && app.getSelectionStart() == 0 && app.getSelectionEnd() == 7; }
+            check("letters large and small, of the word and of what is selected: " + was, ok);
+            android.content.ClipboardManager board = me.getSystemService(android.content.ClipboardManager.class);
+            on(() -> { app.setSelection(3); return 0; }); tap("Copy"); deck.work.submit(() -> { }).get(); SystemClock.sleep(150);
+            CharSequence copied = on(() -> board.getPrimaryClip().getItemAt(0).getText());
+            check("Copy with nothing selected takes all, the cursor stays: " + copied + " " + app.getSelectionStart(), "ONE TWO".contentEquals(copied) && app.getSelectionStart() == 3 && app.getSelectionEnd() == 3);
+            on(() -> { app.setSelection(1, 2); return 0; }); tap("Copy"); deck.work.submit(() -> { }).get(); SystemClock.sleep(150);
+            check("and with a selection only that", "N".contentEquals(on(() -> board.getPrimaryClip().getItemAt(0).getText())));
+            picture("edit");
+
+            File conf = new File(getTargetContext().getFilesDir(), "nextboard.conf");
+            on(() -> { deck.show(-1); return 0; });
+            deck.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) {
+                db.execSQL("DELETE FROM clips"); long day = 86_400_000, now = System.currentTimeMillis();
+                for (int i = 0; i < 6; i++) db.execSQL("INSERT INTO clips(hash,size,time,pin,text,head) VALUES(?,1,?,?,?,?)", new Object[] { i, now - i * 2 * day, i == 5 ? 1 : 0, "t" + i, "t" + i });
+            } }).get();
+            java.nio.file.Files.write(conf.toPath(), "days=0\n".getBytes()); on(() -> { deck.show(0); return 0; }); deck.work.submit(() -> { }).get();
+            String all = one("SELECT count(*) FROM clips");
+            on(() -> { deck.show(-1); return 0; }); java.nio.file.Files.write(conf.toPath(), "days=7\n".getBytes()); on(() -> { deck.show(0); return 0; }); deck.work.submit(() -> { }).get();
+            check("clips stay for a week when the user says so, pinned ones always: " + all + ", " + one("SELECT group_concat(text) FROM (SELECT text FROM clips ORDER BY _id)"), "6".equals(all) && "t0,t1,t2,t3,t5".equals(one("SELECT group_concat(text) FROM (SELECT text FROM clips ORDER BY _id)")));
+            SystemClock.sleep(200); tap("Delete all that are not pinned"); deck.work.submit(() -> { }).get(); SystemClock.sleep(200); picture("clear");
+            String asked = one("SELECT count(*) FROM clips");
+            tap("Delete"); tap("Delete?"); deck.work.submit(() -> { }).get();
+            check("all that are not pinned go at once, after a question: " + asked + ", " + one("SELECT group_concat(text) FROM clips"), "5".equals(asked) && "t5".equals(one("SELECT group_concat(text) FROM clips")));
+            conf.delete();
+        }
+
         private Deck open() throws Exception {
             Context c = getTargetContext();
             c.deleteDatabase("nextboard.db");
@@ -608,7 +658,7 @@ public class Stand extends Activity {
             long s = stall();
             picture("cards");
             check("every page has an icon with a name, all on the screen", on(() -> {
-                for (String n : new String[] { "Clipboard", "Edit", "Keys", "Symbols", "Fonts", "Scan" }) {
+                for (String n : new String[] { "Clipboard", "Edit", "Keys", "Symbols", "Fonts", "Scan", "Calculator" }) {
                     View v = find(deck, n);
                     android.graphics.Rect at = new android.graphics.Rect();
                     if (v == null || v.getTooltipText() == null || !v.getGlobalVisibleRect(at) || at.width() < v.getWidth() || v.isSelected() != n.equals("Clipboard")) return false;
@@ -786,6 +836,7 @@ public class Stand extends Activity {
             on(() -> { app.setSelection(app.length()); return 0; });
             pictures(deck, app);
             several(deck, app);
+            newer(deck, app);
 
             java.nio.file.Path font = new File(c.getFilesDir(), "nextboard.font").toPath(), emoji = new File(c.getFilesDir(), "nextboard.emoji").toPath();
             java.nio.file.StandardCopyOption over = java.nio.file.StandardCopyOption.REPLACE_EXISTING;

@@ -15,7 +15,7 @@ import android.widget.TextView;
 final class Sign extends TextView {
     static final String CLOCK = "◷", SEARCH = "⌕";
     /** Of no font: they are not among the symbols, and cannot be typed. */
-    static final String CLIPBOARD = "\uf101", EDIT = "\uf102", KEYS = "\uf103", HEART = "\uf104", SCAN = "\uf105", CLOSE = "\uf106", ALL = "\uf107", COPY = "\uf108", PASTE = "\uf109", DELETE = "\uf10a", SMILE = "\uf10b", BACK = "\uf10c";
+    static final String CLIPBOARD = "\uf101", EDIT = "\uf102", KEYS = "\uf103", HEART = "\uf104", SCAN = "\uf105", CLOSE = "\uf106", ALL = "\uf107", COPY = "\uf108", PASTE = "\uf109", DELETE = "\uf10a", SMILE = "\uf10b", BACK = "\uf10c", FONTS = "\uf10d", CALC = "\uf10e";
     /** Size of a drawn icon, and the units it is drawn in. */
     private static final int ICON = 22, UNITS = 24;
     private final Deck deck;
@@ -70,6 +70,14 @@ final class Sign extends TextView {
                     p.moveTo(x, y + 4.5f * down); p.lineTo(x, y + 2 * down); p.quadTo(x, y, x + 2 * in, y); p.lineTo(x + 4.5f * in, y);
                 }
                 p.moveTo(7.5f, 12); p.lineTo(16.5f, 12); break;
+            case FONTS: // A and a
+                p.moveTo(2.5f, 18); p.lineTo(7.5f, 6); p.lineTo(12.5f, 18); p.moveTo(4.2f, 14); p.lineTo(10.8f, 14);
+                p.addCircle(17.6f, 14.7f, 3.3f, Path.Direction.CW);
+                p.moveTo(21, 11.5f); p.lineTo(21, 18); break;
+            case CALC: // the keys are dots of the round pen
+                p.addRoundRect(4.5f, 3, 19.5f, 21, 2.8f, 2.8f, Path.Direction.CW);
+                p.moveTo(8.3f, 7.5f); p.lineTo(15.7f, 7.5f);
+                for (int i = 0; i < 6; i++) { p.moveTo(8.5f + i % 3 * 3.5f, i < 3 ? 12.5f : 16.7f); p.rLineTo(0, 0.1f); } break;
             case CLOSE: p.moveTo(6, 6); p.lineTo(18, 18); p.moveTo(18, 6); p.lineTo(6, 18); break;
             case ALL: // one tick after the other
                 p.moveTo(2.5f, 12.8f); p.lineTo(7, 17.2f); p.lineTo(16.5f, 7); p.moveTo(12.2f, 16.8f); p.lineTo(12.6f, 17.2f); p.lineTo(22, 7); break;
