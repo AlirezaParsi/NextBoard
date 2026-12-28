@@ -1,5 +1,13 @@
 # NextBoard changelog
 
+## v1.0.6
+### New
+* Calculator: type 12*8 in any app and the result stands above the letters, tap it to write it. It knows brackets, percent and powers, and Persian and Arabic digits. You can turn it off
+* Backup: your clips, pictures, pins, settings and fonts in one file, with a password if you want one. Bring it back on this phone or on a new one, what is already there stays
+* The settings page is new, with a part for the clipboard, typing, symbols, the look and backups
+### Fixed
+* Moving the cursor, selecting and deleting in the clip editor made the keyboard hang for a moment each time
+
 ## v1.0.5
 ### Fixed
 * On some phones NextBoard was gone from Gboard after the update to 1.0.4. It is back, with everything you saved
