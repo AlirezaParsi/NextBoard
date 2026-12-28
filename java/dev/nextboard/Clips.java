@@ -388,13 +388,6 @@ final class Clips {
     }
     private void picked() { sure = false; list.notifyDataSetChanged(); deck.refreshBar(); }
     private void pick(long id) { if (!picked.remove(id)) picked.add(id); picked(); }
-    private void pickAll() {
-        deck.work.execute(() -> {
-            List<Long> ids = new ArrayList<>();
-            try (Cursor c = db.rawQuery("SELECT _id FROM clips WHERE pin=0 ORDER BY time DESC", null)) { while (c.moveToNext()) ids.add(c.getLong(0)); }
-            deck.post(() -> { if (picked != null) { picked.addAll(ids); picked(); } });
-        });
-    }
     /** Instead of the tabs. */
     void bar(LinearLayout to) {
         deck.tab(to, Sign.CLOSE, 0, deck.text, this::stop).setContentDescription(Deck.say("End selecting", "پایان انتخاب"));
@@ -402,7 +395,11 @@ final class Clips {
         n.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         to.addView(n, new LinearLayout.LayoutParams(0, -1, 1));
         // pinned ones are meant to stay, they have to be tapped
-        icon(to, Sign.ALL, Deck.say("All", "همه"), this::pickAll);
+        icon(to, Sign.ALL, Deck.say("All", "همه"), () -> deck.work.execute(() -> {
+            List<Long> ids = new ArrayList<>();
+            try (Cursor c = db.rawQuery("SELECT _id FROM clips WHERE pin=0 ORDER BY time DESC", null)) { while (c.moveToNext()) ids.add(c.getLong(0)); }
+            deck.post(() -> { if (picked != null) { picked.addAll(ids); picked(); } });
+        }));
         if (picked.isEmpty()) return;
         icon(to, Sign.COPY, Deck.say("Copy", "کپی"), () -> together(false));
         icon(to, Sign.PASTE, Deck.say("Paste", "چسباندن"), () -> together(true));
@@ -505,17 +502,9 @@ final class Clips {
         look.setPadding(deck.dp(14), 0, deck.dp(14), 0);
         look.setBackground(deck.face(deck.key, 18));
         look.setOnClickListener(v -> { Deck.tick(v); deck.show(-1); deck.editor.search(0, 0); });
-        // all that are not pinned are marked, the bar above asks before they go
-        TextView clear = deck.label(Sign.DELETE, 14, deck.dim);
-        Deck.name(clear, Deck.say("Delete all that are not pinned", "حذف همهٔ سنجاق‌نشده‌ها"));
-        clear.setBackground(deck.face(deck.key, 18));
-        clear.setOnClickListener(v -> { Deck.tick(v); if (picked != null) return; chosen = -1; picked = new LinkedHashSet<>(); picked(); pickAll(); });
-        LinearLayout f = new LinearLayout(deck.getContext());
+        FrameLayout f = new FrameLayout(deck.getContext());
         f.setPadding(deck.dp(2), deck.dp(2), deck.dp(2), deck.dp(4));
-        f.addView(look, new LinearLayout.LayoutParams(0, deck.dp(36), 1));
-        LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(deck.dp(48), deck.dp(36));
-        at.setMarginStart(deck.dp(6));
-        f.addView(clear, at);
+        f.addView(look, new FrameLayout.LayoutParams(-1, deck.dp(36)));
         return cards(f);
     }
 

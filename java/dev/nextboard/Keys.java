@@ -26,6 +26,8 @@ final class Keys {
     static final int CTRL = KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON, ALT = KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON,
         SHIFT = KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON, WIN = KeyEvent.META_META_ON | KeyEvent.META_META_LEFT_ON;
     static final int[] MODIFIERS = { CTRL, ALT, SHIFT, WIN };
+    /** Of what is copied from a terminal. The test has one that the real keyboard keeps no clip of. */
+    static String label = "";
     static String name(int m) { return m == CTRL ? "Ctrl" : m == ALT ? "Alt" : m == SHIFT ? "Shift" : "Win"; }
 
     private final Deck deck;
@@ -127,7 +129,7 @@ final class Keys {
                 "اول «انتخاب همه» را بزنید. فقط چیزی کپی می‌شود که بعد از آخرین اینتر تایپ کرده‌اید، و پیشنهاد کلمه در ترموکس باید روشن باشد"), Toast.LENGTH_LONG).show();
             return;
         }
-        ime.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("", line));
+        ime.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(label, line));
         if (cut) over(); else nothing();
     }
 

@@ -510,10 +510,7 @@ public class Stand extends Activity {
             String all = one("SELECT count(*) FROM clips");
             on(() -> { deck.show(-1); return 0; }); java.nio.file.Files.write(conf.toPath(), "days=7\n".getBytes()); on(() -> { deck.show(0); return 0; }); deck.work.submit(() -> { }).get();
             check("clips stay for a week when the user says so, pinned ones always: " + all + ", " + one("SELECT group_concat(text) FROM (SELECT text FROM clips ORDER BY _id)"), "6".equals(all) && "t0,t1,t2,t3,t5".equals(one("SELECT group_concat(text) FROM (SELECT text FROM clips ORDER BY _id)")));
-            SystemClock.sleep(200); tap("Delete all that are not pinned"); deck.work.submit(() -> { }).get(); SystemClock.sleep(200); picture("clear");
-            String asked = one("SELECT count(*) FROM clips");
-            tap("Delete"); tap("Delete?"); deck.work.submit(() -> { }).get();
-            check("all that are not pinned go at once, after a question: " + asked + ", " + one("SELECT group_concat(text) FROM clips"), "5".equals(asked) && "t5".equals(one("SELECT group_concat(text) FROM clips")));
+            SystemClock.sleep(200); picture("clips");
             conf.delete();
         }
 
@@ -527,7 +524,11 @@ public class Stand extends Activity {
             Clips.shotsIn = new String[] { "Pictures/NBTEST/%", "-" };
             c.startActivity(new Intent(c, Stand.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK), ActivityOptions.makeBasic().setLaunchDisplayId(Integer.parseInt(args.getString("display", "0"))).toBundle());
             for (int i = 0; i < 100 && (me == null || !on(() -> me.deck.isShown() && me.deck.place() != null)); i++) SystemClock.sleep(50);
-            before = on(() -> me.getSystemService(android.content.ClipboardManager.class).getPrimaryClip());
+            android.content.ClipboardManager board = me.getSystemService(android.content.ClipboardManager.class);
+            before = on(board::getPrimaryClip);
+            Keys.label = "NextBoard"; // the real keyboard would keep it among the user's clips
+            // stand.sh ends a run after 80 seconds, then nobody would put it back
+            main.postDelayed(() -> { if (before != null) board.setPrimaryClip(before); }, 72_000);
             return me.deck;
         }
 
