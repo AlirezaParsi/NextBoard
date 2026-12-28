@@ -126,7 +126,7 @@ final class Deck extends FrameLayout {
     @Override protected void onWindowVisibilityChanged(int v) {
         super.onWindowVisibilityChanged(v);
         if (v == VISIBLE) { postDelayed(this::matchColor, 300); postDelayed(this::again, 250); }
-        else { busy = false; cover.setVisibility(GONE); show(-1); editor.detach(); keys.release(); emoji.back(); }
+        else { busy = false; cover.setVisibility(GONE); show(-1); editor.detach(); keys.release(); button.show(null); emoji.back(); }
     }
 
     /** The keyboard went away in the middle of an edit: nothing is lost. */
@@ -240,6 +240,7 @@ final class Deck extends FrameLayout {
                 if (Math.hypot(e.getX() - downX, e.getY() - downY) > dp(12)) tapped = null;
                 break;
             case MotionEvent.ACTION_UP:
+                button.typed();
                 Runnable go = tapped;
                 tapped = null;
                 if (go == null || e.getEventTime() - e.getDownTime() > ViewConfiguration.getLongPressTimeout()) break;
