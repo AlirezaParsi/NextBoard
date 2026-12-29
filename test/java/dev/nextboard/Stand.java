@@ -137,6 +137,19 @@ public class Stand extends Activity {
             check("and the symbols lead back", d.isOpen(Deck.ALL));
             tap("Clipboard"); SystemClock.sleep(400); picture("theme-clips"); on(() -> { d.show(-1); return ours.performLongClick(); });
             check("held it opens the page from before", d.isOpen(0));
+            // what stands in Gboard's bar
+            on(() -> { d.show(Deck.ALL); return 0; }); tap("Change the icon in the bar"); tap("Keys"); SystemClock.sleep(200); picture("theme-choose");
+            d.work.submit(() -> { }).get();
+            check("Keys in the bar, and kept: " + ours.getContentDescription(), d.isOpen(Deck.ALL) && "Keys".contentEquals(ours.getContentDescription()) && java.nio.file.Files.readAllLines(new File(getTargetContext().getFilesDir(), "nextboard.bar").toPath()).equals(List.of("Keys")));
+            on(() -> { Bitmap b = Bitmap.createBitmap(ours.getWidth() == 0 ? 126 : ours.getWidth(), 121, Bitmap.Config.ARGB_8888); ours.layout(0, 0, b.getWidth(), 121); ours.draw(new Canvas(b)); try (FileOutputStream o = new FileOutputStream(new File(getTargetContext().getExternalFilesDir(null), "bar-keys.png"))) { b.compress(Bitmap.CompressFormat.PNG, 90, o); } return 0; });
+            tap("Done"); on(() -> { d.show(-1); return ours.performClick(); }); SystemClock.sleep(100);
+            boolean one = d.isOpen(2);
+            on(() -> { d.show(-1); return ours.performLongClick(); }); SystemClock.sleep(200);
+            check("a tap opens them at once, held it is the first page", one && d.isOpen(Deck.ALL));
+            View emoji = find("Emoji"); on(emoji::performLongClick); SystemClock.sleep(150);
+            check("a held tool goes there too, Back ends the choice", d.bar.equals("Emoji") && on(() -> d.goBack() && d.isOpen(Deck.ALL)));
+            tap("Change the icon in the bar"); tap("NextBoard, this page"); tap("Done");
+            check("and NextBoard again", d.bar.equals(Deck.FIRST));
             tap("Calculator"); SystemClock.sleep(200); tap("7"); tap("×"); tap("8"); SystemClock.sleep(200); picture("theme-calculator");
             on(() -> { Bitmap b = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.scale(8, 8); Sign.logo(c, new android.graphics.Paint(), d.text, d.accent, d.onAccent); try (FileOutputStream o = new FileOutputStream(new File(getTargetContext().getExternalFilesDir(null), "logo.png"))) { b.compress(Bitmap.CompressFormat.PNG, 90, o); } return 0; });
             on(() -> { d.show(-1); return 0; }); SystemClock.sleep(150);

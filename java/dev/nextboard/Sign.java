@@ -7,6 +7,7 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.drawable.ShapeDrawable;
 import android.graphics.drawable.shapes.PathShape;
+import android.graphics.drawable.shapes.Shape;
 import android.text.SpannableString;
 import android.text.style.ReplacementSpan;
 import android.view.Gravity;
@@ -15,7 +16,7 @@ import android.widget.TextView;
 /** One sign, with what is seen of it in the middle: every font leaves other room around its own, and then some stand too low. The icons are drawn here, in the way of the keyboard's own. */
 @SuppressLint({ "ViewConstructor", "AppCompatCustomView" })
 final class Sign extends TextView {
-    static final String CLOCK = "◷", SEARCH = "⌕", LOGO = "\uf120", UNDO = "\uf121", REDO = "\uf122";
+    static final String CLOCK = "◷", SEARCH = "⌕", LOGO = "\uf120", UNDO = "\uf121", REDO = "\uf122", PENCIL = "\uf123";
     /** Of no font: they are not among the symbols, and cannot be typed. */
     static final String CLIPBOARD = "\uf101", EDIT = "\uf102", KEYS = "\uf103", HEART = "\uf104", SCAN = "\uf105", CLOSE = "\uf106", ALL = "\uf107", COPY = "\uf108", PASTE = "\uf109", DELETE = "\uf10a", SMILE = "\uf10b", BACK = "\uf10c", FONTS = "\uf10d", CALC = "\uf10e", CUT = "\uf10f";
     /** Size of a drawn icon, and the units it is drawn in. */
@@ -46,6 +47,8 @@ final class Sign extends TextView {
         Path p = new Path();
         switch (s) {
             case LOGO: break; // it has colors
+            case PENCIL:
+                p.moveTo(4.5f, 19.5f); p.lineTo(5.3f, 15.3f); p.lineTo(15.8f, 4.8f); p.lineTo(19.2f, 8.2f); p.lineTo(8.7f, 18.7f); p.close(); p.moveTo(13.4f, 7.2f); p.lineTo(16.8f, 10.6f); break;
             case UNDO:
                 p.moveTo(8.5f, 5); p.lineTo(4.5f, 9); p.lineTo(8.5f, 13); p.moveTo(4.5f, 9); p.lineTo(14.5f, 9); p.arcTo(9.5f, 9, 19.5f, 19, 270, 180, false); p.lineTo(9, 19); break;
             case REDO:
@@ -122,7 +125,9 @@ final class Sign extends TextView {
     }
     /** The same icon for the beginning of a line of text. */
     static ShapeDrawable before(Deck deck, String s, int color, float dp) {
-        ShapeDrawable d = new ShapeDrawable(new PathShape(icon(s), UNITS, UNITS));
+        ShapeDrawable d = new ShapeDrawable(!s.equals(LOGO) ? new PathShape(icon(s), UNITS, UNITS) : new Shape() {
+            @Override public void draw(Canvas c, Paint p) { c.scale(getWidth() / UNITS, getHeight() / UNITS); logo(c, p, color, deck.accent, deck.onAccent); }
+        });
         pen(d.getPaint(), color);
         d.setIntrinsicWidth(deck.dp(dp));
         d.setIntrinsicHeight(deck.dp(dp));

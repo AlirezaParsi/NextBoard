@@ -25,9 +25,12 @@ import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -60,6 +63,11 @@ final class Deck extends FrameLayout {
     /** In Gboard's toolbar; with a modifier on it is that one's name. */
     private KeysButton button;
     private Result result;
+    /** What our button in Gboard's bar is: one of the tools, by its name in English, or [FIRST]. */
+    String bar = FIRST;
+    static final String FIRST = "NextBoard", SMILES = "Emoji";
+    /** On the first page: a tap on a tool puts it into the bar. */
+    private boolean choosing;
     /** Gboard's icons or suggestions while the result of a sum has their place. */
     private View under;
     /** In Gboard's menu: all our pages by name. */
@@ -102,6 +110,10 @@ final class Deck extends FrameLayout {
         terminal = new Terminal(this);
         calc = new Calc(this);
         back = new Back(ime, this::goBack);
+        try {
+            File f = new File(ime.getFilesDir(), "nextboard.bar");
+            if (f.exists()) for (String l : Files.readAllLines(f.toPath())) if (page(l) >= 0 || l.equals(SMILES)) bar = l;
+        } catch (Exception e) { Log.e(Start.TAG, "bar", e); }
         boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         colors(ime.getColor(night ? android.R.color.system_neutral1_900 : android.R.color.system_neutral1_50));
         build();
@@ -421,7 +433,7 @@ final class Deck extends FrameLayout {
         addView(result, new LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
         result.setVisibility(GONE);
         entry = label("NextBoard", 14, text);
-        entry.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(this, Sign.KEYS, text, 20), null, null, null);
+        entry.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(this, Sign.LOGO, text, 22), null, null, null);
         entry.setPadding(dp(15), 0, dp(15), 0);
         entry.setBackground(face(key, 22));
         entry.setOnClickListener(v -> openFromGboard(ALL));
@@ -448,6 +460,7 @@ final class Deck extends FrameLayout {
         if (n == open) return;
         Log.i(Start.TAG, "page " + n);
         open = n;
+        choosing = false;
         if (n >= 0 && n != ALL) used = n;
         if (page.getChildCount() > 1) page.removeViewAt(1);
         panel.setVisibility(n < 0 ? GONE : VISIBLE);
@@ -462,7 +475,17 @@ final class Deck extends FrameLayout {
         LinearLayout all = new LinearLayout(getContext());
         all.setOrientation(LinearLayout.VERTICAL);
         Rect r = place();
-        if (r != null && r.height() > dp(230)) {
+        boolean high = r != null && r.height() > dp(230);
+        if (choosing) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(high ? 50 : 34));
+            p.setMargins(dp(3), 0, dp(3), dp(high ? 6 : 2));
+            boolean on = bar.equals(FIRST);
+            TextView t = label(say("NextBoard, this page", "NextBoard، همین صفحه"), 14, on ? onAccent : text);
+            t.setBackground(face(on ? accent : key, 14));
+            t.setSelected(on);
+            t.setOnClickListener(v -> { tick(v); bar(FIRST); });
+            all.addView(t, p);
+        } else if (high) {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(56));
             p.setMargins(-dp(5), 0, -dp(5), 0); // the row has room at its ends, and is to begin where the tiles do
             all.addView(clips.results(), p);
@@ -471,21 +494,22 @@ final class Deck extends FrameLayout {
         for (int i = 0; i < 8; i += 4) {
             LinearLayout row = new LinearLayout(getContext());
             for (int n = i; n < i + 4; n++) {
-                int to = n;
-                boolean emoji = n == PAGES.length; // Gboard's own, also where the app says no to it
+                String tool = n < PAGES.length ? PAGES[n][0] : SMILES; // Gboard's own, also where the app says no to it
+                boolean on = choosing && bar.equals(tool);
                 LinearLayout t = new LinearLayout(getContext());
                 t.setOrientation(LinearLayout.VERTICAL);
                 t.setGravity(Gravity.CENTER);
-                String name = emoji ? say("Emoji", "ایموجی") : say(PAGES[n][0], PAGES[n][1]);
                 View icon = new View(getContext());
-                icon.setBackground(Sign.before(this, emoji ? Sign.SMILE : PAGES[n][2], text, 28));
+                icon.setBackground(Sign.before(this, sign(tool), on ? onAccent : text, 28));
                 LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(dp(28), dp(28));
                 at.bottomMargin = dp(5);
                 t.addView(icon, at);
-                t.addView(label(name, 13, text));
-                t.setBackground(face(key, 14));
-                t.setContentDescription(name);
-                t.setOnClickListener(v -> { tick(v); if (emoji) leaveSymbols(true); else go(to); });
+                t.addView(label(name(tool), 13, on ? onAccent : text));
+                t.setBackground(face(on ? accent : key, 14));
+                t.setContentDescription(name(tool));
+                t.setSelected(on);
+                t.setOnClickListener(v -> { tick(v); if (choosing) bar(tool); else open(tool); });
+                t.setOnLongClickListener(v -> { bar(tool); return true; });
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
                 p.setMargins(dp(3), dp(3), dp(3), dp(3));
                 row.addView(t, p);
@@ -493,6 +517,25 @@ final class Deck extends FrameLayout {
             all.addView(row, new LinearLayout.LayoutParams(-1, 0, 1));
         }
         return all;
+    }
+    private static int page(String tool) { for (int i = 0; i < PAGES.length; i++) if (PAGES[i][0].equals(tool)) return i; return tool.equals(FIRST) ? ALL : -1; }
+    static String name(String tool) { int n = page(tool); return n == ALL ? FIRST : n < 0 ? say("Emoji", "ایموجی") : say(PAGES[n][0], PAGES[n][1]); }
+    static String sign(String tool) { int n = page(tool); return n == ALL ? Sign.LOGO : n < 0 ? Sign.SMILE : PAGES[n][2]; }
+    void open(String tool) {
+        int n = page(tool);
+        if (n >= 0) go(n); else if (open >= 0) leaveSymbols(true); else pictureThenEmoji();
+    }
+    /** From now on this is what stands in Gboard's bar. */
+    private void bar(String tool) {
+        bar = tool;
+        work.execute(() -> { try { Files.write(new File(ime.getFilesDir(), "nextboard.bar").toPath(), List.of(tool)); } catch (Exception e) { Log.e(Start.TAG, "bar", e); } });
+        choose(true);
+    }
+    private void choose(boolean on) {
+        choosing = on;
+        page.removeViewAt(1);
+        page.addView(allPages(), new LinearLayout.LayoutParams(-1, 0, 1));
+        refreshBar();
     }
     boolean isOpen(int n) { return open == n; }
     /** Where our page begins on the screen. */
@@ -502,6 +545,7 @@ final class Deck extends FrameLayout {
     boolean goBack() {
         if (editor.shown()) return editor.back();
         if (open < 0) return false;
+        if (choosing) { choose(false); return true; }
         if (open == 0 && clips.stop() || open == SCAN && scan.stop()) return true;
         show(-1);
         return true;
@@ -519,10 +563,12 @@ final class Deck extends FrameLayout {
         if (left) tab(tabs, "ABC", 0, text, () -> show(-1));
         else home(tabs);
         if (open == ALL) {
-            TextView t = label("NextBoard", 16, text);
+            TextView t = label(choosing ? say("Beside the microphone", "کنار میکروفون") : FIRST, 16, text);
             t.setGravity(Gravity.CENTER_VERTICAL | (left ? Gravity.RIGHT : Gravity.LEFT));
             t.setPadding(dp(4), 0, dp(4), 0);
             tabs.addView(t, new LinearLayout.LayoutParams(0, -1, 1));
+            if (choosing) { tab(tabs, say("Done", "تمام"), accent, onAccent, () -> choose(false)); return; }
+            name(tab(tabs, Sign.PENCIL, 0, text, () -> choose(true)), say("Change the icon in the bar", "تغییر آیکون نوار"));
             end(left);
             return;
         }

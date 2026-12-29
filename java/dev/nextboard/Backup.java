@@ -37,7 +37,7 @@ public final class Backup {
     private static final byte[] LOCK = "NBLOCK1\n".getBytes(StandardCharsets.US_ASCII);
     private static final int SALT = 16, SUM = 32, ROUNDS = 210_000;
     /** The user's choices, besides the clips. Each is a file in Gboard's folder. */
-    private static final String[] CHOICES = { "nextboard.conf", "nextboard.recent", "nextboard.style", "nextboard.font", "nextboard.font.name", "nextboard.emoji", "nextboard.emoji.name" };
+    private static final String[] CHOICES = { "nextboard.conf", "nextboard.recent", "nextboard.style", "nextboard.bar", "nextboard.font", "nextboard.font.name", "nextboard.emoji", "nextboard.emoji.name" };
     private static final Pattern PICTURE = Pattern.compile("[0-9a-f]{32}\\.[a-z0-9]{1,5}"), LINE = Pattern.compile("[a-z]{1,20}=-?[0-9]{1,9}");
     private static final long LARGEST = 64L << 20;
     private static final String TABLE = "(_id INTEGER PRIMARY KEY, hash INTEGER NOT NULL, size INTEGER NOT NULL, time INTEGER NOT NULL, pin INTEGER NOT NULL DEFAULT 0, text TEXT NOT NULL, head TEXT)", ALL = "hash, size, time, pin, text, head";
