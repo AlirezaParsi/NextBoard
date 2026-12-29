@@ -36,8 +36,10 @@ updates from Google, and puts the missing pages right into it.
 
 <img src="art/show/first.png" alt="Everything one tap away. The first page of NextBoard with the last clips and a button for each page">
 
-A new button sits beside the microphone. Tap it and there is everything: what you copied last, and a page for each thing Gboard does not have.
-Put the pages in the order you like. The colors come from your Gboard theme, and when you change the theme, they change with it.
+A new button sits beside the microphone. A tap opens the PC keys. Hold it, and there is everything: what you copied last, and a page for each
+thing Gboard does not have. You use another one more often? Put it behind that button instead.
+
+The colors come from your Gboard theme, and when you change the theme, they change with it.
 
 <br>
 
@@ -157,7 +159,7 @@ And a few things you find on the way:
 3. Open the modules page of your root app, choose to install from storage and pick the zip. The installer checks your phone and tells you if
    something is missing.
 4. Restart the phone.
-5. Tap into any text field. The new button beside Gboard's microphone opens NextBoard.
+5. Tap into any text field. The new button beside Gboard's microphone opens the PC keys. Hold it for all the rest.
 
 ### Settings
 

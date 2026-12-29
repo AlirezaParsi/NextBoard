@@ -42,14 +42,12 @@ for r, row in enumerate(rows):
     for c, s in enumerate(row.split()):
         if s == '.': continue
         x, y = left + c * 5 * u, top + r * 5 * u
-        back += key(x, y, u, '#FFFFFF').replace('/>', ' fill-opacity="0.38"/>') + (f'<text x="{x + 2 * u:g}" y="{y + 2 * u:g}" dy="0.35em" text-anchor="middle" font-size="{15 if len(s) > 1 else 21}" fill="{INK}" fill-opacity="0.62">'
+        back += key(x, y, u, '#1E2327') + (f'<text x="{x + 2 * u:g}" y="{y + 2 * u:g}" dy="0.35em" text-anchor="middle" font-size="{15 if len(s) > 1 else 21}" fill="#566069">'
                                            + s.replace('&', '&amp;') + '</text>')
-# like a theme of Gboard that flows from one color to the next, with see-through keys
-tile = f'<rect x="{left + 10 * u}" y="{top + 10 * u}" width="{14 * u}" height="{14 * u}" rx="{2.8 * u:g}" fill="{INK}"/>'
-banner = svg(1024, 500, '<defs>' + flow('ground', ['#8FE3BE', '#BFE6C4', '#F6CFD6', '#D3C8F5', '#A9DDF8'], 1) + '</defs><rect width="1024" height="500" fill="url(#ground)"/><g font-family="Geist">' + back + tile + mark(left + 11.4 * u, top + 11.4 * u, 0.8 * u)
-             + f'<text x="72" y="236" font-size="84" font-weight="500" letter-spacing="-3" fill="{INK}">NextBoard</text>'
-             + f'<text x="76" y="286" font-size="27" fill="{INK}">More keyboard for your Gboard</text>'
-             + f'<text x="76" y="342" font-size="20" fill="{INK}" fill-opacity="0.65">Zygisk module</text></g>')
+banner = svg(1024, 500, f'<rect width="1024" height="500" fill="{INK}"/><g font-family="Geist">' + back + mark(left + 10 * u, top + 10 * u, u)
+             + f'<text x="72" y="236" font-size="84" font-weight="500" letter-spacing="-3" fill="{KEY}">NextBoard</text>'
+             + f'<text x="76" y="286" font-size="27" fill="{KEY}">More keyboard for your Gboard</text>'
+             + '<text x="76" y="342" font-size="20" fill="#8D969E">Zygisk module</text></g>')
 
 # themes of Gboard: the ground behind the phone from the upper end to the lower one, the lower end of the keyboard, the enter key, and if it is a dark one
 THEMES = {
