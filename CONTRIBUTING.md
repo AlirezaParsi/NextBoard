@@ -46,7 +46,7 @@ The last one puts the panel from `out/` into Gboard, waits for a moment when nob
   English and Persian stand in the code itself.
 * `module/`: what else is in the zip, `webroot` is the settings page, `service.sh` the root half of the page Scan.
 * `art/`: the logo, the banner and the pictures of the front page. `module.yaml` is for the KernelSU store, `module/common/repo.yaml` for MMRL.
-* `brand/`: the logo and the banner as vectors, and `draw.py` that makes them and the feature pictures in `art/show`.
+* `brand/`: the logo and the banner as vectors, and `draw.py` that makes them and the feature pictures in `art/show`. `theme.py` puts a picture of Gboard into the colors of another of its themes.
 
 ## Release
 

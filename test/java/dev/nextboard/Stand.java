@@ -485,39 +485,45 @@ public class Stand extends Activity {
                 }
             } finally { java.util.Locale.setDefault(was); }
         }
-        /** Pictures for the readme, with texts made up for them. */
+        /** The colors of themes one can download in Gboard, from top to bottom, and their enter key. The keys are see-through white. */
+        private static final int[] LILY = { 0xffaddd9f, 0xffbbdea8, 0xffcfddb7, 0xffdad3c5, 0xffe5c7d2 }, CARE = { 0xfffeb1b1, 0xfff3bdc4, 0xffdcc9dd, 0xffc5d6f7 },
+            HOLIDAY = { 0xfffdbe92, 0xfffec69b, 0xffffd5a7, 0xffffe6b4 }, RAINBOW = { 0xffffe1d5, 0xfff3e4de, 0xffdde6e9, 0xffbbe9fb }, PINK = { 0xfff6bfd2, 0xfff6bbcf, 0xfff5a8c2, 0xfff494b4 };
+        private void dress(int page, int[] back, int enter) throws Exception { dress(page, back, 0x5cffffff, 0x3dffffff, enter); }
+        /** Our pages in the colors of a theme of Gboard, opened anew. */
+        private void dress(int page, int[] back, int letter, int delete, int enter) throws Exception {
+            Deck d = me.deck;
+            on(() -> { d.show(-1); return 0; });
+            theme(back, letter, delete, enter);
+            on(() -> { java.lang.reflect.Method m = Deck.class.getDeclaredMethod("build"); m.setAccessible(true); m.invoke(d); d.show(page); return 0; });
+            settle(); SystemClock.sleep(500);
+        }
+        private void sql(String s) throws Exception { me.deck.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL(s); } }).get(); }
+        private void clips(String... all) throws Exception { for (int i = all.length - 1; i >= 0; i--) { me.deck.clips.update(-1, all[i]); SystemClock.sleep(20); } settle(); }
+        /** Pictures for the readme, with texts made up for them, each in a theme of its own. brand/draw.py has the same colors. */
         private void demo() throws Exception {
             Deck deck = open();
-            // one look for all pictures, whatever wallpaper the phone has
-            on(() -> {
-                deck.base = 0xff1d1c15; deck.key = 0xff31302a; deck.side = deck.special = 0xff44422f; me.behind.setBackgroundColor(deck.base); deck.accent = 0xffd0c88b; deck.onAccent = 0xff35310a; deck.text = 0xffebe6db; deck.dim = 0xffa39f96;
-                java.lang.reflect.Method build = Deck.class.getDeclaredMethod("build");
-                build.setAccessible(true);
-                return build.invoke(deck);
-            });
-            String[] clips = { "git log --oneline --graph --all", "Meet at 18:30 by the blue door, bring the tickets", "The whole story, chapter one. " + "It was a quiet morning. ".repeat(20000), "https://example.com/a/very/long/link?with=everything", "قرار ساعت ۶ عصر، کنار کتابخانه" };
-            for (int i = clips.length - 1; i >= 0; i--) { deck.clips.update(-1, clips[i]); SystemClock.sleep(20); }
-            deck.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("UPDATE clips SET pin=1 WHERE _id=5"); db.execSQL("UPDATE clips SET time=time-(5-_id)*1500000"); } }).get();
-            on(() -> { deck.show(0); return 0; });
+            settle(); sql("DELETE FROM clips");
+            clips("Your parcel arrives today. Code 48291, see https://example.com/parcel", "Questions? Write to hello@example.com", "Meet at 18:30 by the blue door, bring the tickets");
+            sql("UPDATE clips SET time=time-(3-_id)*1500000-60000");
+            dress(0, HOLIDAY, 0xfff56c4a); picture("parts");
+            sql("DELETE FROM clips");
+            clips("git log --oneline --graph --all", "Meet at 18:30 by the blue door, bring the tickets", "The whole story, chapter one. " + "It was a quiet morning. ".repeat(20000), "https://example.com/a/very/long/link?with=everything", "قرار ساعت ۶ عصر، کنار کتابخانه");
+            sql("UPDATE clips SET pin=1 WHERE _id=5"); sql("UPDATE clips SET time=time-(5-_id)*1500000");
             copyPicture("hills.png", true); SystemClock.sleep(600);
-            deck.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("UPDATE clips SET time=time-600000 WHERE head < char(2)"); } }).get();
-            String[] names = { "clipboard", "edit", "keys" };
-            for (int i = 0; i < names.length; i++) { int n = i; on(() -> { deck.show(n); return 0; }); SystemClock.sleep(500); picture(names[i]); }
-            on(() -> { deck.show(Deck.SYMBOLS); return 0; }); find("=>"); SystemClock.sleep(300); picture("coding");
+            sql("UPDATE clips SET time=time-600000 WHERE head < char(2)");
+            dress(0, CARE, 0xffea6671); picture("clipboard");
+            dress(Deck.ALL, LILY, 0xff6b9e81); picture("first");
+            dress(1, PINK, 0xffe15383); picture("edit");
+            dress(2, new int[] { 0xff17171f, 0xff17171f }, 0xff2b2b38, 0xff3d3a5c, 0xffc3b8ff); picture("keys");
+            dress(Deck.SYMBOLS, new int[] { 0xff0f1a16, 0xff0f1a16 }, 0xff24332c, 0xff2b4a3d, 0xff4fd8a8); find("=>"); SystemClock.sleep(300); picture("coding");
             tab("Cute"); picture("cute");
             tab("Egyptian pictures"); picture("egypt");
-            on(() -> { deck.show(Deck.SCAN); return 0; }); SystemClock.sleep(400);
+            dress(Deck.SCAN, RAINBOW, 0xff249dd6);
             on(() -> { deck.scan.result(List.of(new Found("https://example.com/menu?table=12", null, true), new Found("Table 12 is ready", new Rect(0, 0, 9, 9), false), new Found("Point your phone at", new Rect(0, 20, 9, 29), false), new Found("the code for the menu", new Rect(0, 40, 9, 49), false))); return 0; });
             SystemClock.sleep(400); picture("scan");
-            on(() -> { deck.show(Deck.CALC); return 0; }); SystemClock.sleep(300);
+            dress(Deck.CALC, RAINBOW, 0xff249dd6);
             for (String s : "1 2 × 8".split(" ")) tap(s);
             find("12×8=96"); SystemClock.sleep(400); picture("calculator");
-            on(() -> { deck.show(0); return 0; }); tap("Fonts"); SystemClock.sleep(300); type("Good morning"); SystemClock.sleep(400); picture("fonts");
-            on(() -> deck.goBack());
-            on(() -> { deck.show(0); return 0; }); SystemClock.sleep(400);
-            on(() -> { ((android.widget.ListView) Gboard.find(deck, v -> v instanceof android.widget.ListView)).setSelection(4); return 0; }); SystemClock.sleep(200);
-            tap(on(() -> (View) Gboard.find(deck, y -> y instanceof TextView && ((TextView) y).getText().toString().startsWith("The whole")).getParent()), 600); SystemClock.sleep(250);
-            tap("Edit"); find("Save"); SystemClock.sleep(300); picture("editor");
         }
 
         /** Down at the first place of the view, held so long, then over all others and up. */

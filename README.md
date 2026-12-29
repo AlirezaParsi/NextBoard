@@ -34,13 +34,27 @@ updates from Google, and puts the missing pages right into it.
 
 <br>
 
+<img src="art/show/first.png" alt="Everything one tap away. The first page of NextBoard with the last clips and a button for each page">
+
+A new button sits beside the microphone. Tap it and there is everything: what you copied last, and a page for each thing Gboard does not have.
+Put the pages in the order you like. The colors come from your Gboard theme, and when you change the theme, they change with it.
+
+<br>
+
 <img src="art/show/clipboard.png" alt="Nothing you copy gets lost. The clipboard page with a pinned command, a picture and a note">
 
 Texts, pictures and new screenshots stay until you delete them. Search in all of them, pin the ones you need every day, edit one before
 you paste it, or select ten and paste them together. Even a text as long as a book does not slow the keyboard down.
 
-You only need the link or the code out of a long message? They have buttons of their own on the clip, and one tap pastes just that. Give your address a short word,
-type it in any app, and the address is there to tap. And what nobody else should see goes behind your fingerprint.
+Give your address a short word, type it in any app, and the address is there to tap. And what nobody else should see goes behind your
+fingerprint.
+
+<br>
+
+<img src="art/show/parts.png" alt="Just the link or just the code. A message about a parcel in the clipboard, with a button for its link and one for its code">
+
+Everybody sends you the whole message, and you only need the code in it. Links, numbers and email addresses have buttons of their own on each
+clip, and one tap pastes just that. Looking for a link from last week? One tap shows only the clips that have one.
 
 <br>
 
@@ -143,7 +157,7 @@ And a few things you find on the way:
 3. Open the modules page of your root app, choose to install from storage and pick the zip. The installer checks your phone and tells you if
    something is missing.
 4. Restart the phone.
-5. Tap into any text field. The new keys button beside Gboard's microphone opens NextBoard.
+5. Tap into any text field. The new button beside Gboard's microphone opens NextBoard.
 
 ### Settings
 
@@ -153,7 +167,7 @@ In KernelSU and APatch, tap NextBoard in the list of modules. In Magisk, open it
 Going to a new phone? Save a backup there, copy the file into Download on the new one, and bring it back on its settings page. A backup without
 a password can be read by anyone who gets the file.
 
-### If the keys button is missing
+### If the button is missing
 
 * Zygisk is on, and NextBoard is on in the list of modules.
 * Gboard is the keyboard you are using right now.
