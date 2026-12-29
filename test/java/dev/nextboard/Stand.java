@@ -124,6 +124,21 @@ public class Stand extends Activity {
             check("Gboard's keys are gone behind a page", keys.getAlpha() == 0);
             picture("theme-keys");
             on(() -> { d.show(1); return 0; }); SystemClock.sleep(300); picture("theme-edit");
+            // the first page: what was copied last, all pages, and the way there and back
+            EditText app = on(() -> new EditText(me));
+            on(() -> { Keys.start(me.ime, app.onCreateInputConnection(new EditorInfo()), new EditorInfo(), false); return 0; });
+            for (String c : new String[] { "https://example.com/tickets", "سلام، فردا ساعت ۵ می‌بینمت", "Meet at 18:30 by the blue door", "0912 345 6789" }) { d.clips.update(-1, c); SystemClock.sleep(20); }
+            KeysButton ours = (KeysButton) on(() -> { View[] f = new View[1]; for (int i = 0; i < d.getChildCount(); i++) if (d.getChildAt(i) instanceof KeysButton) f[0] = d.getChildAt(i); return f[0]; });
+            on(() -> { d.show(-1); return ours.performClick(); }); View last = find("0912 345 6789"); SystemClock.sleep(250); picture("theme-home");
+            check("our button opens the first page", d.isOpen(Deck.ALL));
+            on(last::performClick); SystemClock.sleep(200);
+            check("a tap on what was copied writes it: " + app.getText(), app.getText().toString().equals("0912 345 6789"));
+            tap("Symbols"); SystemClock.sleep(400); picture("theme-symbols"); tap("NextBoard"); SystemClock.sleep(150);
+            check("and the symbols lead back", d.isOpen(Deck.ALL));
+            tap("Clipboard"); SystemClock.sleep(400); picture("theme-clips"); on(() -> { d.show(-1); return ours.performLongClick(); });
+            check("held it opens the page from before", d.isOpen(0));
+            tap("Calculator"); SystemClock.sleep(200); tap("7"); tap("×"); tap("8"); SystemClock.sleep(200); picture("theme-calculator");
+            on(() -> { Bitmap b = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.scale(8, 8); Sign.logo(c, new android.graphics.Paint(), d.text, d.accent, d.onAccent); try (FileOutputStream o = new FileOutputStream(new File(getTargetContext().getExternalFilesDir(null), "logo.png"))) { b.compress(Bitmap.CompressFormat.PNG, 90, o); } return 0; });
             on(() -> { d.show(-1); return 0; }); SystemClock.sleep(150);
             check("and back with the letters", keys.getAlpha() == 1);
             check("another accent on the same background", theme(new int[] { 0xffb3dfa2, 0xffe9c2d7 }, 0x3dffffff, 0x3dffffff, 0xff884422) && d.accent == 0xff884422);
@@ -388,7 +403,7 @@ public class Stand extends Activity {
             Deck deck = open();
             // one look for all pictures, whatever wallpaper the phone has
             on(() -> {
-                deck.base = 0xff1d1c15; deck.key = 0xff31302a; deck.special = 0xff44422f; deck.accent = 0xffd0c88b; deck.onAccent = 0xff35310a; deck.text = 0xffebe6db; deck.dim = 0xffa39f96;
+                deck.base = 0xff1d1c15; deck.key = 0xff31302a; deck.side = deck.special = 0xff44422f; me.behind.setBackgroundColor(deck.base); deck.accent = 0xffd0c88b; deck.onAccent = 0xff35310a; deck.text = 0xffebe6db; deck.dim = 0xffa39f96;
                 java.lang.reflect.Method build = Deck.class.getDeclaredMethod("build");
                 build.setAccessible(true);
                 return build.invoke(deck);

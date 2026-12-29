@@ -67,6 +67,8 @@ final class Deck extends FrameLayout {
     /** Below Gboard's emoji. */
     private TextView more;
     private int open = -1;
+    /** The page before this one. */
+    int used = 2;
     private Rect place = new Rect();
     /** [key] a letter of the keyboard, [side] one like its delete key, [special] what is chosen or stands out, [accent] its enter key. */
     int base, text, dim, key, side, special, accent, onAccent;
@@ -446,6 +448,7 @@ final class Deck extends FrameLayout {
         if (n == open) return;
         Log.i(Start.TAG, "page " + n);
         open = n;
+        if (n >= 0 && n != ALL) used = n;
         if (page.getChildCount() > 1) page.removeViewAt(1);
         panel.setVisibility(n < 0 ? GONE : VISIBLE);
         tabs.setVisibility(n == SYMBOLS ? GONE : VISIBLE); // it has its own
@@ -454,26 +457,38 @@ final class Deck extends FrameLayout {
         changed();
     }
     private void go(int n) { if (n != FONTS) { show(n); return; } int from = open; show(-1); editor.search(FONTS, from); }
-    /** As Gboard's menu, two beside each other. */
+    /** The first page: what was copied last, and all pages by name. */
     private View allPages() {
         LinearLayout all = new LinearLayout(getContext());
         all.setOrientation(LinearLayout.VERTICAL);
-        all.setPadding(dp(14), dp(2), dp(14), dp(2));
-        for (int i = 0; i < PAGES.length; i += 2) {
+        Rect r = place();
+        if (r != null && r.height() > dp(230)) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(56));
+            p.setMargins(-dp(5), 0, -dp(5), 0); // the row has room at its ends, and is to begin where the tiles do
+            all.addView(clips.results(), p);
+            clips.find("");
+        }
+        for (int i = 0; i < 8; i += 4) {
             LinearLayout row = new LinearLayout(getContext());
-            for (int n = i; n < i + 2; n++) {
-                TextView t = label(n < PAGES.length ? say(PAGES[n][0], PAGES[n][1]) : "", 15, text);
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
-                p.setMargins(dp(4), dp(3), dp(4), dp(3));
-                row.addView(t, p);
-                if (n == PAGES.length) break;
+            for (int n = i; n < i + 4; n++) {
                 int to = n;
-                t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-                t.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(this, PAGES[n][2], text, 24), null, null, null);
-                t.setCompoundDrawablePadding(dp(12));
-                t.setPadding(dp(16), 0, dp(12), 0);
-                t.setBackground(face(key, 24));
-                t.setOnClickListener(v -> { tick(v); go(to); });
+                boolean emoji = n == PAGES.length; // Gboard's own, also where the app says no to it
+                LinearLayout t = new LinearLayout(getContext());
+                t.setOrientation(LinearLayout.VERTICAL);
+                t.setGravity(Gravity.CENTER);
+                String name = emoji ? say("Emoji", "ایموجی") : say(PAGES[n][0], PAGES[n][1]);
+                View icon = new View(getContext());
+                icon.setBackground(Sign.before(this, emoji ? Sign.SMILE : PAGES[n][2], text, 28));
+                LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(dp(28), dp(28));
+                at.bottomMargin = dp(5);
+                t.addView(icon, at);
+                t.addView(label(name, 13, text));
+                t.setBackground(face(key, 14));
+                t.setContentDescription(name);
+                t.setOnClickListener(v -> { tick(v); if (emoji) leaveSymbols(true); else go(to); });
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
+                p.setMargins(dp(3), dp(3), dp(3), dp(3));
+                row.addView(t, p);
             }
             all.addView(row, new LinearLayout.LayoutParams(-1, 0, 1));
         }
@@ -502,6 +517,15 @@ final class Deck extends FrameLayout {
         tabs.setLayoutDirection(LAYOUT_DIRECTION_LTR);
         boolean left = "1".equals(Settings.read(ime).get("left"));
         if (left) tab(tabs, "ABC", 0, text, () -> show(-1));
+        else home(tabs);
+        if (open == ALL) {
+            TextView t = label("NextBoard", 16, text);
+            t.setGravity(Gravity.CENTER_VERTICAL | (left ? Gravity.RIGHT : Gravity.LEFT));
+            t.setPadding(dp(4), 0, dp(4), 0);
+            tabs.addView(t, new LinearLayout.LayoutParams(0, -1, 1));
+            end(left);
+            return;
+        }
         LinearLayout pages = new LinearLayout(getContext());
         for (int i = 0; i < PAGES.length; i++) {
             int n = i;
@@ -510,10 +534,10 @@ final class Deck extends FrameLayout {
             t.setSelected(open == i);
             t.setPadding(0, 0, 0, 0);
             t.setTextSize(17);
-            t.setMinWidth(dp(38));
+            t.setMinWidth(dp(32));
             LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) t.getLayoutParams();
             p.weight = 1;
-            p.setMargins(dp(3), dp(3), dp(3), dp(3));
+            p.setMargins(dp(2), dp(3), dp(2), dp(3));
         }
         HorizontalScrollView h = new HorizontalScrollView(getContext()); // on a small keyboard, or beside modifiers
         View now = open >= 0 && open < pages.getChildCount() ? pages.getChildAt(open) : null;
@@ -526,9 +550,14 @@ final class Deck extends FrameLayout {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
         p.setMargins(dp(2), dp(4), dp(2), dp(4));
         tabs.addView(h, p);
+        end(left);
+    }
+    /** To the first page, across from the letters. */
+    private void home(LinearLayout to) { name(tab(to, Sign.LOGO, 0, text, () -> show(ALL)), "NextBoard"); }
+    private void end(boolean left) {
         for (int m : Keys.MODIFIERS) if ((keys.meta() & m) != 0) tab(tabs, Keys.name(m), special, text, () -> keys.drop(m));
         if (keys.all()) tab(tabs, say("All", "همه"), special, text, keys::nothing);
-        if (!left) tab(tabs, "ABC", 0, text, () -> show(-1));
+        if (left) home(tabs); else tab(tabs, "ABC", 0, text, () -> show(-1));
     }
     TextView tab(LinearLayout to, String label, int fill, int color, Runnable go) {
         TextView t = label(label, 14, color);

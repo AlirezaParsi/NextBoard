@@ -1,6 +1,10 @@
 # NextBoard changelog
 
 ## v1.0.7
+### New
+* NextBoard has a first page: what you copied last, ready to paste with one tap, and every page with its name. The NextBoard icon beside the microphone opens it. Hold the icon for the page you used last
+* The same icon is on every page and leads back to the first one
+* Cut, copy, paste, undo and the others have icons on the Edit page
 ### Fixed
 * The pages look like your Gboard theme now: the same background, also when it goes from one color to another or is a photo, and keys in the colors of its keys. A new theme is taken over the next time the keyboard opens
 

@@ -471,16 +471,17 @@ final class Clips {
     /** Read off the main thread, shown on it. */
     private void refresh() {
         String q = wanted;
+        boolean first = deck.isOpen(Deck.ALL);
         deck.work.execute(() -> {
             if (q != wanted) return; // more was typed
-            Cursor c = db.rawQuery("SELECT _id, head, size, time, pin FROM clips " + (q.isEmpty() ? "" : "WHERE text LIKE ? ESCAPE '!' ") + "ORDER BY pin DESC, time DESC",
+            Cursor c = db.rawQuery("SELECT _id, head, size, time, pin FROM clips " + (q.isEmpty() ? "" : "WHERE text LIKE ? ESCAPE '!' ") + (first ? "ORDER BY time DESC LIMIT 12" : "ORDER BY pin DESC, time DESC"),
                 q.isEmpty() ? null : new String[] { "%" + q.replaceAll("[!%_]", "!$0") + "%" });
             c.getCount();
             int at = -1;
             if (seek >= 0) while (c.moveToNext()) if (c.getLong(0) == seek) { at = c.getPosition(); break; }
             int to = at;
             deck.post(() -> {
-                if (q == wanted && deck.editor.searches(0)) { hits(c); strip.show(c.getCount(), this::chip, Deck.say("Nothing found", "چیزی پیدا نشد")); }
+                if (q == wanted && (first && deck.isOpen(Deck.ALL) || deck.editor.searches(0))) { hits(c); strip.show(c.getCount(), this::chip, first ? Deck.say("What you copy shows up here", "هر چه کپی کنید اینجا می‌آید") : Deck.say("Nothing found", "چیزی پیدا نشد")); }
                 else if (list != null && q == wanted && deck.isOpen(0)) {
                     list.changeCursor(c);
                     if (to >= 0) { seek = -1; view.setSelection(to + 1); } // the search line is above the cards

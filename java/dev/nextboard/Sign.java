@@ -7,13 +7,15 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.drawable.ShapeDrawable;
 import android.graphics.drawable.shapes.PathShape;
+import android.text.SpannableString;
+import android.text.style.ReplacementSpan;
 import android.view.Gravity;
 import android.widget.TextView;
 
 /** One sign, with what is seen of it in the middle: every font leaves other room around its own, and then some stand too low. The icons are drawn here, in the way of the keyboard's own. */
 @SuppressLint({ "ViewConstructor", "AppCompatCustomView" })
 final class Sign extends TextView {
-    static final String CLOCK = "◷", SEARCH = "⌕";
+    static final String CLOCK = "◷", SEARCH = "⌕", LOGO = "\uf120", UNDO = "\uf121", REDO = "\uf122";
     /** Of no font: they are not among the symbols, and cannot be typed. */
     static final String CLIPBOARD = "\uf101", EDIT = "\uf102", KEYS = "\uf103", HEART = "\uf104", SCAN = "\uf105", CLOSE = "\uf106", ALL = "\uf107", COPY = "\uf108", PASTE = "\uf109", DELETE = "\uf10a", SMILE = "\uf10b", BACK = "\uf10c", FONTS = "\uf10d", CALC = "\uf10e", CUT = "\uf10f";
     /** Size of a drawn icon, and the units it is drawn in. */
@@ -43,6 +45,11 @@ final class Sign extends TextView {
     static Path icon(String s) {
         Path p = new Path();
         switch (s) {
+            case LOGO: break; // it has colors
+            case UNDO:
+                p.moveTo(8.5f, 5); p.lineTo(4.5f, 9); p.lineTo(8.5f, 13); p.moveTo(4.5f, 9); p.lineTo(14.5f, 9); p.arcTo(9.5f, 9, 19.5f, 19, 270, 180, false); p.lineTo(9, 19); break;
+            case REDO:
+                p.moveTo(15.5f, 5); p.lineTo(19.5f, 9); p.lineTo(15.5f, 13); p.moveTo(19.5f, 9); p.lineTo(9.5f, 9); p.arcTo(4.5f, 9, 14.5f, 19, 270, -180, false); p.lineTo(15, 19); break;
             case CLOCK:
                 p.addCircle(12, 12, 8.5f, Path.Direction.CW);
                 p.moveTo(12, 7.2f); p.lineTo(12, 12.3f); p.lineTo(15.4f, 14.3f); break;
@@ -122,6 +129,40 @@ final class Sign extends TextView {
         return d;
     }
 
+    /** NextBoard's own sign, keys around a large one, in the units of the icons. */
+    static void logo(Canvas c, Paint p, int keys, int large, int arrow) {
+        p.setAntiAlias(true);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(keys);
+        for (int i = 0; i < 5; i++) {
+            float x = 2.5f + 6.79f * (i < 3 ? i : 0), y = 2.5f + 6.79f * (i < 3 ? 0 : i - 2);
+            c.drawRoundRect(x, y, x + 5.43f, y + 5.43f, 1.36f, 1.36f, p);
+        }
+        p.setColor(large);
+        c.drawRoundRect(9.29f, 9.29f, 21.5f, 21.5f, 2.6f, 2.6f, p);
+        pen(p, arrow);
+        c.drawLines(new float[] { 13.8f, 12.3f, 17, 15.4f, 17, 15.4f, 13.8f, 18.5f }, p);
+    }
+
+    /** An icon before a word, in the word's color, which changes when the key is lit. */
+    static CharSequence with(Deck deck, String icon, String word) {
+        SpannableString s = new SpannableString(icon + word);
+        float by = deck.dp(18) / (float) UNITS;
+        Paint pen = new Paint();
+        s.setSpan(new ReplacementSpan() {
+            @Override public int getSize(Paint p, CharSequence t, int a, int b, Paint.FontMetricsInt m) { return deck.dp(24); }
+            @Override public void draw(Canvas c, CharSequence t, int a, int b, float x, int top, int y, int bottom, Paint p) {
+                c.save();
+                c.translate(x, y + (p.ascent() + p.descent()) / 2 - deck.dp(9));
+                c.scale(by, by);
+                pen(pen, p.getColor());
+                c.drawPath(icon(icon), pen);
+                c.restore();
+            }
+        }, 0, icon.length(), 0);
+        return s;
+    }
+
     private final Paint pen = new Paint();
     @Override protected void onDraw(Canvas c) {
         String s = getText().toString();
@@ -134,7 +175,7 @@ final class Sign extends TextView {
             c.scale(by, by);
             c.translate(-UNITS / 2f, -UNITS / 2f);
             pen(pen, getCurrentTextColor());
-            c.drawPath(icon, pen);
+            if (s.equals(LOGO)) logo(c, pen, getCurrentTextColor(), deck.accent, deck.onAccent); else c.drawPath(icon, pen);
         } else {
             Paint p = getPaint();
             if (!s.equals(of) || size != p.getTextSize()) { p.getTextBounds(s, 0, s.length(), ink); of = s; size = p.getTextSize(); }
