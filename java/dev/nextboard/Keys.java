@@ -406,6 +406,12 @@ final class Keys {
 
     TextView key(String s, int fill, boolean repeats, Runnable go) {
         TextView t = deck.label(s, s.length() == 1 ? 20 : 14, deck.text);
+        if (s.length() > 3) { // the words are longer in some languages, then they get smaller
+            t.setSingleLine(false);
+            t.setMaxLines(1);
+            t.setPadding(deck.dp(3), 0, deck.dp(3), 0);
+            t.setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        }
         t.setBackground(deck.face(fill, 8));
         t.setOnClickListener(v -> go.run()); // for TalkBack; a finger goes the way below
         Runnable again = new Runnable() { @Override public void run() { if (t.isPressed() && t.isShown()) { go.run(); t.postDelayed(this, 50); } } };

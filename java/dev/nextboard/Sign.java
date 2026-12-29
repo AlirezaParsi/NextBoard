@@ -155,11 +155,13 @@ final class Sign extends TextView {
         SpannableString s = new SpannableString(icon + word);
         float by = deck.dp(18) / (float) UNITS;
         Paint pen = new Paint();
+        byte d = Character.getDirectionality(word.charAt(0));
+        int gap = d == Character.DIRECTIONALITY_RIGHT_TO_LEFT || d == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC ? deck.dp(6) : 0; // the word stands left of it
         s.setSpan(new ReplacementSpan() {
             @Override public int getSize(Paint p, CharSequence t, int a, int b, Paint.FontMetricsInt m) { return deck.dp(24); }
             @Override public void draw(Canvas c, CharSequence t, int a, int b, float x, int top, int y, int bottom, Paint p) {
                 c.save();
-                c.translate(x, y + (p.ascent() + p.descent()) / 2 - deck.dp(9));
+                c.translate(x + gap, y + (p.ascent() + p.descent()) / 2 - deck.dp(9));
                 c.scale(by, by);
                 pen(pen, p.getColor());
                 c.drawPath(icon(icon), pen);

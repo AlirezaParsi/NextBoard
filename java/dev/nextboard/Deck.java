@@ -91,7 +91,8 @@ final class Deck extends FrameLayout {
     /** [key] a letter of the keyboard, [side] one like its delete key, [special] what is chosen or stands out, [accent] its enter key. */
     int base, text, dim, key, side, special, accent, onAccent;
 
-    static String say(String en, String fa) { return Locale.getDefault().getLanguage().equals("fa") ? fa : en; }
+    /** Persian stands beside the English, the other languages in lang/, by the English. */
+    static String say(String en, String fa) { String l = Locale.getDefault().getLanguage(); return l.equals("fa") ? fa : l.equals("en") ? en : Words.in(l, en); }
 
     private static Deck last;
     static void attach(InputMethodService ime) {
@@ -495,7 +496,7 @@ final class Deck extends FrameLayout {
         if (twice != null) {
             LinearLayout ask = new LinearLayout(getContext());
             ask.setPadding(dp(8), 0, 0, 0);
-            TextView t = label(say("Gboard has " + name(twice) + " in the bar already. Add it again?", "Gboard خودش «" + name(twice) + "» را در نوار دارد. باز هم اضافه شود؟"), 13, text);
+            TextView t = label(say("Gboard has %s in the bar already. Add it again?", "Gboard خودش «%s» را در نوار دارد. باز هم اضافه شود؟").replace("%s", name(twice)), 13, text);
             t.setSingleLine(false);
             t.setMaxLines(2);
             t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);

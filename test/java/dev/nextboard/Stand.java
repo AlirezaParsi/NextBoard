@@ -81,7 +81,7 @@ public class Stand extends Activity {
         @Override public void onStart() {
             Bundle out = new Bundle();
             android.content.ClipboardManager board = getTargetContext().getSystemService(android.content.ClipboardManager.class);
-            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("finds")) { finds(); blind(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
+            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("words")) words(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("finds")) { finds(); blind(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
             // only now: what the user had copied belongs in no picture of a test
             if (before != null) try { on(() -> { board.setPrimaryClip(before); return 0; }); } catch (Exception e) { say("BAD the clipboard is not as before"); }
             say(good + " good, " + bad + " bad");
@@ -440,6 +440,51 @@ public class Stand extends Activity {
             check("and off when the page is left", k != null && d.get(k) == null);
         }
 
+        /** Our own texts that do not fit where they stand, what the user wrote is cut on purpose. */
+        private void tight(View v, String mine, StringBuilder to) {
+            if (v.getVisibility() != View.VISIBLE) return;
+            if (v instanceof TextView && !(v instanceof EditText) && !(v instanceof Sign)) {
+                TextView t = (TextView) v;
+                android.text.Layout l = t.getLayout();
+                String s = t.getText().toString();
+                if (l == null || s.isEmpty() || s.contains(mine) || to.indexOf("[" + s + "]") >= 0) return;
+                float w = 0; boolean cut = false;
+                for (int i = 0; i < l.getLineCount(); i++) { w = Math.max(w, l.getLineWidth(i)); cut |= l.getEllipsisCount(i) > 0; }
+                int has = t.getWidth() - t.getCompoundPaddingLeft() - t.getCompoundPaddingRight(), high = t.getHeight() - t.getCompoundPaddingTop() - t.getCompoundPaddingBottom();
+                cut |= t.getMaxLines() == 1 && l.getLineCount() > 1 || l.getLineEnd(l.getLineCount() - 1) < s.length();
+                if (cut || w > has + 1 || l.getHeight() > high + 1 && l.getLineCount() > 1) to.append(" [").append(s).append("] ").append((int) w).append(" in ").append(has).append(l.getLineCount() > 1 ? ", " + l.getHeight() + " in " + high + " high" : "");
+            }
+            if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) tight(((android.view.ViewGroup) v).getChildAt(i), mine, to);
+        }
+        /** Every page in every language: no text of ours is cut. Pictures of the fullest ones. */
+        private void words() throws Exception {
+            Deck deck = open();
+            java.lang.reflect.Method build = Deck.class.getDeclaredMethod("build");
+            build.setAccessible(true);
+            java.util.Locale was = java.util.Locale.getDefault();
+            String mine = "XYZ 5512";
+            for (String s : new String[] { mine + " https://example.com/a", mine + " to me@example.com", mine }) { deck.clips.update(-1, s); SystemClock.sleep(20); }
+            settle();
+            try {
+                for (String l : (args.getString("words").length() > 1 ? args.getString("words") : "en,fa,ar,ru,tr,es,pt,id,hi,de,fr,zh").split(",")) {
+                    java.util.Locale.setDefault(new java.util.Locale(l));
+                    StringBuilder bad = new StringBuilder();
+                    on(() -> { me.getWindow().getDecorView().setLayoutDirection(android.text.TextUtils.getLayoutDirectionFromLocale(java.util.Locale.getDefault())); return build.invoke(deck); });
+                    for (int page : new int[] { 1, 2, Deck.SYMBOLS, Deck.CALC, Deck.ALL, 0 }) {
+                        on(() -> { deck.show(-1); deck.show(page); return 0; }); SystemClock.sleep(page == Deck.SYMBOLS ? 500 : 280);
+                        on(() -> { tight(deck, mine, bad); return 0; });
+                        if (page == 1 || page == Deck.ALL) picture("words-" + l + "-" + page);
+                    }
+                    settle();
+                    tap(find(mine), 600); settle();
+                    on(() -> { tight(deck, mine, bad); return 0; }); picture("words-" + l + "-clip");
+                    tap(Deck.say("Short word", "کلمهٔ کوتاه")); SystemClock.sleep(250);
+                    on(() -> { tight(deck, mine, bad); return 0; });
+                    on(() -> deck.goBack()); SystemClock.sleep(150);
+                    check(l + ", all texts fit" + (bad.length() == 0 ? "" : " but" + bad), bad.length() == 0);
+                }
+            } finally { java.util.Locale.setDefault(was); }
+        }
         /** Pictures for the readme, with texts made up for them. */
         private void demo() throws Exception {
             Deck deck = open();

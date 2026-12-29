@@ -90,13 +90,17 @@ nav button[aria-selected=true] { background: var(--accent); color: var(--on); }
 <main id="pages"></main>
 <nav><div id="nav" role="tablist"></div></nav>
 <script src="groups.js"></script>
+<script src="words.js"></script>
 <script>
 const lang = new URLSearchParams(location.search).get('lang') || navigator.language || 'en';
-const fa = lang.startsWith('fa');
-const say = (en, per) => fa ? per : en;
+// Android's old name for Indonesian is "in"
+const tongue = lang.slice(0, 2).toLowerCase().replace('in', 'id'), fa = tongue === 'fa';
+// Persian stands beside the English, the other languages in lang/, by the English
+const say = (en, per) => fa ? per : (WORDS[tongue] || {})[en] || en;
 const digits = n => fa ? String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]) : String(n);
-document.documentElement.lang = fa ? 'fa' : 'en';
-document.documentElement.dir = fa ? 'rtl' : 'ltr';
+const known = fa || tongue in WORDS ? tongue : 'en';
+document.documentElement.lang = known;
+document.documentElement.dir = ['fa', 'ar'].includes(known) ? 'rtl' : 'ltr';
 const $ = id => document.getElementById(id);
 const make = (tag, name, ...parts) => { const e = document.createElement(tag); if (name) e.className = name; e.append(...parts); return e; };
 const mark = (b, on) => b.setAttribute('aria-checked', !!on);
@@ -173,10 +177,10 @@ const pick = (id, name, list) => {
   }
 };
 pick('clips', 'chips', [[0, say('No limit', 'بی‌نهایت')], ...[50, 100, 200, 500, 1000].map(n => [n, digits(n)])]);
-note('clips', say('With a limit, the oldest go when you copy something new. Pinned clips always stay.', 'با محدودیت، با هر کپی تازه قدیمی‌ترین‌ها پاک می‌شوند. کلیپ‌های سنجاق‌شده همیشه می‌مانند.'));
+note('clips', say('With a limit, the oldest go when you copy something new.', 'با محدودیت، با هر کپی تازه قدیمی‌ترین‌ها پاک می‌شوند.'));
 head('clips', say('How long to keep them', 'چه مدت بمانند'));
 pick('days', 'chips four', [[0, say('Always', 'همیشه')], [1, say('1 day', '۱ روز')], [7, say('7 days', '۷ روز')], [30, say('30 days', '۳۰ روز')]]);
-note('clips', say('Older ones are gone the next time you open the clipboard. Pinned clips always stay.', 'قدیمی‌ترها دفعهٔ بعد که کلیپ‌بورد را باز کنید پاک شده‌اند. کلیپ‌های سنجاق‌شده همیشه می‌مانند.'));
+note('clips', say('Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay.', 'قدیمی‌ترها دفعهٔ بعد که کلیپ‌بورد را باز کنید پاک شده‌اند. کلیپ‌های سنجاق‌شده، قفل‌شده و آن‌هایی که کلمهٔ کوتاه دارند همیشه می‌مانند.'));
 head('clips', say('Screenshots', 'اسکرین‌شات‌ها'));
 toggle(card('clips'), 'shots', say('Keep screenshots too', 'اسکرین‌شات‌ها هم بمانند'), say('Each new one, right away. Gboard needs to see your pictures for it', 'هر کدام تازه بگیرید، همان لحظه. برای این کار جی‌بورد باید عکس‌هایتان را ببیند'));
 head('clips', say('When you tap a clip', 'وقتی روی یک کلیپ می‌زنید'));
@@ -268,8 +272,8 @@ function fonts(kind) {
 const secret = text => { const i = make('input'); i.type = 'password'; i.autocomplete = 'off'; i.maxLength = 200; i.dir = 'auto'; return [i, make('label', '', text, i)]; };
 head('backup', say('New backup', 'پشتیبان تازه'));
 const [word, wordBox] = secret(say('Password, if you want one', 'رمز، اگر می‌خواهید')), keep = make('button', 'key main', say('Save to Download', 'ذخیره در Download'));
-card('backup').append(make('div', 'form', make('p', '', say('One file with your clips, pictures, pins, settings and fonts. Without a password anyone who gets the file can read them. A forgotten password cannot be found again.',
-  'یک فایل با کلیپ‌ها، عکس‌ها، سنجاق‌ها، تنظیمات و فونت‌ها. بدون رمز هر کس فایل را داشته باشد می‌تواند آن‌ها را بخواند. رمز فراموش‌شده دیگر پیدا نمی‌شود.')), wordBox, keep));
+card('backup').append(make('div', 'form', make('p', '', say('One file with your clips, also the locked ones, pictures, settings and fonts. Without a password anyone who gets the file can read them. A forgotten password cannot be found again.',
+  'یک فایل با کلیپ‌ها، قفل‌شده‌ها هم، عکس‌ها، تنظیمات و فونت‌ها. بدون رمز هر کس فایل را داشته باشد می‌تواند آن‌ها را بخواند. رمز فراموش‌شده دیگر پیدا نمی‌شود.')), wordBox, keep));
 head('backup', say('Backups on this phone', 'پشتیبان‌های این گوشی'));
 const saved = card('backup');
 note('backup', say('From another phone? Put its file into Download. What is here stays, only new clips are added, and the keyboard starts anew.', 'از گوشی دیگر؟ فایلش را در پوشهٔ Download بگذارید. هر چه اینجا هست می‌ماند، فقط کلیپ‌های تازه اضافه می‌شوند و کیبورد از نو باز می‌شود.'));
@@ -279,20 +283,20 @@ card('backup').append(make('div', 'form', make('p', '', say('One text file in Do
   'یک فایل متنی در Download تا همراه توضیحتان بفرستید: نسخه‌ها، تنظیمات، ماژول‌های Zygisk و خطاها. نه کلیپی در آن هست و نه چیزی که تایپ کرده‌اید. کیبورد برای آن از نو باز می‌شود. پیش از فرستادن نگاهی به آن بیندازید.')), report));
 report.onclick = () => {
   report.classList.add('wait');
-  run('report').then(out => tell('good', say('In Download now: ', 'حالا در Download است: ') + out.trim()), refused).then(() => report.classList.remove('wait'));
+  run('report').then(out => tell('good', say('In Download now:', 'حالا در Download است:') + ' ' + out.trim()), refused).then(() => report.classList.remove('wait'));
 };
 const refused = code => tell('bad', code === 2 ? say('This file is no backup, or it is damaged', 'این فایل پشتیبان نیست یا خراب شده است') : code === 3 ? say('Wrong password', 'رمز درست نیست')
   : code === 4 ? say('Open the keyboard once first, then try again', 'اول یک بار کیبورد را باز کنید و دوباره امتحان کنید') : say('It did not work. Is there enough free storage?', 'نشد. جای خالی کافی در حافظه هست؟'));
-const much = out => { const [clips, pictures] = out.trim().split(' '); return say(clips + (clips === '1' ? ' clip and ' : ' clips and ') + pictures + (pictures === '1' ? ' picture' : ' pictures'), digits(clips) + ' کلیپ و ' + digits(pictures) + ' عکس'); };
-const size = n => { const mb = n / 1048576, s = mb < 1 ? Math.ceil(n / 1024) : mb.toFixed(mb < 10 ? 1 : 0); return digits(s).replace('.', fa ? '٫' : '.') + (mb < 1 ? say(' KB', ' کیلوبایت') : say(' MB', ' مگابایت')); };
+const much = out => { const [clips, pictures] = out.trim().split(' '); return say('Clips: %1, pictures: %2', '%1 کلیپ و %2 عکس').replace('%1', digits(clips)).replace('%2', digits(pictures)); };
+const size = n => { const mb = n / 1048576, s = mb < 1 ? Math.ceil(n / 1024) : mb.toFixed(mb < 10 ? 1 : 0); return new Intl.NumberFormat(known, { style: 'unit', unit: mb < 1 ? 'kilobyte' : 'megabyte' }).format(s); };
 keep.onclick = () => {
   keep.classList.add('wait');
-  run('save' + (word.value ? ' ' + quote(word.value) : '')).then(out => { word.value = ''; tell('good', say('Saved, ', 'ذخیره شد، ') + much(out)); return list(); }, refused).then(() => keep.classList.remove('wait'));
+  run('save' + (word.value ? ' ' + quote(word.value) : '')).then(out => { word.value = ''; tell('good', say('Saved.', 'ذخیره شد:') + ' ' + much(out)); return list(); }, refused).then(() => keep.classList.remove('wait'));
 };
 const list = () => run('saved').then(out => {
   const rows = out.split('\n').map(l => /^(\d+) (\d+) (.+)$/.exec(l)).filter(Boolean);
   saved.replaceChildren(...rows.flatMap(([, time, bytes, path]) => {
-    const locked = path.endsWith('.locked'), when = new Date(time * 1000).toLocaleString(fa ? 'fa' : 'en', { dateStyle: 'medium', timeStyle: 'short' });
+    const locked = path.endsWith('.locked'), when = new Date(time * 1000).toLocaleString(known, { dateStyle: 'medium', timeStyle: 'short' });
     const b = make('button', 'row', make('span', 'words', when, make('small', '', size(+bytes) + (locked ? say(', with a password', '، با رمز') : ''))));
     const [i, box] = secret(say('Its password', 'رمز آن')), both = row('switch', say('Settings and fonts too', 'تنظیمات و فونت‌ها هم'), say('In place of what is set here', 'به‌جای آنچه اینجا تنظیم شده'), 'switch'), go = make('button', 'key main', say('Bring back', 'برگردان'));
     let choices = 0;
@@ -301,7 +305,7 @@ const list = () => run('saved').then(out => {
     go.onclick = () => {
       if (locked && !i.value) { i.focus(); return; }
       go.classList.add('wait');
-      run('load ' + quote(path) + ' ' + choices + (locked ? ' ' + quote(i.value) : '')).then(out => { tell('good', say('Added, ', 'اضافه شد، ') + much(out)); form.hidden = true; b.setAttribute('aria-expanded', false); if (choices) return get(); }, refused).then(() => go.classList.remove('wait'));
+      run('load ' + quote(path) + ' ' + choices + (locked ? ' ' + quote(i.value) : '')).then(out => { tell('good', say('Added.', 'اضافه شد:') + ' ' + much(out)); form.hidden = true; b.setAttribute('aria-expanded', false); if (choices) return get(); }, refused).then(() => go.classList.remove('wait'));
     };
     const form = make('div', 'form', ...locked ? [box] : [], both, go);
     form.hidden = true;

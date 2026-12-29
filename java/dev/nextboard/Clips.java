@@ -915,7 +915,7 @@ final class Clips {
             head.setText(s == null || s.isEmpty() ? hidden() : s);
             int size = q.getInt(2);
             info.setText((name == null ? "" : "\u2068" + name + "\u2069  ·  ") + (pinned && part == null ? Deck.say("Pinned", "سنجاق‌شده") + "  ·  " : "") + when(q.getLong(3))
-                + (size > 160 ? "  ·  " + String.format(java.util.Locale.getDefault(), "%,d ", size) + Deck.say("characters", "نویسه") : ""));
+                + (size > 160 ? "  ·  " + Deck.say("%s characters", "%s نویسه").replace("%s", String.format(java.util.Locale.getDefault(), "%,d", size)) : ""));
             buttons.removeAllViews();
             more.removeAllViews();
             boolean open = id == chosen && part == null;
@@ -948,7 +948,11 @@ final class Clips {
             t.setOnClickListener(v -> { Deck.tick(v); go.run(); });
             LayoutParams p = new LayoutParams(-2, -2);
             p.setMarginEnd(deck.dp(6));
-            to.addView(t, p);
+            // the words are longer in some languages
+            t.measure(0, 0);
+            int used = deck.dp(40) + t.getMeasuredWidth();
+            for (int i = 0; i < to.getChildCount(); i++) used += to.getChildAt(i).getMeasuredWidth() + deck.dp(6);
+            (used > deck.getWidth() ? more : to).addView(t, p);
         }
     }
 }
