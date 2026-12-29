@@ -5,7 +5,7 @@ import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 
-/** Opens what the user put here, NextBoard's first page when nothing else. Held the other way: the first page, or from there the page that was used last. With Ctrl or the like on, or all selected in a terminal, its name, and a tap ends that. */
+/** Opens what the user put here, the computer keys when nothing else. Held the other way: the first page, or from there the page that was used last. With Ctrl or the like on, or all selected in a terminal, its name, and a tap ends that. */
 final class KeysButton extends View {
     private final Deck deck;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);

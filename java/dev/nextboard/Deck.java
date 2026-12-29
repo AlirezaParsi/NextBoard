@@ -67,7 +67,7 @@ final class Deck extends FrameLayout {
     private Result result;
     final Again again;
     /** What our button in Gboard's bar is: one of the tools, by its name in English, or [FIRST]. */
-    String bar = FIRST;
+    String bar = "Keys";
     static final String FIRST = "NextBoard", SMILES = "Emoji";
     /** On the first page: a tap on a tool puts it into the bar. */
     private boolean choosing;

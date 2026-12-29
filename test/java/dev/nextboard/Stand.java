@@ -131,14 +131,18 @@ public class Stand extends Activity {
             on(() -> { Keys.start(me.ime, app.onCreateInputConnection(new EditorInfo()), new EditorInfo(), false); return 0; });
             for (String c : new String[] { "https://example.com/tickets", "سلام، فردا ساعت ۵ می‌بینمت", "Meet at 18:30 by the blue door", "0912 345 6789" }) { d.clips.update(-1, c); SystemClock.sleep(20); }
             KeysButton ours = (KeysButton) on(() -> { View[] f = new View[1]; for (int i = 0; i < d.getChildCount(); i++) if (d.getChildAt(i) instanceof KeysButton) f[0] = d.getChildAt(i); return f[0]; });
-            on(() -> { d.show(-1); return ours.performClick(); }); View last = find("0912 345 6789"); SystemClock.sleep(250); picture("theme-home");
-            check("our button opens the first page", d.isOpen(Deck.ALL));
+            on(() -> { d.show(-1); return ours.performClick(); });
+            check("our button opens the keys, until the user puts something else there: " + ours.getContentDescription(), d.isOpen(2) && "Keys".contentEquals(ours.getContentDescription()));
+            on(() -> { d.show(-1); return ours.performLongClick(); }); View last = find("0912 345 6789"); SystemClock.sleep(250); picture("theme-home");
+            check("held it opens the first page", d.isOpen(Deck.ALL));
             on(last::performClick); SystemClock.sleep(200);
             check("a tap on what was copied writes it: " + app.getText(), app.getText().toString().equals("0912 345 6789"));
             tap("Symbols"); SystemClock.sleep(400); picture("theme-symbols"); tap("NextBoard"); SystemClock.sleep(150);
             check("and the symbols lead back", d.isOpen(Deck.ALL));
+            tap("Change the icon in the bar"); tap("NextBoard, this page"); tap("Done"); on(() -> { d.show(-1); return ours.performClick(); }); SystemClock.sleep(100);
+            check("with NextBoard in the bar a tap is enough", d.isOpen(Deck.ALL) && Deck.FIRST.contentEquals(ours.getContentDescription()));
             tap("Clipboard"); SystemClock.sleep(400); picture("theme-clips"); on(() -> { d.show(-1); return ours.performLongClick(); });
-            check("held it opens the page from before", d.isOpen(0));
+            check("then held it opens the page from before", d.isOpen(0));
             // what stands in Gboard's bar
             on(() -> { d.show(Deck.ALL); return 0; }); tap("Change the icon in the bar"); tap("Keys"); SystemClock.sleep(200); picture("theme-choose");
             d.work.submit(() -> { }).get();
@@ -928,7 +932,7 @@ public class Stand extends Activity {
         private Deck open() throws Exception {
             Context c = getTargetContext();
             c.deleteDatabase("nextboard.db");
-            for (String n : new String[] { "nextboard.conf", "nextboard.recent", "nextboard.font", "nextboard.emoji", "nextboard.style" }) new File(c.getFilesDir(), n).delete();
+            for (String n : new String[] { "nextboard.conf", "nextboard.recent", "nextboard.font", "nextboard.emoji", "nextboard.style", "nextboard.bar" }) new File(c.getFilesDir(), n).delete();
             File[] old = new File(c.getFilesDir(), "nextboard.pictures").listFiles();
             if (old != null) for (File f : old) f.delete();
             new File(c.getFilesDir(), "nextboard.shot").delete();

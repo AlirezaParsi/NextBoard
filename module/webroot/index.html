@@ -121,7 +121,6 @@ const lost = () => tell('bad', say('Not saved. Open this page from your root app
 const SVG = {
   clips: '<path d="M9 4.8H7.5Q5 4.8 5 7.3v11q0 2.5 2.5 2.5h9q2.5 0 2.5-2.5v-11q0-2.5-2.5-2.5H15M9 11.8h6M9 15.8h4"/><rect x="9" y="2.8" width="6" height="4" rx="1.2"/>',
   typing: '<rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="M6.8 9l3 3-3 3M12.5 15H17"/>',
-  next: '<g fill="currentColor" stroke="none"><rect x="1.5" y="1.5" width="6" height="6" rx="1.6"/><rect x="9" y="1.5" width="6" height="6" rx="1.6"/><rect x="16.5" y="1.5" width="6" height="6" rx="1.6"/><rect x="1.5" y="9" width="6" height="6" rx="1.6"/><rect x="1.5" y="16.5" width="6" height="6" rx="1.6"/><rect x="9" y="9" width="13.5" height="13.5" rx="3.4" style="fill:var(--accent)"/></g><path d="M14 12.6l3.2 3.2-3.2 3.2" style="stroke:var(--on)"/>',
   symbols: '<path d="M12 20C6.5 15.6 3 12.6 3 8.9 3 6.2 5.1 4.2 7.7 4.2c1.7 0 3.3.8 4.3 2.4 1-1.6 2.6-2.4 4.3-2.4 2.6 0 4.7 2 4.7 4.7 0 3.7-3.5 6.7-9 11.1z"/>',
   look: '<path d="M2.5 18l5-12 5 12M4.2 14h6.6M21 11.5V18"/><circle cx="17.6" cy="14.7" r="3.3"/>',
   backup: '<path d="M12 3.5v10.5M8 10.2l4 4 4-4M4 15.5v2.5q0 2.5 2.5 2.5h11q2.5 0 2.5-2.5v-2.5"/>',
@@ -194,7 +193,7 @@ choose(card('clips'), 'paste', [
 board('typing', () => {
   const abc = make('span', 'abc', 'ABC');
   return [make('div', 'bar', ...v.left ? [abc] : [], make('span', 'pages', icon('clips'), icon('edit'), icon('typing'), icon('symbols'), icon('calc')), ...v.left ? [] : [abc]),
-    make('div', 'bar', make('span', 'gap'), ...v.calc ? [make('span', 'sum', digits(96)), make('span', 'sum all', digits('12×8=96'))] : [], make('span', 'gap'), make('span', 'abc', icon('next')))];
+    make('div', 'bar', make('span', 'gap'), ...v.calc ? [make('span', 'sum', digits(96)), make('span', 'sum all', digits('12×8=96'))] : [], make('span', 'gap'), make('span', 'abc', icon('typing')))];
 });
 head('typing', say('In every app', 'در همهٔ برنامه‌ها'));
 const every = card('typing');

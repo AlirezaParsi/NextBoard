@@ -13,8 +13,8 @@
 * **5/6** shows its result while you type, like other sums
 
 ### Look
-* **First page:** your last clips and all tools in one place. Tap the NextBoard icon beside the microphone
-* **Your own button:** put the tool you use most in that place. Tap the pencil on the first page
+* **First page:** your last clips and all tools in one place. Hold the button beside the microphone
+* **Your own button:** a tap on it opens the PC keys as before. Want the clipboard or the first page there? Tap the pencil on the first page and choose
 * **Your theme:** the pages have the background and key colors of your Gboard
 * **Icons** for cut, copy, paste and undo on the Edit page
 
