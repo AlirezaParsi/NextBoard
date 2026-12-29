@@ -27,6 +27,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -53,7 +54,7 @@ final class Deck extends FrameLayout {
     final Terminal terminal;
     private final Calc calc;
     private final Back back;
-    private Gboard gboard;
+    Gboard gboard;
     private LinearLayout page, tabs;
     private FrameLayout panel;
     /** In Gboard's toolbar; with a modifier on it is that one's name. */
@@ -67,7 +68,8 @@ final class Deck extends FrameLayout {
     private TextView more;
     private int open = -1;
     private Rect place = new Rect();
-    int base, text, dim, key, special, accent, onAccent;
+    /** [key] a letter of the keyboard, [side] one like its delete key, [special] what is chosen or stands out, [accent] its enter key. */
+    int base, text, dim, key, side, special, accent, onAccent;
 
     static String say(String en, String fa) { return Locale.getDefault().getLanguage().equals("fa") ? fa : en; }
 
@@ -125,6 +127,7 @@ final class Deck extends FrameLayout {
     @Override protected void onDetachedFromWindow() {
         getViewTreeObserver().removeOnPreDrawListener(follow);
         editor.detach();
+        hide(null);
         super.onDetachedFromWindow();
         View decor = ime.getWindow().getWindow().getDecorView();
         decor.post(() -> { if (decor.isAttachedToWindow()) add(); });
@@ -143,6 +146,7 @@ final class Deck extends FrameLayout {
 
     /** Before every picture: stay where the keyboard is, also small, floating or turned. False: something moved, no picture before it is in its new place. */
     private boolean follow() {
+        hide(open >= 0 ? gboard.named("keyboard_holder") : null);
         Rect now = gboard.place();
         if (now == null) { if (open >= 0) show(-1); button.setVisibility(GONE); entry.setVisibility(GONE); return true; }
         editor.place(now);
@@ -345,7 +349,15 @@ final class Deck extends FrameLayout {
 
     // ---- colors
 
-    /** Take the keyboard's own background, whatever theme it has. */
+    /** Gboard's keys while a page of ours is open: only its background stays, a color, colors that flow or a picture, and our page has it too. */
+    private View hidden;
+    private void hide(View keys) {
+        if (hidden != null && hidden != keys) hidden.setAlpha(1);
+        hidden = keys;
+        if (keys != null && keys.getAlpha() != 0) keys.setAlpha(0);
+    }
+
+    /** Take the keyboard's own colors, whatever theme it has. */
     private void matchColor() {
         Rect r = gboard == null || open >= 0 || !isShown() ? null : gboard.place();
         if (r == null) return;
@@ -353,9 +365,7 @@ final class Deck extends FrameLayout {
         try {
             PixelCopy.request(ime.getWindow().getWindow(), new Rect(r.left + 2, r.top + dp(3), r.left + 3, r.top + dp(3) + 1), one, done -> {
                 int c = one.getPixel(0, 0);
-                if (done != PixelCopy.SUCCESS || Color.alpha(c) != 255 || c == base) return;
-                colors(c);
-                build();
+                if (done == PixelCopy.SUCCESS && Color.alpha(c) == 255 && colors(c)) build();
             }, getHandler());
         } catch (IllegalArgumentException e) { Log.w(Start.TAG, "color", e); } // no surface at this moment
     }
@@ -363,15 +373,22 @@ final class Deck extends FrameLayout {
     private static int mix(int a, int b, float t) {
         return Color.rgb(Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t), Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t), Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t));
     }
-    private void colors(int background) {
+    /** False: all of them are as they were. */
+    boolean colors(int background) {
+        int letter = gboard == null ? 0 : gboard.fill("key_pos_space"), delete = gboard == null ? 0 : gboard.fill("key_pos_del"), enter = gboard == null ? 0 : gboard.fill("key_pos_ime_action");
+        if (background == base && letter == 0) return false; // its emoji or digits only: no letters to learn from
+        int[] was = { base, text, key, side, accent };
         base = background;
         boolean dark = Color.luminance(base) < 0.4f;
-        accent = getContext().getColor(dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600);
-        onAccent = getContext().getColor(dark ? android.R.color.system_accent1_800 : android.R.color.system_accent1_0);
         text = getContext().getColor(dark ? android.R.color.system_neutral1_100 : android.R.color.system_neutral1_900);
         dim = mix(base, text, 0.65f);
-        key = mix(base, dark ? Color.WHITE : Color.BLACK, 0.09f);
-        special = mix(base, accent, 0.22f);
+        // some themes have keys without a face, and an enter key like the others
+        key = Color.alpha(letter) == 0 || letter == base ? mix(base, dark ? Color.WHITE : Color.BLACK, 0.09f) : letter;
+        side = Color.alpha(delete) == 0 || delete == base ? key : delete;
+        accent = Color.alpha(enter) < 255 || enter == base || enter == letter || enter == delete ? getContext().getColor(dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600) : enter;
+        onAccent = getContext().getColor(Color.luminance(accent) > 0.35f ? android.R.color.system_accent1_900 : android.R.color.system_accent1_0);
+        special = accent & 0xffffff | 0x38000000;
+        return !Arrays.equals(was, new int[] { base, text, key, side, accent });
     }
 
     // ---- our pages
@@ -388,7 +405,6 @@ final class Deck extends FrameLayout {
     private void build() {
         removeAllViews();
         panel = new FrameLayout(getContext());
-        panel.setBackgroundColor(base);
         panel.setClickable(true); // nothing of the keyboard below gets a touch
         page = new LinearLayout(getContext());
         page.setOrientation(LinearLayout.VERTICAL);

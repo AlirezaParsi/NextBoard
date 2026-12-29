@@ -3,6 +3,8 @@ package dev.nextboard;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.os.SystemClock;
 import android.util.Log;
@@ -78,6 +80,18 @@ final class Gboard {
         int[] p = new int[2];
         v.getLocationInWindow(p);
         return new Rect(p[0], p[1], p[0] + Math.round(v.getWidth() * v.getScaleX()), p[1] + v.getHeight());
+    }
+
+    /** The color of this key, see-through in some themes. 0: it is not there or has none. */
+    int fill(String id) {
+        View v = named(id);
+        if (v == null || v.getBackground() == null) return 0;
+        Bitmap one = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(one);
+        c.translate(-v.getWidth() / 2, -v.getHeight() / 2);
+        v.getBackground().setBounds(0, 0, v.getWidth(), v.getHeight()); // as it does itself before it draws
+        try { v.getBackground().draw(c); } catch (IllegalArgumentException e) { return 0; } // a picture that only the screen can draw
+        return one.getPixel(0, 0);
     }
 
     /** Its own clipboard. */

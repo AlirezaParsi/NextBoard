@@ -9,6 +9,8 @@ import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.inputmethodservice.InputMethodService;
 import android.os.Bundle;
 import android.os.Handler;
@@ -38,6 +40,8 @@ public class Stand extends Activity {
     static Stand me;
     Deck deck;
     Fake ime;
+    /** What Gboard has below its keys. */
+    View behind;
 
     static final class Fake extends InputMethodService {
         int told;
@@ -53,13 +57,15 @@ public class Stand extends Activity {
         try {
             FrameLayout f = new FrameLayout(this);
             f.setBackgroundColor(0xff335577);
-            View k = new View(this);
+            f.addView(behind = new View(this), new FrameLayout.LayoutParams(-1, 900, Gravity.BOTTOM));
+            FrameLayout k = new FrameLayout(this);
             k.setId(getResources().getIdentifier("keyboard_holder", "id", getPackageName()));
             f.addView(k, new FrameLayout.LayoutParams(-1, 900, Gravity.BOTTOM));
             ime = new Fake(this);
             java.lang.reflect.Constructor<Deck> c = Deck.class.getDeclaredConstructor(InputMethodService.class);
             c.setAccessible(true);
             deck = c.newInstance(ime);
+            behind.setBackgroundColor(deck.base);
             f.addView(deck, new FrameLayout.LayoutParams(-1, -1));
             setContentView(f);
             me = this;
@@ -73,13 +79,59 @@ public class Stand extends Activity {
         @Override public void onStart() {
             Bundle out = new Bundle();
             android.content.ClipboardManager board = getTargetContext().getSystemService(android.content.ClipboardManager.class);
-            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("edit")) newer(); else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
+            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("edit")) { newer(); themes(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
             // only now: what the user had copied belongs in no picture of a test
             if (before != null) try { on(() -> { board.setPrimaryClip(before); return 0; }); } catch (Exception e) { say("BAD the clipboard is not as before"); }
             say(good + " good, " + bad + " bad");
             finish(0, out);
         }
         void say(String s) { Bundle b = new Bundle(); b.putString("stream", s + "\n"); sendStatus(0, b); }
+        /** A keyboard in the look of a theme: the colors of a letter, the delete key and enter, 0 for one without a face. */
+        boolean theme(int[] back, int letter, int delete, int enter) throws Exception {
+            return on(() -> {
+                me.behind.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, back));
+                android.view.ViewGroup k = (android.view.ViewGroup) me.deck.gboard.named("keyboard_holder");
+                k.removeAllViews();
+                String[] ids = { "key_pos_space", "key_pos_del", "key_pos_ime_action" };
+                int[] fills = { letter, delete, enter };
+                for (int i = 0; i < 3; i++) {
+                    View v = new View(me);
+                    v.setId(getTargetContext().getResources().getIdentifier(ids[i], "id", getTargetContext().getPackageName()));
+                    GradientDrawable d = new GradientDrawable();
+                    d.setColor(fills[i]); d.setCornerRadius(20);
+                    v.setBackground(new InsetDrawable(d, 6, 8, 6, 8));
+                    v.layout(300 * i, 700, 300 * i + 280, 830);
+                    k.addView(v, new FrameLayout.LayoutParams(280, 130));
+                }
+                k.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.EXACTLY));
+                k.layout(k.getLeft(), k.getTop(), k.getRight(), k.getBottom());
+                return me.deck.colors(back[0]);
+            });
+        }
+        /** Our pages in the look of the keyboard: the one a user had is green above and pink below, with keys of see-through white and an enter key like no other. */
+        void themes() throws Exception {
+            Deck d = me.deck;
+            on(() -> { d.show(-1); return 0; });
+            SystemClock.sleep(100);
+            View keys = on(() -> d.gboard.named("keyboard_holder"));
+            check("Gboard's keys are there while no page is open", keys.getAlpha() == 1);
+            check("a new theme is seen", theme(new int[] { 0xffb3dfa2, 0xffe9c2d7 }, 0x3dffffff, 0x3dffffff, 0xff6b9e81));
+            check("its keys: " + Integer.toHexString(d.key) + " " + Integer.toHexString(d.side), d.key == 0x3dffffff && d.side == 0x3dffffff);
+            check("its enter key", d.accent == 0xff6b9e81 && android.graphics.Color.luminance(d.onAccent) > 0.9f && d.special == 0x386b9e81);
+            check("nothing new the second time", !on(() -> d.colors(0xffb3dfa2)));
+            on(() -> { java.lang.reflect.Method m = Deck.class.getDeclaredMethod("build"); m.setAccessible(true); m.invoke(d); d.show(2); return 0; });
+            SystemClock.sleep(300);
+            check("Gboard's keys are gone behind a page", keys.getAlpha() == 0);
+            picture("theme-keys");
+            on(() -> { d.show(1); return 0; }); SystemClock.sleep(300); picture("theme-edit");
+            on(() -> { d.show(-1); return 0; }); SystemClock.sleep(150);
+            check("and back with the letters", keys.getAlpha() == 1);
+            check("another accent on the same background", theme(new int[] { 0xffb3dfa2, 0xffe9c2d7 }, 0x3dffffff, 0x3dffffff, 0xff884422) && d.accent == 0xff884422);
+            check("a theme of one color", theme(new int[] { 0xffeeeeee, 0xffeeeeee }, 0xffffffff, 0xffd9e7ca, 0xffc3fb9c) && d.key == 0xffffffff && d.side == 0xffd9e7ca && android.graphics.Color.luminance(d.onAccent) < 0.1f);
+            theme(new int[] { 0xff202124, 0xff202124 }, 0, 0, 0);
+            check("keys without a face", android.graphics.Color.alpha(d.key) == 255 && android.graphics.Color.alpha(d.side) == 255 && d.key != d.base && android.graphics.Color.alpha(d.accent) == 255 && android.graphics.Color.luminance(d.text) > 0.5f);
+        }
+
         void check(String what, boolean ok) { if (ok) good++; else bad++; say((ok ? "good " : "BAD  ") + what); }
 
         /** The longest the main thread was held up since the last call. */
