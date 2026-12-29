@@ -545,7 +545,7 @@ final class Clips {
     /** Of the user's clips these kinds are there. */
     private List<Integer> kinds = List.of();
     private LinearLayout chips;
-    private static final String[] SIGNS = { null, Sign.LINK, Sign.NUMBER, Sign.MAIL, null, null, null, Sign.LOCK };
+    private static final String[] SIGNS = { null, Sign.LINK, Sign.DIGITS, Sign.MAIL, Sign.PICTURE, Sign.PIN, Sign.TAG, Sign.LOCK };
     /** What can be written alone out of this card's clip: the kind as one digit, then the text. Nothing when it is all the clip has.
      *  shortcut: eight at most, the chips above the cards show the others */
     private static List<String> bits(Cursor q) {
@@ -572,16 +572,15 @@ final class Clips {
         chips.removeAllViews();
         for (int k : now) {
             boolean on = k == kind;
-            TextView t = deck.label(Deck.say(KINDS[k][0], KINDS[k][1]), 13, on ? deck.onAccent : deck.text);
-            t.setPadding(deck.dp(13), 0, deck.dp(13), 0);
+            String name = Deck.say(KINDS[k][0], KINDS[k][1]);
+            int color = on ? deck.onAccent : deck.text;
+            TextView t = SIGNS[k] == null ? deck.label(name, 13, color) : new Sign(deck, SIGNS[k], 14, color, 0);
+            if (SIGNS[k] == null) t.setPadding(deck.dp(15), 0, deck.dp(15), 0);
+            t.setContentDescription(name);
             t.setBackground(deck.face(on ? deck.accent : deck.key, 15));
             t.setSelected(on);
-            if (SIGNS.length > k && SIGNS[k] != null) {
-                t.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(deck, SIGNS[k], on ? deck.onAccent : deck.text, 15), null, null, null);
-                t.setCompoundDrawablePadding(deck.dp(5));
-            }
             t.setOnClickListener(v -> { Deck.tick(v); if (k == LOCKED && kind != LOCKED) locked(); else only(k); });
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -1);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(SIGNS[k] == null ? -2 : deck.dp(46), -1);
             p.setMarginEnd(deck.dp(6));
             chips.addView(t, p);
             if (on) t.post(() -> t.requestRectangleOnScreen(new Rect(-deck.dp(40), 0, t.getWidth() + deck.dp(40), t.getHeight()), true)); // with some of its neighbors
@@ -990,7 +989,7 @@ final class Clips {
             t.setMaxWidth(deck.dp(200));
             t.setPadding(deck.dp(9), 0, deck.dp(11), 0);
             t.setBackground(deck.face(deck.special, 10));
-            t.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(deck, SIGNS[kind], deck.text, 15), null, null, null);
+            t.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(deck, kind == Parts.NUMBER ? Sign.NUMBER : SIGNS[kind], deck.text, 15), null, null, null);
             t.setCompoundDrawablePadding(deck.dp(6));
             t.setOnClickListener(v -> { Deck.tick(v); write(s); });
             LayoutParams p = new LayoutParams(-2, deck.dp(32));

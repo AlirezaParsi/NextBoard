@@ -674,7 +674,7 @@ public class Stand extends Activity {
         /** The words on the chips above the cards. */
         String kinds() throws Exception {
             java.lang.reflect.Field f = Clips.class.getDeclaredField("chips"); f.setAccessible(true);
-            return on(() -> { LinearLayout l = (LinearLayout) f.get(me.deck.clips); StringBuilder b = new StringBuilder(); for (int i = 0; l.isShown() && i < l.getChildCount(); i++) b.append(b.length() > 0 ? "," : "").append(((TextView) l.getChildAt(i)).getText()); return b.toString(); });
+            return on(() -> { LinearLayout l = (LinearLayout) f.get(me.deck.clips); StringBuilder b = new StringBuilder(); for (int i = 0; l.isShown() && i < l.getChildCount(); i++) b.append(b.length() > 0 ? "," : "").append(l.getChildAt(i).getContentDescription()); return b.toString(); });
         }
         /** The first lines of the cards, from the top. */
         String shown() throws Exception {
@@ -833,6 +833,7 @@ public class Stand extends Activity {
             Deck d = open();
             EditText app = on(() -> new EditText(me));
             on(() -> { Keys.start(me.ime, app.onCreateInputConnection(new EditorInfo()), new EditorInfo(), false); return 0; });
+            settle(); d.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("DELETE FROM clips"); } }).get();
             String order = "Order 482913 is on its way, see https://example.com/track?id=77 or write to help@example.org", home = "12 Blue Street, second floor";
             d.clips.update(-1, home); settle();
             on(() -> { d.show(0); return 0; }); settle();
@@ -894,6 +895,7 @@ public class Stand extends Activity {
             press("my secret 7788", "Lock"); check("no lock on a phone without one", shown().contains("secret"));
             d.clips.lock.possible = () -> true;
             press("my secret 7788", ""); press("my secret 7788", "Lock");
+            picture("finds-kinds");
             check("a locked clip is gone from the others: " + shown() + " " + kinds(), !shown().contains("secret") && kinds().endsWith("Locked"));
             tap("Numbers"); check("and what is in it too: " + shown(), !shown().contains("7788") && shown().contains("5566")); tap("All");
             on(() -> { d.clips.find("secret"); return 0; }); settle(); check("no search finds it", !shown().contains("secret")); on(() -> { d.clips.find(""); return 0; }); settle();
