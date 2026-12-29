@@ -3,7 +3,7 @@
 ## v1.0.7
 ### New
 * NextBoard has a first page: what you copied last, ready to paste with one tap, and every page with its name. The NextBoard icon beside the microphone opens it
-* The place beside the microphone is yours: put the computer keys, the calculator or any other tool there and it is one tap away. Tap the pencil on the first page, or hold a tool. Hold the icon in the bar for the first page
+* The place beside the microphone is yours: put the computer keys, the calculator or any other tool there and it is one tap away. Tap the pencil on the first page, or hold a tool. It asks first when Gboard has the same button in its bar already. Hold the icon in the bar for the first page
 * The same icon is on every page and leads back to the first one
 * Cut, copy, paste, undo and the others have icons on the Edit page
 ### Fixed

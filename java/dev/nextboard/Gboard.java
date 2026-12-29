@@ -163,6 +163,14 @@ final class Gboard {
         for (int i = 0; i < p.getChildCount(); i++) if (p.getChildAt(i) instanceof LinearLayout && p.getChildAt(i).isShown()) return (LinearLayout) p.getChildAt(i);
         return null;
     }
+    /** Which of these buttons the user has in its bar. Null: suggestions stand there now, or nothing. */
+    Set<String> inBar(Set<String> buttons) {
+        View strip = strip();
+        if (strip == null || named("softkey_holder_fixed_candidates") != null) return null;
+        Set<String> has = new HashSet<>();
+        for (String b : buttons) if (find(strip, v -> v.isClickable() && is(v, b)) != null) has.add(b);
+        return has;
+    }
     static View find(View v, Predicate<View> what) {
         if (v.getVisibility() != View.VISIBLE) return null;
         if (what.test(v)) return v;

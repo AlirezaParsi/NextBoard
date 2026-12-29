@@ -32,6 +32,8 @@ import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -68,6 +70,12 @@ final class Deck extends FrameLayout {
     static final String FIRST = "NextBoard", SMILES = "Emoji";
     /** On the first page: a tap on a tool puts it into the bar. */
     private boolean choosing;
+    /** Tools of ours that Gboard's own buttons open too, and which of those the user has in its bar already. */
+    private static final Map<String, String> SAME = Map.of("Clipboard", Gboard.CLIPBOARD, "Edit", Gboard.EDIT, "Scan", Gboard.SCAN, SMILES, Gboard.EMOJI);
+    private Set<String> has = Set.of();
+    private void inBar() { Set<String> now = gboard == null ? null : gboard.inBar(Set.copyOf(SAME.values())); if (now != null) has = now; }
+    /** The one that would be there twice: the user is asked. */
+    private String twice;
     /** Gboard's icons or suggestions while the result of a sum has their place. */
     private View under;
     /** In Gboard's menu: all our pages by name. */
@@ -375,6 +383,7 @@ final class Deck extends FrameLayout {
     private void matchColor() {
         Rect r = gboard == null || open >= 0 || !isShown() ? null : gboard.place();
         if (r == null) return;
+        inBar();
         Bitmap one = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
         try {
             PixelCopy.request(ime.getWindow().getWindow(), new Rect(r.left + 2, r.top + dp(3), r.left + 3, r.top + dp(3) + 1), one, done -> {
@@ -461,6 +470,8 @@ final class Deck extends FrameLayout {
         Log.i(Start.TAG, "page " + n);
         open = n;
         choosing = false;
+        twice = null;
+        if (n == ALL) inBar();
         if (n >= 0 && n != ALL) used = n;
         if (page.getChildCount() > 1) page.removeViewAt(1);
         panel.setVisibility(n < 0 ? GONE : VISIBLE);
@@ -476,7 +487,18 @@ final class Deck extends FrameLayout {
         all.setOrientation(LinearLayout.VERTICAL);
         Rect r = place();
         boolean high = r != null && r.height() > dp(230);
-        if (choosing) {
+        if (twice != null) {
+            LinearLayout ask = new LinearLayout(getContext());
+            ask.setPadding(dp(8), 0, 0, 0);
+            TextView t = label(say("Gboard has " + name(twice) + " in the bar already. Add it again?", "Gboard خودش «" + name(twice) + "» را در نوار دارد. باز هم اضافه شود؟"), 13, text);
+            t.setSingleLine(false);
+            t.setMaxLines(2);
+            t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            ask.addView(t, new LinearLayout.LayoutParams(0, -1, 1));
+            tab(ask, say("No", "نه"), key, text, () -> { twice = null; choose(true); });
+            tab(ask, say("Add", "اضافه شود"), accent, onAccent, () -> bar(twice));
+            all.addView(ask, new LinearLayout.LayoutParams(-1, dp(high ? 56 : 36)));
+        } else if (choosing) {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(high ? 50 : 34));
             p.setMargins(dp(3), 0, dp(3), dp(high ? 6 : 2));
             boolean on = bar.equals(FIRST);
@@ -508,8 +530,8 @@ final class Deck extends FrameLayout {
                 t.setBackground(face(on ? accent : key, 14));
                 t.setContentDescription(name(tool));
                 t.setSelected(on);
-                t.setOnClickListener(v -> { tick(v); if (choosing) bar(tool); else open(tool); });
-                t.setOnLongClickListener(v -> { bar(tool); return true; });
+                t.setOnClickListener(v -> { tick(v); if (choosing) pick(tool); else open(tool); });
+                t.setOnLongClickListener(v -> { pick(tool); return true; });
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
                 p.setMargins(dp(3), dp(3), dp(3), dp(3));
                 row.addView(t, p);
@@ -525,9 +547,15 @@ final class Deck extends FrameLayout {
         int n = page(tool);
         if (n >= 0) go(n); else if (open >= 0) leaveSymbols(true); else pictureThenEmoji();
     }
+    private void pick(String tool) {
+        if (bar.equals(tool) || !has.contains(SAME.getOrDefault(tool, ""))) { bar(tool); return; }
+        twice = tool;
+        choose(true);
+    }
     /** From now on this is what stands in Gboard's bar. */
     private void bar(String tool) {
         bar = tool;
+        twice = null;
         work.execute(() -> { try { Files.write(new File(ime.getFilesDir(), "nextboard.bar").toPath(), List.of(tool)); } catch (Exception e) { Log.e(Start.TAG, "bar", e); } });
         choose(true);
     }
@@ -545,7 +573,7 @@ final class Deck extends FrameLayout {
     boolean goBack() {
         if (editor.shown()) return editor.back();
         if (open < 0) return false;
-        if (choosing) { choose(false); return true; }
+        if (choosing) { boolean asked = twice != null; twice = null; choose(asked); return true; }
         if (open == 0 && clips.stop() || open == SCAN && scan.stop()) return true;
         show(-1);
         return true;
@@ -567,7 +595,7 @@ final class Deck extends FrameLayout {
             t.setGravity(Gravity.CENTER_VERTICAL | (left ? Gravity.RIGHT : Gravity.LEFT));
             t.setPadding(dp(4), 0, dp(4), 0);
             tabs.addView(t, new LinearLayout.LayoutParams(0, -1, 1));
-            if (choosing) { tab(tabs, say("Done", "تمام"), accent, onAccent, () -> choose(false)); return; }
+            if (choosing) { tab(tabs, say("Done", "تمام"), accent, onAccent, () -> { twice = null; choose(false); }); return; }
             name(tab(tabs, Sign.PENCIL, 0, text, () -> choose(true)), say("Change the icon in the bar", "تغییر آیکون نوار"));
             end(left);
             return;
