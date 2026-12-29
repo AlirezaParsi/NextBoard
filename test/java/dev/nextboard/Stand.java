@@ -21,6 +21,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.text.InputType;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnectionWrapper;
@@ -80,7 +81,7 @@ public class Stand extends Activity {
         @Override public void onStart() {
             Bundle out = new Bundle();
             android.content.ClipboardManager board = getTargetContext().getSystemService(android.content.ClipboardManager.class);
-            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("finds")) finds(); else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
+            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("finds")) { finds(); blind(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
             // only now: what the user had copied belongs in no picture of a test
             if (before != null) try { on(() -> { board.setPrimaryClip(before); return 0; }); } catch (Exception e) { say("BAD the clipboard is not as before"); }
             say(good + " good, " + bad + " bad");
@@ -641,6 +642,110 @@ public class Stand extends Activity {
         void press(String card, String button) throws Exception {
             if (on(() -> find(me.deck, card)) == null) { on(() -> { android.widget.ListView l = (android.widget.ListView) Gboard.find(me.deck, v -> v instanceof android.widget.ListView); l.setSelection(l.getCount() - 1); return 0; }); SystemClock.sleep(200); }
             tap(find(card), 700); settle(); if (!button.isEmpty()) { tap(button); settle(); } }
+        private static final String[] LATIN = { "qwertyuiop", "asdfghjkl", "zxcvbnm<" }, PERSIAN = { "ضصثقفغعهخحج", "شسیبلاتنمکگ", "ظطژزرذدپوچ<" };
+        private InputConnection writes;
+        /** The panel is busy with something else. */
+        private boolean hold;
+        /** A keyboard with these letters: every key writes, "<" deletes. */
+        private void letters(String[] rows, String language, int space) throws Exception {
+            on(() -> {
+                android.view.ViewGroup k = (android.view.ViewGroup) me.deck.gboard.named("keyboard_holder");
+                k.removeAllViews();
+                FrameLayout area = new FrameLayout(me);
+                area.setId(id("input_area"));
+                FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(1080, 400); p.topMargin = 110;
+                k.addView(area, p);
+                FrameLayout head = new FrameLayout(me); View menu = new View(me); menu.setId(id("key_pos_header_access_points_menu"));
+                LinearLayout strip = new LinearLayout(me); strip.addView(new View(me), 100, 100);
+                FrameLayout.LayoutParams s = new FrameLayout.LayoutParams(860, 100); s.leftMargin = 110;
+                head.addView(menu, 100, 100); head.addView(strip, s); k.addView(head, 1080, 100);
+                for (int r = 0; r < 3; r++) for (int i = 0; i < rows[r].length(); i++) {
+                    String c = rows[r].substring(i, i + 1);
+                    int w = 1080 / rows[r].length();
+                    View v = key(area, c.equals("<") ? "Delete" : c, i * w, r * 130, w, () -> { if (c.equals("<")) writes.deleteSurroundingText(1, 0); else writes.commitText(c, 1); });
+                    if (c.equals("<")) v.setId(id("key_pos_del"));
+                }
+                FrameLayout bar = (FrameLayout) key(k, "Space", 380, 510, space, () -> writes.commitText(" ", 1));
+                bar.setId(id("key_pos_space"));
+                TextView name = new TextView(me); name.setContentDescription(language); bar.addView(name);
+                k.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.EXACTLY));
+                k.layout(k.getLeft(), k.getTop(), k.getRight(), k.getBottom());
+                return 0;
+            });
+        }
+        private int id(String name) { return getTargetContext().getResources().getIdentifier(name, "id", getTargetContext().getPackageName()); }
+        private static View key(android.view.ViewGroup in, String name, int x, int y, int w, Runnable tap) {
+            FrameLayout v = new FrameLayout(me);
+            v.setContentDescription(name);
+            v.setOnClickListener(o -> tap.run());
+            FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(w, 130);
+            p.setMargins(x, y, 0, 0);
+            in.addView(v, p);
+            return v;
+        }
+        /** The fingers go where the letters of this word stand on [rows], whatever is on the keys now. */
+        private void where(String[] rows, String word) throws Exception {
+            settle();
+            if (hold) me.deck.work.execute(() -> SystemClock.sleep(400));
+            for (String c : word.split("")) {
+                float x = 540, y = 575;
+                for (int r = 0; r < 3; r++) { int i = rows[r].indexOf(c); if (i >= 0) { int w = 1080 / rows[r].length(); x = i * w + w / 2f; y = 110 + r * 130 + 65; } }
+                float fx = x, fy = y;
+                long t = SystemClock.uptimeMillis();
+                for (int a : new int[] { MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP }) {
+                    on(() -> {
+                        View k = me.deck.gboard.named("keyboard_holder");
+                        Rect at = Gboard.at(k);
+                        me.deck.again.touched(MotionEvent.obtain(t, SystemClock.uptimeMillis(), a, at.left + fx, at.top + fy, 0));
+                        return k.dispatchTouchEvent(MotionEvent.obtain(t, SystemClock.uptimeMillis(), a, fx, fy, 0));
+                    });
+                    SystemClock.sleep(20);
+                }
+            }
+            settle();
+        }
+        /** What the button above the letters offers now, "" for nothing. */
+        private String offer(Result r) throws Exception { on(() -> { r.typed(); return 0; }); SystemClock.sleep(300); settle(); View v = on(() -> r.getVisibility() != View.VISIBLE ? null : Gboard.find(r, x -> x instanceof TextView && x.isShown() && ((TextView) x).getText().toString().startsWith("Type it again"))); return v == null ? "" : ((TextView) v).getText().toString().replaceAll("[\\u2068\\u2069]", ""); }
+        /** Words typed while the other language was on. */
+        private void blind() throws Exception {
+            Deck d = me.deck;
+            java.lang.reflect.Field f = Deck.class.getDeclaredField("result"); f.setAccessible(true);
+            Result r = (Result) f.get(d);
+            EditText app = on(() -> new EditText(me));
+            Callable<Integer> anew = () -> { d.show(-1); app.setText("ok "); app.setSelection(3); writes = app.onCreateInputConnection(new EditorInfo()); Keys.start(me.ime, writes, field(), false); d.again.clear(); return 0; };
+            on(anew); letters(LATIN, "English", 420); where(PERSIAN, "سلام چطوری");
+            String junk = app.getText().toString();
+            check("typed blind: " + junk + ", nothing is offered yet", !junk.equals("ok ") && offer(r).isEmpty());
+            letters(PERSIAN, "فارسی", 300);
+            String o = offer(r);
+            check("in the other language it can be typed again: " + o, o.equals("Type it again in فارسی"));
+            picture("blind");
+            on(() -> { View v = Gboard.find(r, x -> x instanceof TextView && x.isShown() && ((TextView) x).getText().toString().startsWith("Type it")); while (!v.isClickable()) v = (View) v.getParent(); return v.performClick(); });
+            settle(); SystemClock.sleep(900);
+            check("and only that: " + app.getText(), app.getText().toString().equals("ok سلام چطوری"));
+            check("not offered twice", offer(r).isEmpty());
+            letters(LATIN, "English", 420);
+            check("but the way back is: " + offer(r), offer(r).equals("Type it again in English"));
+
+            on(anew); where(PERSIAN, "سلام"); on(() -> { app.setText("something else"); app.setSelection(14); return 0; }); letters(PERSIAN, "فارسی", 300);
+            check("not when the text is another one", offer(r).isEmpty());
+            letters(LATIN, "English", 420); on(anew); hold = true; where(PERSIAN, "سلام"); hold = false; letters(PERSIAN, "فارسی", 300);
+            check("not when it is not known what stood there before", offer(r).isEmpty());
+            letters(LATIN, "English", 420); on(anew); where(PERSIAN, "سلام"); on(() -> { app.setText(""); return 0; }); letters(PERSIAN, "فارسی", 300);
+            check("not when it was sent", offer(r).isEmpty());
+            letters(LATIN, "English", 420); on(anew); where(PERSIAN, "سلام"); on(() -> { d.again.clear(); return 0; }); letters(PERSIAN, "فارسی", 300);
+            check("not when the keyboard was away", offer(r).isEmpty());
+            letters(LATIN, "English", 420); on(anew);
+            on(() -> { EditorInfo p = field(); p.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD; Keys.start(me.ime, writes, p, false); return 0; });
+            where(PERSIAN, "سلام"); on(() -> { Keys.start(me.ime, writes, field(), false); return 0; }); letters(PERSIAN, "فارسی", 300);
+            check("never a password", offer(r).isEmpty());
+            java.io.File conf = new java.io.File(me.getFilesDir(), "nextboard.conf");
+            byte[] had = conf.exists() ? java.nio.file.Files.readAllBytes(conf.toPath()) : new byte[0];
+            java.nio.file.Files.write(conf.toPath(), "again=0\n".getBytes());
+            letters(LATIN, "English", 420); on(anew); where(PERSIAN, "سلام"); letters(PERSIAN, "فارسی", 300);
+            check("not when it is off", offer(r).isEmpty());
+            java.nio.file.Files.write(conf.toPath(), had);
+        }
         /** Links, numbers and the like out of clips, what was deleted by mistake, clips by a word, and locked ones. */
         private void finds() throws Exception {
             Deck d = open();

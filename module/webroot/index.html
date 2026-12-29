@@ -140,7 +140,7 @@ const note = (page, text) => pages[page].append(make('p', 'note', text));
 const row = (role, name, more, end) => { const w = make('span', 'words', name), b = make('button', 'row', w, make('span', end)); if (more) w.append(more.nodeType ? more : make('small', '', more)); b.setAttribute('role', role); return b; };
 
 // ---- what is set, all of it in one file
-const v = { clips: 0, days: 0, paste: 0, term: 0, mic: 0, ctrla: 0, enter: 0, left: 0, shots: 0, calc: 1 };
+const v = { clips: 0, days: 0, paste: 0, term: 0, mic: 0, ctrla: 0, enter: 0, left: 0, shots: 0, calc: 1, again: 1 };
 const on = Object.fromEntries(GROUPS.map(g => [g.id, true]));
 const follow = []; // everything that shows a setting
 let ready = false, last = Promise.resolve();
@@ -194,6 +194,7 @@ board('typing', () => {
 head('typing', say('In every app', 'در همهٔ برنامه‌ها'));
 const every = card('typing');
 toggle(every, 'calc', say('Calculator', 'ماشین‌حساب'), say('Type a sum and its result stands above the letters, alone and with the sum. Tap one to write it', 'یک حساب بنویسید تا جوابش بالای حروف بیاید، تنها و همراه خود حساب. روی هر کدام بزنید تا نوشته شود'));
+toggle(every, 'again', say('Typed in the wrong language', 'نوشته با زبان اشتباه'), say('Change the language right after, and one tap types the last words again with the right letters', 'بلافاصله زبان را عوض کنید تا با یک ضربه کلمه‌های آخر دوباره با حروف درست نوشته شود'));
 toggle(every, 'left', say('ABC on the left', 'دکمهٔ ABC سمت چپ'), say('The way back to the letters, for the left hand', 'برگشت به حروف، برای کسانی که با دست چپ تایپ می‌کنند'));
 head('typing', say('In Termux', 'در ترموکس'));
 choose(card('typing'), 'term', [
@@ -272,6 +273,14 @@ card('backup').append(make('div', 'form', make('p', '', say('One file with your 
 head('backup', say('Backups on this phone', 'پشتیبان‌های این گوشی'));
 const saved = card('backup');
 note('backup', say('From another phone? Put its file into Download. What is here stays, only new clips are added, and the keyboard starts anew.', 'از گوشی دیگر؟ فایلش را در پوشهٔ Download بگذارید. هر چه اینجا هست می‌ماند، فقط کلیپ‌های تازه اضافه می‌شوند و کیبورد از نو باز می‌شود.'));
+head('backup', say('Something does not work', 'چیزی کار نمی‌کند'));
+const report = make('button', 'key main', say('Write a report', 'گزارش بساز'));
+card('backup').append(make('div', 'form', make('p', '', say('One text file in Download, to send with your words: versions, settings, Zygisk modules and errors. No clips and nothing you typed. The keyboard starts anew for it. Look through it before you send it.',
+  'یک فایل متنی در Download تا همراه توضیحتان بفرستید: نسخه‌ها، تنظیمات، ماژول‌های Zygisk و خطاها. نه کلیپی در آن هست و نه چیزی که تایپ کرده‌اید. کیبورد برای آن از نو باز می‌شود. پیش از فرستادن نگاهی به آن بیندازید.')), report));
+report.onclick = () => {
+  report.classList.add('wait');
+  run('report').then(out => tell('good', say('In Download now: ', 'حالا در Download است: ') + out.trim()), refused).then(() => report.classList.remove('wait'));
+};
 const refused = code => tell('bad', code === 2 ? say('This file is no backup, or it is damaged', 'این فایل پشتیبان نیست یا خراب شده است') : code === 3 ? say('Wrong password', 'رمز درست نیست')
   : code === 4 ? say('Open the keyboard once first, then try again', 'اول یک بار کیبورد را باز کنید و دوباره امتحان کنید') : say('It did not work. Is there enough free storage?', 'نشد. جای خالی کافی در حافظه هست؟'));
 const much = out => { const [clips, pictures] = out.trim().split(' '); return say(clips + (clips === '1' ? ' clip and ' : ' clips and ') + pictures + (pictures === '1' ? ' picture' : ' pictures'), digits(clips) + ' کلیپ و ' + digits(pictures) + ' عکس'); };

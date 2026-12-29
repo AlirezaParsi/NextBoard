@@ -13,6 +13,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
@@ -80,6 +81,28 @@ final class Gboard {
         int[] p = new int[2];
         v.getLocationInWindow(p);
         return new Rect(p[0], p[1], p[0] + Math.round(v.getWidth() * v.getScaleX()), p[1] + v.getHeight());
+    }
+
+    /** The letters on the keys as one word, the same for languages that have the same ones: by this one sees that it is another layout. Android says the language later than the keys do. Null: no letters there now. */
+    String letters() {
+        View all = named("input_area");
+        if (all == null || numbersOpen()) return null;
+        StringBuilder b = new StringBuilder();
+        letters(all, b);
+        return b.length() < 10 ? null : b.toString().toLowerCase(Locale.ROOT);
+    }
+    private static void letters(View v, StringBuilder to) {
+        if (v.getVisibility() != View.VISIBLE) return;
+        CharSequence d = v.isClickable() ? v.getContentDescription() : null;
+        if (d != null && d.length() > 0 && d.length() < 3 && Character.isLetter(d.charAt(0))) to.append(d);
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) letters(((ViewGroup) v).getChildAt(i), to);
+    }
+    /** What stands on the space bar: the name of the language, when there are several. */
+    String language() {
+        View bar = named("key_pos_space"), t = bar == null ? null : find(bar, v -> v instanceof TextView);
+        if (t == null) return "";
+        String s = ((TextView) t).getText().toString().trim();
+        return !s.isEmpty() ? s : t.getContentDescription() == null ? "" : t.getContentDescription().toString().trim();
     }
 
     /** The color of this key, see-through in some themes. 0: it is not there or has none. */

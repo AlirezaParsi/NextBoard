@@ -6,6 +6,7 @@
 #   font | emoji [file]  use this one in the keyboard, or without a file the phone's; Gboard starts again
 #   save [password]      clips, pictures and settings into one file in Download; says its name and how many clips and pictures
 #   saved                the backups on the storage, the newest first
+#   report               versions, settings and errors into one file in Download, no clips and nothing typed; Gboard starts again for it. Says its name
 #   load <file> <0|1> [password]   adds what is in it, with 1 also the settings; says how many are new. Ends with 2: no backup, 3: wrong password, 4: no clips here yet
 # root apps run scripts with tools of their own, and those know no security labels
 [ -z "$ASH_STANDALONE" ] || { unset ASH_STANDALONE; exec /system/bin/sh "$0" "$@"; }
@@ -38,6 +39,29 @@ save) N="NextBoard backup $(date '+%Y-%m-%d %H.%M')"; [ -n "$2" ] && N="$N.locke
   export NEXTBOARD_WORD=$2; mkdir -p $S/Download; O=$(backup save "$S/Download/$N") || exit $?
   # like a file another app put there, so that everyone may copy it away
   chown $(stat -c %u:%g $S/Download) "$S/Download/$N"; chmod 660 "$S/Download/$N"; echo "$O $N";;
+report) N="NextBoard report $(date '+%Y-%m-%d %H.%M').txt"; mkdir -p $S/Download; X=${0%/*}
+  prop() { sed -n "s/^$2=//p" $1/module.prop 2>/dev/null | head -1; }
+  # its start is what goes wrong on some phones, and the log forgets it soon
+  T=$(date '+%m-%d %H:%M:%S.000')
+  if [ -z "$NEXTBOARD_DIR" ]; then
+    kill $(pidof $G) 2>/dev/null; i=0
+    until logcat -d -T "$T" -s nextboard 2>/dev/null | grep -q 'in, build' || [ $i -ge 16 ]; do i=$((i+1)); sleep 0.5; done
+  fi
+  {
+    echo "NextBoard $(prop $X version) ($(prop $X versionCode))$(for f in disable remove update; do [ -e $X/$f ] && echo ", $f"; done)"
+    dumpsys package $G 2>/dev/null | sed -nE 's/^ *(versionName=.*|versionCode=[0-9]+).*/Gboard \1/p;s/^ *(primaryCpuAbi=.*)/\1/p' | sort -u
+    echo "Android $(getprop ro.build.version.release), SDK $(getprop ro.build.version.sdk), $(getprop ro.product.manufacturer) $(getprop ro.product.model), $(getprop ro.build.display.id)"
+    echo "keyboard: $(settings get secure default_input_method 2>/dev/null)"
+    echo "root:$(for r in ksu ap magisk; do [ -e /data/adb/$r ] && echo " $r"; done | tr -d '\n')"
+    echo "Zygisk modules:"; for m in /data/adb/modules/*; do { [ -d $m/zygisk ] || case $m in *zygisk*|*rezygisk*|*neozygisk*) true;; *) false;; esac; } && echo "  $(prop $m name) $(prop $m version)$([ -e $m/disable ] && echo ', off')"; done
+    echo; echo "in Gboard's folder:"; (cd $D && ls -l 2>/dev/null | awk '/ nextboard/{print "  " $1, $5, $NF}'); [ -f $D/nextboard.tries ] && echo "  tries: $(cat $D/nextboard.tries)"
+    ls -l ${D%/files}/databases/nextboard.db 2>/dev/null | awk '{print "  " $1, $5, "nextboard.db"}'
+    echo; echo "settings:"; tr '\n' ' ' < $F 2>/dev/null; echo
+    echo; echo "log:"; logcat -d -v time -s nextboard zygiskd 2>/dev/null | grep -v '^-----' | tail -n 150
+    # what a crash says may have a piece of a text in it, so only its kind and where it was
+    echo; echo "crashes:"; logcat -d -v raw -b crash 2>/dev/null | grep -A 40 "Process: $G" | sed -nE "s/^(Process: [a-z.]+).*/\1/p;s/^((Caused by: )?[A-Za-z0-9_.\$]+(Exception|Error)).*/\1/p;/^[[:space:]]+at /p" | tail -n 80
+  } > "$S/Download/$N" 2>/dev/null || exit 1
+  chown $(stat -c %u:%g $S/Download) "$S/Download/$N"; chmod 660 "$S/Download/$N"; echo "$N";;
 saved) find $S -maxdepth 6 -path $S/Android -prune -o -type f -name 'NextBoard backup*' \( -name '*.zip' -o -name '*.locked' \) -print 2>/dev/null | while read -r f; do echo "$(stat -c '%Y %s' "$f") $f"; done | sort -rn | head -n 50;;
 load) [ -f "$2" ] || exit 2
   export NEXTBOARD_WORD=$4; O=$(backup load "$2" $3); R=$?

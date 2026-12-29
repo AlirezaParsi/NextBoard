@@ -48,6 +48,7 @@ phone third x; run load "$L" 0 wrong >/dev/null; r=$?; run load "$L" 0 >/dev/nul
 is "the right one does" "$(run load "$L" 0 'pass "w` $x' >/dev/null; echo $?) $(has | cut -c1-23)" "0 x one !two big3900000 a"
 cp "$L" "$W/cut"; truncate -s -9 "$W/cut"; head -c 5000 "$Z" > "$W/half"; phone bad x; r=; for f in "$W/cut" "$W/half" "$W/sd/Download/e.ttf" "$W/none"; do run load "$f" 1 'pass "w` $x' >/dev/null; r="$r$?"; done
 is "damaged ones and other files are refused" "$r $(has)" "3222 x | ok |"
+o=$(run report); R="$W/sd/Download/$o"; is "a report, without what is in clips" "$? $(grep -cE '^(NextBoard|Android) ' "$R") $(grep -cE 'evil|big big' "$R") $(grep -c '^log:' "$R")" "0 2 0 1"
 # short words and locks, which clips have since 1.0.7
 more() { $Y -I - "$NEXTBOARD_DIR" "$@" <<'P'
 import sqlite3, sys
@@ -78,7 +79,7 @@ unset NEXTBOARD_DEX TMPDIR
 # as from WebUI X, where Gboard's folder is hidden. The empty folder over it is only for this one process: it stops if others would get it too
 G=/data/data/com.google.android.inputmethod.latin; unset NEXTBOARD_DIR NEXTBOARD_STORAGE
 if [ -d $G ]; then
-  hidden=$(/data/data/com.termux/files/usr/bin/unshare -m --propagation private bash -c 'grep -q shared: /proc/self/mountinfo && exit 9; mount -t tmpfs none '$G' && [ ! -d '$G'/files ] && ASH_STANDALONE=1 PATH=/system/bin '${B:-/system/bin/env}' sh "$PWD/module/settings.sh" get'); code=$?
+  hidden=$(/data/data/com.termux/files/usr/bin/unshare -m --propagation private $BASH -c 'grep -q shared: /proc/self/mountinfo && exit 9; mount -t tmpfs none '$G' && [ ! -d '$G'/files ] && ASH_STANDALONE=1 PATH=/system/bin '${B:-/system/bin/env}' sh "$PWD/module/settings.sh" get'); code=$?
   is "from an app that does not see Gboard's folder" "$code $hidden" "0 $(run get)"
   is "and Gboard still has it" "$([ -d $G/files ] && echo yes)" yes
 fi

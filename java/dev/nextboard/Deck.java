@@ -65,6 +65,7 @@ final class Deck extends FrameLayout {
     /** In Gboard's toolbar; with a modifier on it is that one's name. */
     private KeysButton button;
     private Result result;
+    final Again again;
     /** What our button in Gboard's bar is: one of the tools, by its name in English, or [FIRST]. */
     String bar = FIRST;
     static final String FIRST = "NextBoard", SMILES = "Emoji";
@@ -117,6 +118,7 @@ final class Deck extends FrameLayout {
         scan = new Scan(this);
         emoji = new Emoji(ime);
         terminal = new Terminal(this);
+        again = new Again(this);
         calc = new Calc(this);
         back = new Back(ime, this::goBack);
         try {
@@ -159,7 +161,7 @@ final class Deck extends FrameLayout {
     @Override protected void onWindowVisibilityChanged(int v) {
         super.onWindowVisibilityChanged(v);
         if (v == VISIBLE) { postDelayed(this::matchColor, 300); postDelayed(this::again, 250); clips.back(); }
-        else { busy = false; cover.setVisibility(GONE); show(-1); editor.detach(); keys.release(); result.show(null, null); emoji.back(); }
+        else { busy = false; cover.setVisibility(GONE); show(-1); editor.detach(); keys.release(); result.show(null, null, null); emoji.back(); again.clear(); }
     }
 
     /** The keyboard went away in the middle of an edit: nothing is lost. */
@@ -285,6 +287,7 @@ final class Deck extends FrameLayout {
     /** A short tap on one of the buttons we take over ends for Gboard as no tap. A long one, to move the button, stays Gboard's. */
     private MotionEvent touched(MotionEvent e) {
         int x = (int) e.getX(), y = (int) e.getY();
+        if (open < 0 && !busy && gboard != null) again.touched(e);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_OUTSIDE: terminal.outside(); keys.nothing(); break;
             case MotionEvent.ACTION_DOWN:
