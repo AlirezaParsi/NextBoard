@@ -12,7 +12,10 @@ web --es lang en --es page typing --es js "ctrla=[...document.querySelectorAll('
 tap() { echo "[...document.querySelectorAll('button')].find(x=>x.innerText.startsWith('$1')).click();"; }
 web --es lang en --es page typing --es js "$(tap '7 days')$(tap Calculator)$(tap Ctrl+A)$(tap 'Turn it on')"
 web --es lang en --es page backup --es js "i=document.querySelector('#page-backup input');i.value='it\\'s \$x';$(tap 'Save to')"
-web --es lang en --es page backup --es js "$(tap 'Write a report')"
+# what comes of it stands below the button and above the tabs, and nothing jumps
+seen() { echo "setTimeout(()=>{const e=[...document.querySelectorAll('.say')].find(x=>!x.hidden).getBoundingClientRect(),r=$2.getBoundingClientRect(),n=document.querySelector('nav').getBoundingClientRect();run('seen $1 '+(e.top>=r.bottom&&e.bottom<=n.top))},900)"; }
+web --es lang en --es page backup --es js "scrollTo(0,9999);$(tap 'Write a report')$(seen report report)"; sleep 0.6; $K shot $O/en-report.png
+web --es lang en --es page symbols --es js "window.ksu=undefined;const w=pages.symbols.querySelector('.row');w.click();setTimeout(()=>{window.ksu={exec:()=>{}}},300)"; sleep 0.6; $K shot $O/en-lost.png
 web --es lang fa --es page backup --es js "document.querySelector('#page-backup .row').click();i=document.querySelectorAll('#page-backup input')[1];i.value='wrong';document.querySelectorAll('#page-backup .main')[1].click()"; $K shot $O/fa-wrong.png
 web --es lang en --es page backup --es js "r=document.querySelectorAll('#page-backup [aria-expanded]')[1];r.click();f=r.nextSibling;f.querySelector('[role=switch]').click();f.querySelector('.main').click()"
 web --es lang en --es page look --es js "document.querySelector('#about').click();$(tap Channel)"
@@ -24,5 +27,6 @@ asked "a password with quotes" "save 'it'\\''s \$x'"
 asked "bring one back with a password" "load '/data/media/0/Download/NextBoard backup 2026-12-28 18.30.locked' 0 'wrong'"
 asked "bring one back with the settings" "load '/data/media/0/Download/NextBoard backup 2026-12-22 01.10.zip' 1"
 asked "a link, from the sign on top" "open 'https://t.me/NextBoard_Module'"
+asked "the report's name is in view, below the button" "seen report true"
 grep -qE "root: *report$" $O/asked.txt && echo "good a report" || echo "BAD  a report"
 grep -qE "Uncaught|SyntaxError" $O/asked.txt && { echo "BAD  the page has errors"; grep -E "Uncaught|SyntaxError" $O/asked.txt; }; exit 0

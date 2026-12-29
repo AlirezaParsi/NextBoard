@@ -27,8 +27,12 @@ h1 { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 24px; 
 h1 img { width: 32px; height: 32px; }
 h2 { margin: 24px 4px 8px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--second); }
 .note { margin: 8px 4px 0; font-size: 14px; line-height: 20px; color: var(--third); }
-.say { margin: 0 0 16px; padding: 12px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
-#bad { color: var(--bad); }
+/* below the card that was tapped; when that is out of view, above the switch between the pages */
+.say { position: sticky; bottom: calc(var(--bottom) + 88px); display: flex; gap: 12px; margin: 8px 0 0; padding: 12px 16px; border-radius: 16px; background: var(--key); overflow-wrap: anywhere; }
+header + .say { margin: 0 0 16px; }
+.say svg { flex: none; color: var(--accent); }
+.say small { display: block; font-size: 14px; line-height: 20px; color: var(--second); }
+#bad svg { color: var(--bad); }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 .card + .card { margin-top: 12px; }
 .long { max-height: 344px; overflow-y: auto; }
@@ -120,7 +124,19 @@ const run = args => new Promise((ok, no) => {
   window[name] = (code, out) => { delete window[name]; code === 0 ? ok(out || '') : no(code); };
   ksu.exec('sh /data/adb/modules/nextboard/settings.sh ' + args, '{}', name);
 });
-const tell = (id, s) => { for (const x of ['bad', 'good']) { $(x).hidden = x !== id || !s; if (x === id) $(x).textContent = s; } if (s) scrollTo({ top: 0, behavior: 'smooth' }); };
+let near = null; // the card that was tapped last
+addEventListener('click', e => { near = e.target.closest('main .card, main .two') || near; }, true);
+function tell(id, s, more = '') {
+  for (const x of ['bad', 'good']) $(x).hidden = x !== id || !s;
+  if (!s) return;
+  const e = $(id), text = make('span', '', s);
+  if (more) text.append(make('small', '', more));
+  e.replaceChildren(icon(id), text);
+  if (!near || near.closest('[hidden]')) { document.querySelector('header').after(e); return; }
+  near.after(e);
+  const under = near.getBoundingClientRect().bottom + e.offsetHeight + 16 - document.querySelector('nav').getBoundingClientRect().top;
+  if (under > 0 && under < innerHeight / 2) scrollBy({ top: under, behavior: 'smooth' });
+}
 const lost = () => tell('bad', say('Not saved. Open this page from your root app, with Gboard installed', 'ذخیره نشد. این صفحه را از برنامهٔ روت باز کنید و جی‌بورد هم نصب باشد'));
 
 // ---- the parts
@@ -132,6 +148,8 @@ const SVG = {
   backup: '<path d="M12 3.5v10.5M8 10.2l4 4 4-4M4 15.5v2.5q0 2.5 2.5 2.5h11q2.5 0 2.5-2.5v-2.5"/>',
   calc: '<rect x="4.5" y="3" width="15" height="18" rx="2.8"/><path d="M8.3 7.5h7.4M8.5 12.5v.1M12 12.5v.1M15.5 12.5v.1M8.5 16.7v.1M12 16.7v.1M15.5 16.7v.1"/>',
   about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.7v.1"/>',
+  good: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7 5.3-5.6"/>',
+  bad: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.3M12 16.2v.1"/>',
   out: '<path d="M8 16.5l8.5-9M9.5 7.5h7v7"/>',
   edit: '<path d="M9.3 4.5h5.4M12 4.5v15M9.3 19.5h5.4M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
 };
@@ -299,7 +317,7 @@ card('backup').append(make('div', 'form', make('p', '', say('One text file in Do
   'یک فایل متنی در Download تا همراه توضیحتان بفرستید: نسخه‌ها، تنظیمات، ماژول‌های Zygisk و خطاها. نه کلیپی در آن هست و نه چیزی که تایپ کرده‌اید. کیبورد برای آن از نو باز می‌شود. پیش از فرستادن نگاهی به آن بیندازید.')), report));
 report.onclick = () => {
   report.classList.add('wait');
-  run('report').then(out => tell('good', say('In Download now:', 'حالا در Download است:') + ' ' + out.trim()), refused).then(() => report.classList.remove('wait'));
+  run('report').then(out => tell('good', say('In Download now:', 'حالا در Download است:'), out.trim()), refused).then(() => report.classList.remove('wait'));
 };
 const refused = code => tell('bad', code === 2 ? say('This file is no backup, or it is damaged', 'این فایل پشتیبان نیست یا خراب شده است') : code === 3 ? say('Wrong password', 'رمز درست نیست')
   : code === 4 ? say('Open the keyboard once first, then try again', 'اول یک بار کیبورد را باز کنید و دوباره امتحان کنید') : say('It did not work. Is there enough free storage?', 'نشد. جای خالی کافی در حافظه هست؟'));
@@ -307,7 +325,7 @@ const much = out => { const [clips, pictures] = out.trim().split(' '); return sa
 const size = n => { const mb = n / 1048576, s = mb < 1 ? Math.ceil(n / 1024) : mb.toFixed(mb < 10 ? 1 : 0); return new Intl.NumberFormat(known, { style: 'unit', unit: mb < 1 ? 'kilobyte' : 'megabyte' }).format(s); };
 keep.onclick = () => {
   keep.classList.add('wait');
-  run('save' + (word.value ? ' ' + quote(word.value) : '')).then(out => { word.value = ''; tell('good', say('Saved.', 'ذخیره شد:') + ' ' + much(out)); return list(); }, refused).then(() => keep.classList.remove('wait'));
+  run('save' + (word.value ? ' ' + quote(word.value) : '')).then(out => { word.value = ''; tell('good', say('Saved.', 'ذخیره شد:'), much(out)); return list(); }, refused).then(() => keep.classList.remove('wait'));
 };
 const list = () => run('saved').then(out => {
   const rows = out.split('\n').map(l => /^(\d+) (\d+) (.+)$/.exec(l)).filter(Boolean);
@@ -321,7 +339,7 @@ const list = () => run('saved').then(out => {
     go.onclick = () => {
       if (locked && !i.value) { i.focus(); return; }
       go.classList.add('wait');
-      run('load ' + quote(path) + ' ' + choices + (locked ? ' ' + quote(i.value) : '')).then(out => { tell('good', say('Added.', 'اضافه شد:') + ' ' + much(out)); form.hidden = true; b.setAttribute('aria-expanded', false); if (choices) return get(); }, refused).then(() => go.classList.remove('wait'));
+      run('load ' + quote(path) + ' ' + choices + (locked ? ' ' + quote(i.value) : '')).then(out => { tell('good', say('Added.', 'اضافه شد:'), much(out)); form.hidden = true; b.setAttribute('aria-expanded', false); if (choices) return get(); }, refused).then(() => go.classList.remove('wait'));
     };
     const form = make('div', 'form', ...locked ? [box] : [], both, go);
     form.hidden = true;
