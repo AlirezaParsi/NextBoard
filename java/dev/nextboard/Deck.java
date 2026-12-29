@@ -73,6 +73,7 @@ final class Deck extends FrameLayout {
     /** Tools of ours that Gboard's own buttons open too, and which of those the user has in its bar already. */
     private static final Map<String, String> SAME = Map.of("Clipboard", Gboard.CLIPBOARD, "Edit", Gboard.EDIT, "Scan", Gboard.SCAN, SMILES, Gboard.EMOJI);
     private Set<String> has = Set.of();
+    private boolean words = true;
     private void inBar() { Set<String> now = gboard == null ? null : gboard.inBar(Set.copyOf(SAME.values())); if (now != null) has = now; }
     /** The one that would be there twice: the user is asked. */
     private String twice;
@@ -214,6 +215,7 @@ final class Deck extends FrameLayout {
         under = sum ? strip : null;
         if (sum && strip.getAlpha() != 0) strip.setAlpha(0);
         if (strip == null) return true;
+        if (words != (words = gboard.suggests()) && !words) post(this::inBar); // its buttons are back
         int wide = button.width();
         Rect r = Gboard.at(strip);
         boolean mirrored = strip.getLayoutDirection() == LAYOUT_DIRECTION_RTL;

@@ -96,11 +96,11 @@ public class Stand extends Activity {
                 String[] ids = { "key_pos_space", "key_pos_del", "key_pos_ime_action" };
                 int[] fills = { letter, delete, enter };
                 for (int i = 0; i < 3; i++) {
-                    View v = new View(me);
+                    FrameLayout v = new FrameLayout(me); // enter is painted by a view in it
                     v.setId(getTargetContext().getResources().getIdentifier(ids[i], "id", getTargetContext().getPackageName()));
                     GradientDrawable d = new GradientDrawable();
                     d.setColor(fills[i]); d.setCornerRadius(20);
-                    v.setBackground(new InsetDrawable(d, 6, 8, 6, 8));
+                    if (i < 2) v.setBackground(new InsetDrawable(d, 6, 8, 6, 8)); else { View face = new View(me); face.setBackground(d); FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-1, -1); p.setMargins(6, 8, 6, 8); v.addView(face, p); }
                     v.layout(300 * i, 700, 300 * i + 280, 830);
                     k.addView(v, new FrameLayout.LayoutParams(280, 130));
                 }
@@ -161,6 +161,11 @@ public class Stand extends Activity {
             tap("No"); tap("Calculator");
             check("not added, and others without a question", d.bar.equals("Calculator"));
             on(() -> { strip.removeAllViews(); strip.addView(words, 100, 100); d.show(-1); d.show(Deck.ALL); return 0; });
+            on(() -> { d.show(-1); return 0; }); SystemClock.sleep(150);
+            on(() -> { strip.removeAllViews(); its.setContentDescription("Scan Text"); strip.addView(its, 100, 100); return 0; }); SystemClock.sleep(300);
+            on(() -> { strip.removeAllViews(); strip.addView(words, 100, 100); d.show(Deck.ALL); return 0; });
+            View scan = find("Scan"); on(scan::performLongClick); find("Gboard has Scan in the bar already. Add it again?"); tap("No"); tap("Done");
+            on(() -> { d.show(-1); strip.removeAllViews(); its.setContentDescription("Text editing"); strip.addView(its, 100, 100); d.show(Deck.ALL); strip.removeAllViews(); strip.addView(words, 100, 100); d.show(-1); d.show(Deck.ALL); return 0; });
             View edit = find("Edit"); on(edit::performLongClick); find("Gboard has Edit in the bar already. Add it again?");
             check("also while suggestions stand there", d.bar.equals("Calculator"));
             tap("Add");

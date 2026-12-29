@@ -85,13 +85,27 @@ final class Gboard {
     /** The color of this key, see-through in some themes. 0: it is not there or has none. */
     int fill(String id) {
         View v = named(id);
-        if (v == null || v.getBackground() == null) return 0;
+        if (v == null) return 0;
         Bitmap one = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(one);
         c.translate(-v.getWidth() / 2, -v.getHeight() / 2);
-        v.getBackground().setBounds(0, 0, v.getWidth(), v.getHeight()); // as it does itself before it draws
-        try { v.getBackground().draw(c); } catch (IllegalArgumentException e) { return 0; } // a picture that only the screen can draw
+        try { faces(v, c); } catch (RuntimeException e) { return 0; } // a picture that only the screen can draw
         return one.getPixel(0, 0);
+    }
+    /** Without what is written on them. The enter key has its color in a view of its own. */
+    private static void faces(View v, Canvas c) {
+        if (v.getBackground() != null) {
+            v.getBackground().setBounds(0, 0, v.getWidth(), v.getHeight()); // as it does itself before it draws
+            v.getBackground().draw(c);
+        }
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+            View in = ((ViewGroup) v).getChildAt(i);
+            if (in.getVisibility() != View.VISIBLE) continue;
+            c.save();
+            c.translate(in.getLeft(), in.getTop());
+            faces(in, c);
+            c.restore();
+        }
     }
 
     /** Its own clipboard. */
@@ -163,10 +177,11 @@ final class Gboard {
         for (int i = 0; i < p.getChildCount(); i++) if (p.getChildAt(i) instanceof LinearLayout && p.getChildAt(i).isShown()) return (LinearLayout) p.getChildAt(i);
         return null;
     }
+    boolean suggests() { return named("softkey_holder_fixed_candidates") != null; }
     /** Which of these buttons the user has in its bar. Null: suggestions stand there now, or nothing. */
     Set<String> inBar(Set<String> buttons) {
         View strip = strip();
-        if (strip == null || named("softkey_holder_fixed_candidates") != null) return null;
+        if (strip == null || suggests()) return null;
         Set<String> has = new HashSet<>();
         for (String b : buttons) if (find(strip, v -> v.isClickable() && is(v, b)) != null) has.add(b);
         return has;
