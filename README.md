@@ -75,14 +75,16 @@ pictures work as well.
 Esc, Tab, Ctrl, Alt, Shift, Win, Home, End, PgUp, PgDn, arrows and F1 to F12. Tap Ctrl, go back to the letters, press C, and it is Ctrl+C. For
 Termux, remote desktops, code editors and everything else that was made for a real keyboard.
 
-In Termux, Select all on the Edit page takes the whole line you are typing. Delete it, or type or paste over it.
+In Termux, Select all on the Edit page takes the whole line you are typing. Delete it, or type or paste over it. In Moonlight and other
+remote desktop apps, the Edit page sends standard PC shortcuts (`Ctrl+A`, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Ctrl+Z`, `Ctrl+Y`).
 
 <br>
 
 <img src="art/show/termux.png" alt="Gboard finishes your words in Termux. Suggestions above the keys while a command is typed">
 
-In Termux Gboard only gives you letters. With NextBoard you can have its word suggestions there, with or without correction. It is off until you
-want it.
+In Termux, Moonlight and its forks (`com.limelight*`), or any extra terminal and remote app you choose on the settings page, Gboard normally
+only gives you letters. With NextBoard you can have its word suggestions there, with or without correction, and you can also limit or
+auto-open the PC keys page for specific apps. It is off until you want it.
 
 <br>
 
@@ -125,7 +127,9 @@ powers, π and sin too.
 | Words typed in the wrong language | Delete and type again | One tap types them again |
 | Ctrl, Alt, Esc, Tab, F1 to F12 | No | One tap away |
 | QR codes and barcodes | No | From the camera, a picture or the screen |
-| Word suggestions in Termux | No | Yes, if you like |
+| Word suggestions in Termux, Moonlight and custom apps | No | Yes, if you like |
+| Endless spacebar cursor | No | Yes |
+| Per-app PC keys button and auto-open | No | Yes |
 | Symbols | The common ones | All your phone can draw, with search |
 | Emoji where an app refuses them | No | Yes |
 | Your own font and emoji set | No | Yes |

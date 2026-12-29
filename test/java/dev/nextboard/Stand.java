@@ -1097,10 +1097,301 @@ public class Stand extends Activity {
             deck.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("DELETE FROM clips WHERE text='ls -la'"); } }).get();
         }
 
+        /** Moonlight and its forks (com.limelight*): suggestions via KEYCODE_DEL and KEYCODE_ENTER, native PC Edit shortcuts, and Android clipboard chip paste. */
+        private void moonlight(Deck deck) throws Exception {
+            File conf = new File(getTargetContext().getFilesDir(), "nextboard.conf");
+            EditorInfo ml = new EditorInfo(), fork = new EditorInfo(), smart = new EditorInfo(), field = new EditorInfo(), tx = new EditorInfo();
+            ml.packageName = "com.limelight";
+            fork.packageName = "com.limelight.noir";
+            smart.packageName = "com.limelight.zenith";
+            smart.inputType = android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE;
+            smart.imeOptions = EditorInfo.IME_ACTION_NONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN;
+            field.packageName = "com.limelight.zenith";
+            field.inputType = android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI;
+            tx.packageName = "com.termux";
+            check("moonlight package matching",
+                Terminal.is(ml) && Terminal.isMoonlight(ml)
+                && Terminal.is(fork) && Terminal.isMoonlight(fork)
+                && !Terminal.is(smart) && !Terminal.isMoonlight(smart) && Terminal.isMoonlightSmart(smart)
+                && !Terminal.is(field) && !Terminal.isMoonlight(field) && !Terminal.isMoonlightSmart(field)
+                && Terminal.is(tx) && !Terminal.isMoonlight(tx));
+
+            StringBuilder text = new StringBuilder();
+            StringBuilder events = new StringBuilder();
+            int[] at = { 0 };
+            boolean[] badCtrl = { false };
+            InputConnection fake = new BaseInputConnection(deck, false) {
+                @Override public boolean commitText(CharSequence s, int n) {
+                    String str = s.toString();
+                    for (int i = 0; i < str.length(); i++) {
+                        char ch = str.charAt(i);
+                        if (ch == 127 || ch == 5 || ch == 21 || ch == '\n' || ch == '\r') badCtrl[0] = true;
+                        text.insert(at[0]++, ch);
+                    }
+                    return true;
+                }
+                @Override public boolean sendKeyEvent(android.view.KeyEvent e) {
+                    if (e.getAction() != android.view.KeyEvent.ACTION_DOWN || android.view.KeyEvent.isModifierKey(e.getKeyCode())) return true;
+                    if (e.isCtrlPressed()) {
+                        events.append("Ctrl+").append(android.view.KeyEvent.keyCodeToString(e.getKeyCode())).append(' ');
+                        return true;
+                    }
+                    switch (e.getKeyCode()) {
+                        case android.view.KeyEvent.KEYCODE_DEL:
+                            if (at[0] > 0) { int d = at[0] - text.offsetByCodePoints(at[0], -1); text.delete(at[0] - d, at[0]); at[0] -= d; }
+                            events.append("DEL ");
+                            break;
+                        case android.view.KeyEvent.KEYCODE_ENTER:
+                            text.insert(at[0]++, '\n');
+                            events.append("ENTER ");
+                            break;
+                        case android.view.KeyEvent.KEYCODE_DPAD_LEFT:
+                            if (at[0] > 0) at[0] = text.offsetByCodePoints(at[0], -1);
+                            break;
+                        case android.view.KeyEvent.KEYCODE_DPAD_RIGHT:
+                            if (at[0] < text.length()) at[0] = text.offsetByCodePoints(at[0], 1);
+                            break;
+                    }
+                    return true;
+                }
+            };
+
+            java.nio.file.Files.write(conf.toPath(), "term=1\n".getBytes());
+            String firstInfo = on(() -> {
+                Terminal.Line was = deck.terminal.line;
+                Object[] a = { fake, fork, false, null };
+                java.lang.reflect.Field last = Reflect.field(Deck.class, "last");
+                last.set(null, deck);
+                Terminal.first(me.ime, a);
+                last.set(null, null);
+                deck.terminal.line = was;
+                EditorInfo out = (EditorInfo) a[1];
+                int need = EditorInfo.IME_FLAG_NO_ENTER_ACTION | EditorInfo.IME_FLAG_NO_FULLSCREEN | EditorInfo.IME_FLAG_NO_EXTRACT_UI;
+                return (a[0] instanceof Terminal.Line && ((Terminal.Line) a[0]).moonlight) + " " + ((out.imeOptions & need) == need);
+            });
+            conf.delete();
+            check("moonlight Terminal.first sets moonlight line and no-fullscreen flags: " + firstInfo, firstInfo.equals("true true"));
+
+            Terminal.Line l = on(() -> new Terminal.Line(deck, fake, () -> { }, true));
+            for (String s : new String[] { "h", "he", "hel" }) l.setComposingText(s, 1);
+            l.commitText("hello ", 1);
+            l.setComposingText("teh", 1); l.beginBatchEdit(); l.commitText("the", 1); l.commitText(" ", 1); l.endBatchEdit();
+            String fixed = text.toString();
+            l.beginBatchEdit(); l.deleteSurroundingText(4, 0); l.commitText("teh ", 1); l.endBatchEdit();
+            String undone = text.toString();
+            l.commitText("a\r\nb\nc", 1);
+            String lines = text.toString();
+            l.deleteSurroundingText(1, 0);
+            l.deleteSurroundingTextInCodePoints(1, 0);
+            String afterDel = text.toString();
+            android.content.ClipboardManager board = me.getSystemService(android.content.ClipboardManager.class);
+            on(() -> { board.setPrimaryClip(android.content.ClipData.newPlainText("NextBoard", "one\ntwo")); return 0; });
+            l.performContextMenuAction(android.R.id.paste);
+            String afterPaste = text.toString();
+            check("moonlight typing, correction, newlines, delete, and chip paste: " + fixed + " | " + undone + " | " + afterPaste + " | bad=" + badCtrl[0],
+                !badCtrl[0] && fixed.equals("hello the ") && undone.equals("hello teh ") && lines.equals("hello teh a\nb\nc") && afterDel.equals("hello teh a\nb") && afterPaste.equals("hello teh a\nbone\ntwo"));
+
+            // Edit page native PC shortcuts, Select stays selection mode (even with enter=1), and Ctrl+A passthrough in Moonlight
+            EditorInfo mlText = Emoji.copy(fork);
+            mlText.inputType = android.text.InputType.TYPE_CLASS_TEXT;
+            events.setLength(0);
+            java.nio.file.Files.write(conf.toPath(), "ctrla=1\nenter=1\n".getBytes());
+            on(() -> { Keys.start(me.ime, l, mlText, false); deck.show(1); return 0; });
+            for (String b : new String[] { "Select all", "Cut", "Copy", "Paste", "Undo", "Redo", "Select" }) tap(b);
+            boolean mlSelectLit = on(() -> find(deck, "Select").isSelected());
+            boolean noFakeAll = !on(() -> deck.keys.all());
+            on(() -> { deck.show(2); return 0; });
+            tap("Ctrl");
+            on(() -> { me.ime.getCurrentInputConnection().commitText("a", 1); return 0; });
+            SystemClock.sleep(150);
+            // Ctrl+Space and Turkish letters map to matching computer keys
+            tap("Ctrl");
+            on(() -> { me.ime.getCurrentInputConnection().commitText(" ", 1); return 0; });
+            SystemClock.sleep(150);
+            boolean turkishOk = Keys.onComputer('ı') == 'i' && Keys.onComputer('İ') == 'I'
+                && Keys.onComputer('ğ') == '[' && Keys.onComputer('ü') == ']'
+                && Keys.onComputer('ş') == ';' && Keys.onComputer('ö') == ',' && Keys.onComputer('ç') == '.';
+            conf.delete();
+            on(() -> { deck.show(-1); l.forget(); return 0; });
+            String ev = events.toString().trim();
+            check("moonlight edit shortcuts, select stays selection, native ctrl+a, ctrl+space, and turkish map: " + ev,
+                noFakeAll && mlSelectLit && turkishOk && ev.equals("Ctrl+KEYCODE_A Ctrl+KEYCODE_X Ctrl+KEYCODE_C Ctrl+KEYCODE_V Ctrl+KEYCODE_Z Ctrl+KEYCODE_Y Ctrl+KEYCODE_A Ctrl+KEYCODE_SPACE"));
+
+            // Zenith smartKeyboard mode: no Terminal.Line wrapping, Edit shortcuts work, Select stays selection, and paste=1 commits text directly (including newlines)
+            events.setLength(0);
+            StringBuilder smartText = new StringBuilder();
+            InputConnection smartFake = new BaseInputConnection(deck, false) {
+                @Override public boolean commitText(CharSequence s, int n) { smartText.append(s); return true; }
+                @Override public boolean sendKeyEvent(android.view.KeyEvent e) {
+                    if (e.getAction() != android.view.KeyEvent.ACTION_DOWN || android.view.KeyEvent.isModifierKey(e.getKeyCode())) return true;
+                    if (e.isCtrlPressed()) events.append("Ctrl+").append(android.view.KeyEvent.keyCodeToString(e.getKeyCode())).append(' ');
+                    else if (e.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER) events.append("ENTER ");
+                    return true;
+                }
+            };
+            java.nio.file.Files.write(conf.toPath(), "paste=1\nenter=1\n".getBytes());
+            on(() -> { Keys.start(me.ime, smartFake, smart, false); deck.show(1); return 0; });
+            for (String b : new String[] { "Select all", "Copy", "Paste", "Select" }) tap(b);
+            boolean smartSelectLit = on(() -> find(deck, "Select").isSelected());
+            on(() -> { deck.clips.write("clip\nline"); return 0; });
+            SystemClock.sleep(150);
+            conf.delete();
+            on(() -> { deck.show(-1); return 0; });
+            check("moonlight smart keyboard edit shortcuts, select stays selection, and paste=1 direct commit: " + events.toString().trim() + " | " + smartText,
+                smartSelectLit && events.toString().trim().equals("Ctrl+KEYCODE_A Ctrl+KEYCODE_C Ctrl+KEYCODE_V") && smartText.toString().equals("clip\nline"));
+
+            // Custom package lists from Web UI: term_apps, remote_apps, keys_apps, keys_only, keys_auto
+            EditorInfo customTerm = new EditorInfo(), customRemote = new EditorInfo(), other = new EditorInfo();
+            customTerm.packageName = "org.connectbot";
+            customRemote.packageName = "com.realvnc.viewer.android";
+            other.packageName = "com.example.chat";
+            java.nio.file.Files.write(conf.toPath(), "term_apps=org.connectbot\nremote_apps=com.realvnc.*\nkeys_apps=com.realvnc.*,com.limelight*\nkeys_only=1\nkeys_auto=1\n".getBytes());
+            boolean customMatch = Terminal.matches("com.realvnc.viewer.android", "com.realvnc.*, com.limelight*")
+                && !Terminal.matches("com.example.chat", "com.realvnc.*, com.limelight*")
+                && Terminal.is(me.ime, customTerm) && !Terminal.isMoonlight(me.ime, customTerm)
+                && Terminal.is(me.ime, customRemote) && Terminal.isMoonlight(me.ime, customRemote)
+                && !Terminal.is(me.ime, other) && !Terminal.isMoonlight(me.ime, other);
+            boolean keysPerApp = on(() -> {
+                Keys.start(me.ime, fake, other, false);
+                deck.watchApp();
+                boolean hiddenOther = !deck.keysShown() && !deck.isOpen(2);
+                Keys.start(me.ime, new BaseInputConnection(deck, false), customRemote, false);
+                deck.watchApp();
+                boolean shownRemote = deck.keysShown();
+                return hiddenOther && shownRemote;
+            });
+            SystemClock.sleep(100);
+            boolean autoOpened = on(() -> deck.isOpen(2));
+            conf.delete();
+            on(() -> { deck.show(-1); Keys.start(me.ime, fake, other, false); deck.watchApp(); return 0; });
+            check("custom term_apps, remote_apps, and per-app PC keys interface", customMatch && keysPerApp && autoOpened);
+
+            // Floating keyboard: a hidden docked keyboard_holder before a visible floating one with the same id
+            boolean floatingFound = on(() -> {
+                int id = me.getResources().getIdentifier("keyboard_holder", "id", me.getPackageName());
+                FrameLayout root = new FrameLayout(me);
+                View docked = new View(me); docked.setId(id); docked.setVisibility(View.GONE);
+                View floating = new View(me); floating.setId(id);
+                root.addView(docked); root.addView(floating);
+                root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+                root.layout(0, 0, 1080, 1000);
+                // attach temporarily so isShown() is true
+                ViewGroup parent = (ViewGroup) deck.getParent();
+                parent.addView(root, new FrameLayout.LayoutParams(500, 400));
+                root.measure(View.MeasureSpec.makeMeasureSpec(500, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY));
+                root.layout(100, 100, 600, 500);
+                floating.layout(0, 0, 500, 400);
+                View found = new Gboard(me, root).named("keyboard_holder");
+                root.setScaleX(0.75f);
+                root.setScaleY(0.8f);
+                Rect scaled = Gboard.at(floating);
+                boolean scaleOk = Math.abs(Gboard.scaleX(floating) - 0.75f) < 0.02f
+                    && Math.abs(Gboard.scaleY(floating) - 0.8f) < 0.02f
+                    && Math.abs(scaled.width() - 375) <= 2
+                    && Math.abs(scaled.height() - 320) <= 2;
+                parent.removeView(root);
+                return found == floating && scaleOk;
+            });
+            check("floating keyboard finds visible keyboard_holder and accounts for ancestor scaling", floatingFound);
+
+            // SpaceCursor: short tap & vertical drag pass through, horizontal drag cancels Gboard and streams DPAD keys with active modifiers
+            StringBuilder scLog = new StringBuilder();
+            int[] scMods = { 0 };
+            InputConnection scFake = new BaseInputConnection(deck, false) {
+                @Override public boolean sendKeyEvent(android.view.KeyEvent e) {
+                    int code = e.getKeyCode();
+                    if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                        if (code == android.view.KeyEvent.KEYCODE_CTRL_LEFT) { scMods[0]++; scLog.append("CTRL_DN "); }
+                        else if (code == android.view.KeyEvent.KEYCODE_DPAD_LEFT) scLog.append(e.isCtrlPressed() ? "C_L " : "L ");
+                        else if (code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) scLog.append(e.isCtrlPressed() ? "C_R " : "R ");
+                    } else if (e.getAction() == android.view.KeyEvent.ACTION_UP && code == android.view.KeyEvent.KEYCODE_CTRL_LEFT) {
+                        scMods[0]--; scLog.append("CTRL_UP ");
+                    }
+                    return true;
+                }
+            };
+            boolean[] scPass = { false };
+            int[] scCenter = new int[2];
+            boolean passThroughOk = on(() -> {
+                ViewGroup parent = (ViewGroup) deck.getParent();
+                int spaceId = me.getResources().getIdentifier("key_pos_space", "id", me.getPackageName());
+                View space = new View(me);
+                space.setId(spaceId);
+                parent.addView(space, new FrameLayout.LayoutParams(600, 120));
+                space.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(120, View.MeasureSpec.EXACTLY));
+                space.layout(200, 1000, 800, 1120);
+                Rect box = Gboard.at(space);
+                scCenter[0] = box.centerX();
+                scCenter[1] = box.centerY();
+                Gboard gb = new Gboard(me, parent);
+                Keys.start(me.ime, scFake, smart, false);
+                long t = SystemClock.uptimeMillis();
+                // 1) Short tap passes through untouched
+                MotionEvent d1 = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, scCenter[0], scCenter[1], 0);
+                MotionEvent u1 = MotionEvent.obtain(t, t + 40, MotionEvent.ACTION_UP, scCenter[0] + 2, scCenter[1], 0);
+                boolean tapOk = deck.spaceCursor.onTouch(d1, gb, true) == d1 && deck.spaceCursor.onTouch(u1, gb, true) == u1;
+                d1.recycle(); u1.recycle();
+                // 2) Vertical swipe passes through untouched
+                MotionEvent d2 = MotionEvent.obtain(t + 60, t + 60, MotionEvent.ACTION_DOWN, scCenter[0], scCenter[1], 0);
+                MotionEvent m2 = MotionEvent.obtain(t + 60, t + 90, MotionEvent.ACTION_MOVE, scCenter[0], scCenter[1] - deck.dp(24), 0);
+                MotionEvent u2 = MotionEvent.obtain(t + 60, t + 110, MotionEvent.ACTION_UP, scCenter[0], scCenter[1] - deck.dp(30), 0);
+                boolean vertOk = deck.spaceCursor.onTouch(d2, gb, true) == d2 && deck.spaceCursor.onTouch(m2, gb, true) == m2 && deck.spaceCursor.onTouch(u2, gb, true) == u2;
+                d2.recycle(); m2.recycle(); u2.recycle();
+                // 3) Horizontal drag with Ctrl cancels Gboard and starts streaming
+                deck.show(2);
+                return tapOk && vertOk;
+            });
+            tap("Ctrl");
+            on(() -> { deck.show(-1); return 0; });
+            boolean dragOk = on(() -> {
+                ViewGroup parent = (ViewGroup) deck.getParent();
+                Gboard gb = new Gboard(me, parent);
+                long t = SystemClock.uptimeMillis();
+                MotionEvent d = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, scCenter[0], scCenter[1], 0);
+                float x1 = scCenter[0] - deck.dp(10);
+                MotionEvent m1 = MotionEvent.obtain(t, t + 20, MotionEvent.ACTION_MOVE, x1, scCenter[1], 0);
+                boolean ok1 = deck.spaceCursor.onTouch(d, gb, true) == d;
+                MotionEvent out1 = deck.spaceCursor.onTouch(m1, gb, true);
+                boolean ok2 = out1 != null && out1 != m1 && out1.getActionMasked() == MotionEvent.ACTION_CANCEL;
+                if (out1 != null && out1 != m1) out1.recycle();
+                // Scrub further left by 20dp -> 2 more left steps
+                float x2 = x1 - deck.dp(20);
+                MotionEvent m2 = MotionEvent.obtain(t, t + 40, MotionEvent.ACTION_MOVE, x2, scCenter[1], 0);
+                boolean ok3 = deck.spaceCursor.onTouch(m2, gb, true) == null;
+                d.recycle(); m1.recycle(); m2.recycle();
+                return ok1 && ok2 && ok3;
+            });
+            int afterLeft = scLog.length();
+            // Holding finger stationary must emit zero extra steps
+            SystemClock.sleep(260);
+            boolean stationarySilent = scLog.length() == afterLeft;
+            // Reversing right by 10dp immediately emits a right step without crossing anchor
+            on(() -> {
+                ViewGroup parent = (ViewGroup) deck.getParent();
+                Gboard gb = new Gboard(me, parent);
+                long t = SystemClock.uptimeMillis();
+                float x3 = scCenter[0] - deck.dp(20);
+                MotionEvent m3 = MotionEvent.obtain(t, t, MotionEvent.ACTION_MOVE, x3, scCenter[1], 0);
+                MotionEvent u = MotionEvent.obtain(t, t + 20, MotionEvent.ACTION_UP, x3, scCenter[1], 0);
+                boolean ok3 = deck.spaceCursor.onTouch(m3, gb, true) == null;
+                boolean ok4 = deck.spaceCursor.onTouch(u, gb, true) == null;
+                m3.recycle(); u.recycle();
+                View space = parent.findViewById(me.getResources().getIdentifier("key_pos_space", "id", me.getPackageName()));
+                if (space != null) parent.removeView(space);
+                scPass[0] = ok3 && ok4;
+                return 0;
+            });
+            String scOut = scLog.toString().trim();
+            check("spacebar cursor scrubs linearly with movement, stops when stationary, reverses immediately, and releases Ctrl: " + scOut,
+                passThroughOk && dragOk && stationarySilent && scPass[0] && scMods[0] == 0
+                && scOut.equals("CTRL_DN C_L C_L C_L C_R CTRL_UP"));
+        }
+
         private void all() throws Exception {
             Context c = getTargetContext();
             Deck deck = open();
             terminal(deck);
+            moonlight(deck);
             EditText app = on(() -> new EditText(me));
             on(() -> { Keys.start(me.ime, app.onCreateInputConnection(new EditorInfo()), new EditorInfo(), false); return 0; });
             main.post(() -> { last = SystemClock.uptimeMillis(); beat.run(); });

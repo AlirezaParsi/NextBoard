@@ -17,9 +17,12 @@ import android.view.MotionEvent;
 import android.view.PixelCopy;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
@@ -33,6 +36,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -57,6 +61,7 @@ final class Deck extends FrameLayout {
     final Scan scan;
     private final Emoji emoji;
     final Terminal terminal;
+    final SpaceCursor spaceCursor;
     private final Calc calc;
     private final Back back;
     Gboard gboard;
@@ -95,15 +100,23 @@ final class Deck extends FrameLayout {
     static String say(String en, String fa) { String l = Locale.getDefault().getLanguage(); return l.equals("fa") ? fa : l.equals("en") ? en : Words.in(l, en); }
 
     private static Deck last;
-    static void attach(InputMethodService ime) {
+    static boolean attach(InputMethodService ime) {
         try {
+            if (ime.getWindow() == null || ime.getWindow().getWindow() == null) return false;
             // Android makes the keyboard anew now and then: the one before must not save what is copied a second time
-            if (last != null) { last.clips.end(); last.work.shutdown(); }
+            if (last != null) {
+                Deck old = last;
+                last = null;
+                if (old.getParent() instanceof ViewGroup) ((ViewGroup) old.getParent()).removeView(old);
+                old.clips.end();
+                old.work.shutdown();
+            }
             Deck d = last = new Deck(ime);
             d.add();
             d.watchTouches();
             Log.i(Start.TAG, "in, build " + Build.ID);
-        } catch (Throwable e) { Log.e(Start.TAG, "attach", e); }
+            return true;
+        } catch (Throwable e) { Log.e(Start.TAG, "attach", e); return false; }
     }
 
     static Deck of(InputMethodService ime) { return last != null && last.ime == ime ? last : null; }
@@ -119,6 +132,7 @@ final class Deck extends FrameLayout {
         scan = new Scan(this);
         emoji = new Emoji(ime);
         terminal = new Terminal(this);
+        spaceCursor = new SpaceCursor(this);
         again = new Again(this);
         calc = new Calc(this);
         back = new Back(ime, this::goBack);
@@ -135,9 +149,19 @@ final class Deck extends FrameLayout {
 
     // ---- our place in the keyboard's window
 
+    void ensureAttached() {
+        Window w = ime.getWindow() == null ? null : ime.getWindow().getWindow();
+        if (w == null) return;
+        if (getParent() == null) add();
+        else if (w.getCallback() != touchProxy) watchTouches();
+    }
+
     private void add() {
         Window w = ime.getWindow().getWindow();
-        if (getParent() == null) w.addContentView(this, new LayoutParams(-1, -1));
+        if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
+        setTranslationZ(dp(32));
+        w.addContentView(this, new LayoutParams(-1, -1));
+        watchTouches();
     }
 
     private final ViewTreeObserver.OnPreDrawListener follow = () -> {
@@ -152,17 +176,22 @@ final class Deck extends FrameLayout {
     /** When the phone is turned or its look changes, Android builds the keyboard's window anew, without us. */
     @Override protected void onDetachedFromWindow() {
         getViewTreeObserver().removeOnPreDrawListener(follow);
+        spaceCursor.stop();
         editor.detach();
         hide(null);
         super.onDetachedFromWindow();
-        View decor = ime.getWindow().getWindow().getDecorView();
-        decor.post(() -> { if (decor.isAttachedToWindow()) add(); });
+        Window w = ime.getWindow() == null ? null : ime.getWindow().getWindow();
+        if (w == null) return;
+        View decor = w.getDecorView();
+        decor.post(() -> { if (last == this && getParent() == null) add(); });
     }
 
     @Override protected void onWindowVisibilityChanged(int v) {
         super.onWindowVisibilityChanged(v);
+        keysSeen = null;
+        keysPkg = null;
         if (v == VISIBLE) { postDelayed(this::matchColor, 300); postDelayed(this::again, 250); clips.back(); }
-        else { busy = false; cover.setVisibility(GONE); show(-1); editor.detach(); keys.release(); result.show(null, null, null); emoji.back(); again.clear(); }
+        else { busy = false; cover.setVisibility(GONE); spaceCursor.stop(); show(-1); editor.detach(); keys.release(); result.show(null, null, null); emoji.back(); again.clear(); }
     }
 
     /** The keyboard went away in the middle of an edit: nothing is lost. */
@@ -172,11 +201,20 @@ final class Deck extends FrameLayout {
 
     /** Before every picture: stay where the keyboard is, also small, floating or turned. False: something moved, no picture before it is in its new place. */
     private boolean follow() {
+        // Re-chain touch callback if another module replaced Window.Callback after us
+        Window win = ime.getWindow() == null ? null : ime.getWindow().getWindow();
+        if (win != null && win.getCallback() != touchProxy) watchTouches();
+        // Stay above Gboard's floating keyboard container (which has elevation and may be added after us)
+        if (getParent() instanceof ViewGroup) {
+            ViewGroup p = (ViewGroup) getParent();
+            if (p.getChildAt(p.getChildCount() - 1) != this) bringToFront();
+        }
         hide(open >= 0 ? gboard.named("keyboard_holder") : null);
         Rect now = gboard.place();
         if (now == null) { if (open >= 0) show(-1); button.setVisibility(GONE); entry.setVisibility(GONE); return true; }
         editor.place(now);
         terminal.look();
+        watchApp();
         boolean was = theirs;
         theirs = gboard.clipboardOpen();
         if (theirs && !was && open < 0 && !busy) { show(0); post(gboard::leaveClipboard); return false; }
@@ -207,26 +245,71 @@ final class Deck extends FrameLayout {
     private final Runnable emojiDone = this::emojiDone;
     private void emojiDone() { waiting = false; if (!busy && !gboard.menuOpen() && !gboard.emojiOpen()) emoji.back(); }
 
+    private InputConnection keysSeen;
+    private String keysPkg;
+    private boolean keysShow = true;
+    boolean keysShown() { return keysShow; }
+
+    /** Check per-app PC keys visibility and auto-open once per input session. */
+    void watchApp() {
+        InputConnection now = Keys.unwrap(ime.getCurrentInputConnection());
+        InputConnection raw = now instanceof Terminal.Line ? ((Terminal.Line) now).real : now;
+        EditorInfo info = ime.getCurrentInputEditorInfo();
+        String pkg = info == null ? null : info.packageName;
+        if (raw == keysSeen && Objects.equals(pkg, keysPkg)) return;
+        keysSeen = raw;
+        keysPkg = pkg;
+        Map<String, String> set = Settings.read(ime);
+        String list = set.get("keys_apps");
+        boolean has = list != null && !list.trim().isEmpty();
+        boolean hit = has && Terminal.matches(pkg, list);
+        keysShow = !"1".equals(set.get("keys_only")) || !has || hit;
+        if (raw != null && "1".equals(set.get("keys_auto")) && hit && open < 0 && !editor.shown()) {
+            post(() -> { if (isShown() && open < 0 && !editor.shown()) show(2); });
+        }
+    }
+
     /** Our button at the end of Gboard's, which move together for it. Also beside suggestions, so that nothing jumps while the user types. */
     private boolean toolbar(int[] me) {
-        LinearLayout strip = open >= 0 ? null : gboard.strip();
-        button.setVisibility(strip == null ? GONE : VISIBLE);
-        // in the place of Gboard's icons, which go for its suggestions too
-        boolean sum = strip != null && result.has() && !gboard.menuOpen();
+        LinearLayout raw = open >= 0 ? null : gboard.strip();
+        boolean show = raw != null && (keysShow || keys.meta() != 0 || keys.all());
+        boolean sum = raw != null && result.has() && !gboard.menuOpen();
+        button.setVisibility(show ? VISIBLE : GONE);
         result.setVisibility(sum ? VISIBLE : GONE);
-        if (under != null && !(sum && under == strip)) under.setAlpha(1);
-        under = sum ? strip : null;
-        if (sum && strip.getAlpha() != 0) strip.setAlpha(0);
-        if (strip == null) return true;
+        if (under != null && !(sum && under == raw)) under.setAlpha(1);
+        under = sum ? raw : null;
+        if (sum && raw.getAlpha() != 0) raw.setAlpha(0);
+        if (raw == null) return true;
+        LinearLayout strip = raw;
         if (words != (words = gboard.suggests()) && !words) post(this::inBar); // its buttons are back
-        int wide = button.width();
         Rect r = Gboard.at(strip);
         boolean mirrored = strip.getLayoutDirection() == LAYOUT_DIRECTION_RTL;
-        r.offset(-me[0], -me[1]);
-        put(button, mirrored ? r.left : r.right - wide, r.top, wide, r.height());
-        if (sum) put(result, mirrored ? r.left + wide : r.left, r.top, r.width() - wide, r.height());
-        if (strip.getPaddingEnd() == wide) return true;
-        strip.setPaddingRelative(strip.getPaddingStart(), strip.getPaddingTop(), wide, strip.getPaddingBottom());
+        View mic = gboard.named("key_pos_header_power_key");
+        if (mic != null && mic != strip) {
+            Rect m = Gboard.at(mic);
+            if (!mirrored && m.left > r.left && m.left < r.right) r.right = m.left;
+            else if (mirrored && m.right < r.right && m.right > r.left) r.left = m.right;
+        }
+        if (!show) {
+            if (sum) put(result, r.left - me[0], r.top - me[1], r.width(), r.height());
+            Integer had = (Integer) strip.getTag(HAD);
+            if (had != null && strip.getPaddingEnd() != had) {
+                strip.setPaddingRelative(strip.getPaddingStart(), strip.getPaddingTop(), had, strip.getPaddingBottom());
+                return false;
+            }
+            return true;
+        }
+        Integer had = (Integer) strip.getTag(HAD);
+        if (had == null) strip.setTag(HAD, had = strip.getPaddingEnd());
+        float sx = Gboard.scaleX(strip);
+        int hadPx = Math.round(had * sx);
+        int avail = Math.max(0, r.width() - hadPx);
+        int wide = Math.min(button.width(r.height()), Math.max(dp(20), avail / 2));
+        put(button, mirrored ? r.left - me[0] + hadPx : r.right - me[0] - hadPx - wide, r.top - me[1], wide, r.height());
+        if (sum) put(result, mirrored ? r.left - me[0] + hadPx + wide : r.left - me[0], r.top - me[1], Math.max(0, avail - wide), r.height());
+        int pad = Math.min(had + Math.round(wide / sx), strip.getWidth() / 2);
+        if (Math.abs(strip.getPaddingEnd() - pad) <= 1) return true;
+        strip.setPaddingRelative(strip.getPaddingStart(), strip.getPaddingTop(), pad, strip.getPaddingBottom());
         return false;
     }
 
@@ -255,17 +338,23 @@ final class Deck extends FrameLayout {
         MarginLayoutParams p = (MarginLayoutParams) tabs.getLayoutParams();
         Rect r = Gboard.at(tabs);
         View dot = gboard.numbersOpen() ? Gboard.after(tabs) : null;
-        int wide = dot == null ? dp(58) : dot.getWidth();
+        float sx = Gboard.scaleX(tabs);
+        int wide = dot == null ? Math.round(dp(58) * sx) : Gboard.at(dot).width();
+        int localWide = Math.round(wide / sx);
         Integer had = (Integer) tabs.getTag(HAD);
         if (had == null) tabs.setTag(HAD, had = p.rightMargin);
-        if (Math.abs(p.rightMargin - had - wide) > dp(2)) { // the keys share the row, so each change moves their width a little too
-            p.rightMargin = had + wide;
+        if (Math.abs(p.rightMargin - had - localWide) > dp(2)) { // the keys share the row, so each change moves their width a little too
+            p.rightMargin = had + localWide;
             tabs.setLayoutParams(p);
             return false;
         }
-        int x = r.right - me[0] + dp(5), y = r.top - me[1], w = wide - dp(8), h = r.height();
+        int x = r.right - me[0] + Math.round(dp(5) * sx), y = r.top - me[1], w = Math.max(dp(20), wide - Math.round(dp(8) * sx)), h = r.height();
         // a key is drawn smaller than it is, by its padding
-        if (dot != null) { x += dot.getPaddingLeft() - dp(5); y += dot.getPaddingTop(); w = wide - dot.getPaddingLeft() - dot.getPaddingRight(); h -= dot.getPaddingTop() + dot.getPaddingBottom(); }
+        if (dot != null) {
+            float sy = Gboard.scaleY(dot);
+            int pl = Math.round(dot.getPaddingLeft() * sx), pr = Math.round(dot.getPaddingRight() * sx), pt = Math.round(dot.getPaddingTop() * sy), pb = Math.round(dot.getPaddingBottom() * sy);
+            x += pl - Math.round(dp(5) * sx); y += pt; w = Math.max(dp(20), wide - pl - pr); h = Math.max(dp(20), h - pt - pb);
+        }
         LayoutParams l = (LayoutParams) more.getLayoutParams();
         if (l.width != w || l.height != h) more.setBackground(face(key, dot == null ? 21 : 8));
         put(more, x, y, w, h);
@@ -274,19 +363,32 @@ final class Deck extends FrameLayout {
 
     // ---- Gboard's own buttons
 
+    private Window.Callback touchProxy;
     /** Every touch in the keyboard's window goes by here before anyone gets it. */
     private void watchTouches() {
         Window w = ime.getWindow().getWindow();
         Window.Callback real = w.getCallback();
-        w.setCallback((Window.Callback) Proxy.newProxyInstance(Deck.class.getClassLoader(), new Class<?>[] { Window.Callback.class }, (me, m, a) -> {
-            if (m.getName().equals("dispatchTouchEvent")) try { a = new Object[] { touched((MotionEvent) a[0]) }; } catch (Throwable e) { Log.e(Start.TAG, "touch", e); }
+        if (real == touchProxy && touchProxy != null) return;
+        touchProxy = (Window.Callback) Proxy.newProxyInstance(Deck.class.getClassLoader(), new Class<?>[] { Window.Callback.class }, (me, m, a) -> {
+            MotionEvent synth = null;
+            if (m.getName().equals("dispatchTouchEvent")) try {
+                MotionEvent orig = (MotionEvent) a[0];
+                MotionEvent out = touched(orig);
+                if (out == null) return true;
+                if (out != orig) synth = out;
+                a = new Object[] { out };
+            } catch (Throwable e) { Log.e(Start.TAG, "touch", e); }
             try { return m.invoke(real, a); } catch (InvocationTargetException e) { throw e.getCause(); }
-        }));
+            finally { if (synth != null) synth.recycle(); }
+        });
+        w.setCallback(touchProxy);
     }
     private Runnable tapped;
     private float downX, downY;
     /** A short tap on one of the buttons we take over ends for Gboard as no tap. A long one, to move the button, stays Gboard's. */
-    private MotionEvent touched(MotionEvent e) {
+    MotionEvent touched(MotionEvent e) {
+        MotionEvent sc = spaceCursor.onTouch(e, gboard, open < 0 && !busy && !editor.shown());
+        if (sc != e) { tapped = null; again.clear(); return sc; }
         int x = (int) e.getX(), y = (int) e.getY();
         if (open < 0 && !busy && gboard != null) again.touched(e);
         switch (e.getActionMasked()) {
@@ -473,6 +575,7 @@ final class Deck extends FrameLayout {
     /** Open a page, -1 for the keyboard itself. */
     void show(int n) {
         if (n == open) return;
+        if (n >= 0) spaceCursor.stop();
         Log.i(Start.TAG, "page " + n);
         open = n;
         choosing = false;

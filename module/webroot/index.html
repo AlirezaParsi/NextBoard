@@ -52,6 +52,8 @@ header + .say { margin: 0 0 16px; }
 [aria-checked=true] .dot { border: 6px solid var(--accent); }
 .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; }
 .chips.four { grid-template-columns: repeat(4, 1fr); }
+.chips.wrap { display: flex; flex-wrap: wrap; }
+.chips.wrap .chip { padding: 0 14px; }
 .chip { height: 44px; padding: 0 4px; border-radius: 8px; background: var(--key); text-align: center; font-variant-numeric: tabular-nums; }
 .chip[aria-checked=true] { background: var(--accent); color: var(--on); }
 .two { display: flex; gap: 8px; margin-top: 12px; }
@@ -63,6 +65,18 @@ header + .say { margin: 0 0 16px; }
 .form label { display: grid; gap: 4px; font-size: 14px; line-height: 20px; color: var(--second); }
 .form input { width: 100%; height: 48px; padding: 0 16px; border-radius: 12px; background: var(--key); font-size: 16px; color: var(--text); }
 .form .row { padding: 0; border: 0; min-height: 48px; }
+.add { display: flex; align-items: center; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+.field { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 12px; background: var(--key); color: var(--text); }
+.btn { flex: none; height: 44px; padding: 0 16px; border-radius: 12px; background: var(--accent); color: var(--on); font-weight: 500; text-align: center; }
+.pills { display: flex; gap: 6px; flex: none; }
+.pill { height: 34px; padding: 0 12px; border-radius: 10px; background: var(--key); color: var(--second); font-size: 14px; line-height: 1; text-align: center; }
+.pill[aria-checked=true] { background: var(--accent); color: var(--on); font-weight: 500; }
+.del { flex: none; width: 36px; height: 36px; border-radius: 10px; color: var(--second); font-size: 20px; line-height: 1; text-align: center; }
+.del:active { background: var(--key); }
+.sub { padding: 14px 16px 6px; }
+.sub strong { display: block; font-weight: 500; }
+.sub small { display: block; font-size: 14px; line-height: 20px; color: var(--second); }
+.empty { margin: 0; padding: 12px 16px; color: var(--third); font-size: 14px; border-top: 1px solid var(--line); }
 .wait { opacity: .5; pointer-events: none; }
 #about { flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin: -8px 0; border-radius: 24px; color: var(--second); }
 #about[aria-pressed=true] { background: var(--key); color: var(--accent); }
@@ -179,6 +193,11 @@ const row = (role, name, more, end) => { const w = make('span', 'words', name), 
 
 // ---- what is set, all of it in one file
 const v = { clips: 0, days: 0, paste: 0, term: 0, mic: 0, ctrla: 0, enter: 0, left: 0, shots: 0, calc: 1, again: 1 };
+const extra = { space_cursor: 1, keys_only: 0, keys_auto: 0 };
+let termApps = [], remoteApps = [], keysApps = [], installed = [];
+const labels = {};
+const cleanPkg = s => (s || '').trim().replace(/[^a-zA-Z0-9._*]/g, '');
+const parseList = s => [...new Set((s || '').split(',').map(cleanPkg).filter(Boolean))];
 const on = Object.fromEntries(GROUPS.map(g => [g.id, true]));
 const follow = []; // everything that shows a setting
 let ready = false, last = Promise.resolve();
@@ -187,10 +206,17 @@ function save() {
   if (!ready) return; // else what was set before would be lost
   show();
   // one after the other, else the older one may win
-  last = last.then(() => run('set ' + [...Object.keys(v).map(k => k + '=' + v[k]), ...GROUPS.map(g => g.id + '=' + (on[g.id] ? 1 : 0))].join(' '))).then(() => tell('bad', ''), lost);
+  last = last.then(() => run('set ' + [
+    ...Object.keys(v).map(k => k + '=' + v[k]),
+    ...GROUPS.map(g => g.id + '=' + (on[g.id] ? 1 : 0)),
+    ...Object.keys(extra).map(k => k + '=' + extra[k]),
+    'term_apps=' + quote(termApps.join(',')),
+    'remote_apps=' + quote(remoteApps.join(',')),
+    'keys_apps=' + quote(keysApps.join(',')),
+  ].join(' '))).then(() => tell('bad', ''), lost);
 }
-const toggle = (box, id, name, more) => { const b = row('switch', name, more, 'switch'); b.onclick = () => { v[id] = 1 - v[id]; save(); }; follow.push(() => mark(b, v[id])); box.append(b); return b; };
-const choose = (box, id, list) => { box.setAttribute('role', 'radiogroup'); list.forEach(([name, more], i) => { const b = row('radio', name, more, 'dot'); b.onclick = () => { v[id] = i; save(); }; follow.push(() => mark(b, v[id] === i)); box.append(b); }); };
+const toggle = (box, id, name, more, store = v) => { const b = row('switch', name, more, 'switch'); b.onclick = () => { store[id] = 1 - store[id]; save(); }; follow.push(() => mark(b, store[id])); box.append(b); return b; };
+const choose = (box, id, list, store = v) => { box.setAttribute('role', 'radiogroup'); list.forEach(([name, more], i) => { const b = row('radio', name, more, 'dot'); b.onclick = () => { store[id] = i; save(); }; follow.push(() => mark(b, store[id] === i)); box.append(b); }); };
 const board = (page, draw) => { const b = make('div', 'board'); b.setAttribute('aria-hidden', 'true'); pages[page].append(b); follow.push(() => b.replaceChildren(...draw())); };
 
 // ---- clipboard
@@ -234,7 +260,13 @@ const every = card('typing');
 toggle(every, 'calc', say('Calculator', 'ماشین‌حساب'), say('Type a sum and its result stands above the letters, alone and with the sum. Tap one to write it', 'یک حساب بنویسید تا جوابش بالای حروف بیاید، تنها و همراه خود حساب. روی هر کدام بزنید تا نوشته شود'));
 toggle(every, 'again', say('Typed in the wrong language', 'نوشته با زبان اشتباه'), say('Change the language right after, and one tap types the last words again with the right letters', 'بلافاصله زبان را عوض کنید تا با یک ضربه کلمه‌های آخر دوباره با حروف درست نوشته شود'));
 toggle(every, 'left', say('ABC on the left', 'دکمهٔ ABC سمت چپ'), say('The way back to the letters, for the left hand', 'برگشت به حروف، برای کسانی که با دست چپ تایپ می‌کنند'));
-head('typing', say('In Termux', 'در ترموکس'));
+head('typing', say('Spacebar cursor control', 'جابه‌جایی مکان‌نما با کلید فاصله'));
+choose(card('typing'), 'space_cursor', [
+  [say('Off', 'خاموش'), say('Use Gboard\'s own spacebar cursor', 'از جابه‌جایی مکان‌نمای خود جی‌بورد استفاده شود')],
+  [say('In terminals and remote apps', 'در ترمینال و برنامه‌های ریموت'), say('Slide left or right on Space to move the cursor endlessly past what you just typed', 'با کشیدن به چپ یا راست روی کلید فاصله، مکان‌نما بدون محدودیت حرکت می‌کند')],
+  [say('In all apps', 'در همهٔ برنامه‌ها'), say('Use endless spacebar cursor sliding in every app', 'جابه‌جایی بدون محدودیت با کلید فاصله در همهٔ برنامه‌ها فعال باشد')],
+], extra);
+head('typing', say('In terminals and remote apps', 'در ترمینال و برنامه‌های ریموت'));
 choose(card('typing'), 'term', [
   [say('Only letters', 'فقط حروف'), say('As Gboard does it by itself', 'همان‌طور که خود جی‌بورد هست')],
   [say('With suggestions', 'با پیشنهاد کلمه'), say('Tap a word to write it. Nothing changes by itself', 'روی کلمه بزنید تا نوشته شود. هیچ چیز خودبه‌خود عوض نمی‌شود')],
@@ -243,7 +275,7 @@ choose(card('typing'), 'term', [
 const term = card('typing');
 const mic = toggle(term, 'mic', say('Microphone', 'میکروفون'), say('Gboard then also learns the words you type there, and that can be a password', 'آن‌وقت جی‌بورد کلمه‌هایی را که آنجا تایپ می‌کنید هم یاد می‌گیرد، و شاید رمزی هم میانشان باشد'));
 follow.push(() => { mic.hidden = !v.term; });
-const grab = toggle(term, 'ctrla', say('Ctrl+A selects all', 'Ctrl+A همه را انتخاب کند'), say('The next key or paste then replaces the whole line. Select all on the Edit page does the same without this', 'کلید یا چسباندن بعدی جای کل خط را می‌گیرد. «انتخاب همه» در صفحهٔ ویرایش بدون این هم همین کار را می‌کند'));
+const grab = toggle(term, 'ctrla', say('Ctrl+A selects all in Termux', 'Ctrl+A در ترموکس همه را انتخاب کند'), say('The next key or paste then replaces the whole line. Select all on the Edit page does the same without this', 'کلید یا چسباندن بعدی جای کل خط را می‌گیرد. «انتخاب همه» در صفحهٔ ویرایش بدون این هم همین کار را می‌کند'));
 // what it changes, before it does
 const yes = make('button', 'key main', say('Turn it on', 'روشن کن')), no = make('button', 'key', say('Cancel', 'انصراف'));
 const ask = make('div', 'form',
@@ -257,7 +289,179 @@ term.append(ask);
 grab.onclick = () => { if (v.ctrla) { v.ctrla = 0; save(); } else { ask.hidden = !ask.hidden; ask.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
 yes.onclick = () => { v.ctrla = 1; ask.hidden = true; save(); };
 no.onclick = () => { ask.hidden = true; };
-toggle(term, 'enter', say('Select is Enter', '«انتخاب» Enter باشد'), say('For games and menus there, with the arrows of the Edit page. In a shell it runs the line you typed', 'برای بازی‌ها و منوهای آنجا، همراه با فلش‌های صفحهٔ ویرایش. در شل خطی را که نوشته‌اید اجرا می‌کند'));
+toggle(term, 'enter', say('Select is Enter in terminals', '«انتخاب» در ترمینال کلید Enter باشد'), say('For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text', 'برای بازی‌ها و منوهای ترمینال همراه با فلش‌های صفحهٔ ویرایش. در برنامه‌های ریموت «انتخاب» همچنان متن را انتخاب می‌کند'));
+
+// ---- extra apps for typing mode (Terminal or Remote / PC)
+const typingApps = card('typing');
+typingApps.append(make('div', 'sub',
+  make('strong', '', say('Extra apps for typing mode', 'برنامه‌های بیشتر برای حالت تایپ')),
+  make('small', '', say('Built-in: com.termux (Terminal) and com.limelight* (Remote / PC). Add any package or prefix*.', 'پیش‌فرض: com.termux (ترمینال) و com.limelight* (ریموت / کامپیوتر). هر نام بسته یا پیشوند* را اضافه کنید.'))));
+const tRules = make('div'), tAdd = make('div', 'add'), tIn = make('input', 'field');
+tIn.dir = 'ltr'; tIn.placeholder = 'com.example.app or com.example*';
+let addMode = 'remote';
+const tMode = make('button', 'pill', say('Remote', 'ریموت'));
+mark(tMode, true);
+tMode.onclick = () => { addMode = addMode === 'remote' ? 'term' : 'remote'; tMode.textContent = addMode === 'remote' ? say('Remote', 'ریموت') : say('Terminal', 'ترمینال'); };
+const tBtn = make('button', 'btn', say('Add', 'افزودن'));
+const addTypingRule = () => {
+  const p = cleanPkg(tIn.value);
+  if (!p) return;
+  termApps = termApps.filter(x => x !== p);
+  remoteApps = remoteApps.filter(x => x !== p);
+  (addMode === 'term' ? termApps : remoteApps).push(p);
+  tIn.value = '';
+  renderApps(); save();
+};
+tBtn.onclick = addTypingRule;
+tIn.onkeydown = e => { if (e.key === 'Enter') addTypingRule(); };
+tAdd.append(tIn, tMode, tBtn);
+const tPickToggle = make('button', 'row', make('span', 'words', say('Pick from installed apps', 'انتخاب از برنامه‌های نصب‌شده')), make('span', '', '▾'));
+const tPickBox = make('div'); tPickBox.hidden = true;
+const tSearchRow = make('div', 'add'), tSearch = make('input', 'field');
+tSearch.placeholder = say('Filter apps...', 'جستجوی برنامه...');
+tSearchRow.append(tSearch);
+const tPickList = make('div', 'long');
+tPickBox.append(tSearchRow, tPickList);
+tPickToggle.onclick = () => { tPickBox.hidden = !tPickBox.hidden; if (!tPickBox.hidden) renderPickers(); };
+tSearch.oninput = () => renderTypingPicker();
+typingApps.append(tRules, tAdd, tPickToggle, tPickBox);
+
+// ---- PC keys interface per app
+head('typing', say('PC keys interface per app', 'کلیدهای کامپیوتر برای هر برنامه'));
+const keysOpts = card('typing');
+toggle(keysOpts, 'keys_only', say('Show Keys button only in selected apps', 'دکمهٔ کلیدها فقط در برنامه‌های انتخاب‌شده باشد'), say('Hides the keys button in Gboard\'s toolbar elsewhere. When the list is empty, it stays shown everywhere', 'دکمهٔ کلیدها را در بقیهٔ برنامه‌ها پنهان می‌کند. اگر فهرست خالی باشد، همه‌جا نشان داده می‌شود'), extra);
+toggle(keysOpts, 'keys_auto', say('Open Keys page automatically in selected apps', 'صفحهٔ کلیدها در برنامه‌های انتخاب‌شده خودکار باز شود'), say('Opens the PC keys page when the keyboard appears there. Tap ABC to switch to letters', 'با باز شدن کیبورد در این برنامه‌ها صفحهٔ کلیدهای کامپیوتر باز می‌شود. با ABC به حروف برگردید'), extra);
+
+const keysList = card('typing');
+keysList.append(make('div', 'sub',
+  make('strong', '', say('Apps for PC keys', 'برنامه‌های کلید کامپیوتر')),
+  make('small', '', say('Choose apps from your device or add a package name / prefix* (such as com.limelight*)', 'برنامه را از گوشی انتخاب کنید یا نام بسته / پیشوند* (مثل com.limelight*) اضافه کنید'))));
+const kQuick = make('div', 'chips wrap'), kQuickBtns = {};
+for (const p of ['com.termux', 'com.limelight*']) {
+  const b = kQuickBtns[p] = make('button', 'chip', p);
+  b.setAttribute('role', 'checkbox');
+  b.dir = 'ltr';
+  b.onclick = () => {
+    keysApps = keysApps.includes(p) ? keysApps.filter(x => x !== p) : [...keysApps, p];
+    renderApps(); save();
+  };
+  kQuick.append(b);
+}
+const kRules = make('div'), kAdd = make('div', 'add'), kIn = make('input', 'field');
+kIn.dir = 'ltr'; kIn.placeholder = 'com.limelight* or com.example.app';
+const kBtn = make('button', 'btn', say('Add', 'افزودن'));
+const addKeysRule = () => {
+  const p = cleanPkg(kIn.value);
+  if (!p) return;
+  if (!keysApps.includes(p)) keysApps.push(p);
+  kIn.value = '';
+  renderApps(); save();
+};
+kBtn.onclick = addKeysRule;
+kIn.onkeydown = e => { if (e.key === 'Enter') addKeysRule(); };
+kAdd.append(kIn, kBtn);
+const kPickToggle = make('button', 'row', make('span', 'words', say('Pick from installed apps', 'انتخاب از برنامه‌های نصب‌شده')), make('span', '', '▾'));
+const kPickBox = make('div'); kPickBox.hidden = true;
+const kSearchRow = make('div', 'add'), kSearch = make('input', 'field');
+kSearch.placeholder = say('Filter apps...', 'جستجوی برنامه...');
+kSearchRow.append(kSearch);
+const kPickList = make('div', 'long');
+kPickBox.append(kSearchRow, kPickList);
+kPickToggle.onclick = () => { kPickBox.hidden = !kPickBox.hidden; if (!kPickBox.hidden) renderPickers(); };
+kSearch.oninput = () => renderKeysPicker();
+keysList.append(kQuick, kRules, kAdd, kPickToggle, kPickBox);
+
+function appTitle(pkg) { return labels[pkg] ? labels[pkg] : pkg; }
+function renderApps() {
+  tRules.replaceChildren();
+  const both = [...remoteApps.map(p => [p, 'remote']), ...termApps.map(p => [p, 'term'])];
+  if (!both.length) tRules.append(make('p', 'empty', say('No extra apps added yet.', 'هنوز برنامهٔ اضافه‌ای افزوده نشده است.')));
+  for (const [p, mode] of both) {
+    const r = make('div', 'row'), w = make('span', 'words', appTitle(p));
+    w.dir = 'ltr';
+    if (labels[p]) w.append(make('small', '', p));
+    const m = make('button', 'pill', mode === 'remote' ? say('Remote', 'ریموت') : say('Terminal', 'ترمینال'));
+    mark(m, true);
+    m.onclick = () => {
+      termApps = termApps.filter(x => x !== p);
+      remoteApps = remoteApps.filter(x => x !== p);
+      (mode === 'remote' ? termApps : remoteApps).push(p);
+      renderApps(); save();
+    };
+    const x = make('button', 'del', '×');
+    x.setAttribute('aria-label', say('Remove', 'حذف'));
+    x.onclick = () => { termApps = termApps.filter(a => a !== p); remoteApps = remoteApps.filter(a => a !== p); renderApps(); save(); };
+    r.append(w, m, x);
+    tRules.append(r);
+  }
+  kRules.replaceChildren();
+  if (!keysApps.length) kRules.append(make('p', 'empty', say('No apps selected yet.', 'هنوز برنامه‌ای انتخاب نشده است.')));
+  for (const p of keysApps) {
+    const r = make('div', 'row'), w = make('span', 'words', appTitle(p));
+    w.dir = 'ltr';
+    if (labels[p]) w.append(make('small', '', p));
+    const x = make('button', 'del', '×');
+    x.setAttribute('aria-label', say('Remove', 'حذف'));
+    x.onclick = () => { keysApps = keysApps.filter(a => a !== p); renderApps(); save(); };
+    r.append(w, x);
+    kRules.append(r);
+  }
+  for (const p in kQuickBtns) mark(kQuickBtns[p], keysApps.includes(p));
+  if (!tPickBox.hidden) renderTypingPicker();
+  if (!kPickBox.hidden) renderKeysPicker();
+}
+function matchFilter(pkg, q) { return !q || pkg.toLowerCase().includes(q) || (labels[pkg] && labels[pkg].toLowerCase().includes(q)); }
+function renderTypingPicker() {
+  tPickList.replaceChildren();
+  const q = tSearch.value.trim().toLowerCase();
+  const list = installed.filter(p => matchFilter(p, q));
+  if (!list.length) { tPickList.append(make('p', 'empty', installed.length ? say('No matching apps.', 'برنامه‌ای پیدا نشد.') : say('Open this page from your root app to load installed apps.', 'برای دیدن برنامه‌های نصب‌شده این صفحه را از برنامهٔ روت باز کنید.'))); return; }
+  for (const p of list) {
+    const r = make('div', 'row'), w = make('span', 'words', appTitle(p));
+    w.dir = 'ltr';
+    if (labels[p]) w.append(make('small', '', p));
+    const pills = make('span', 'pills');
+    const rm = make('button', 'pill', say('Remote', 'ریموت'));
+    const tm = make('button', 'pill', say('Terminal', 'ترمینال'));
+    mark(rm, remoteApps.includes(p));
+    mark(tm, termApps.includes(p));
+    rm.onclick = () => {
+      const had = remoteApps.includes(p);
+      remoteApps = remoteApps.filter(x => x !== p);
+      termApps = termApps.filter(x => x !== p);
+      if (!had) remoteApps.push(p);
+      renderApps(); save();
+    };
+    tm.onclick = () => {
+      const had = termApps.includes(p);
+      remoteApps = remoteApps.filter(x => x !== p);
+      termApps = termApps.filter(x => x !== p);
+      if (!had) termApps.push(p);
+      renderApps(); save();
+    };
+    pills.append(rm, tm);
+    r.append(w, pills);
+    tPickList.append(r);
+  }
+}
+function renderKeysPicker() {
+  kPickList.replaceChildren();
+  const q = kSearch.value.trim().toLowerCase();
+  const list = installed.filter(p => matchFilter(p, q));
+  if (!list.length) { kPickList.append(make('p', 'empty', installed.length ? say('No matching apps.', 'برنامه‌ای پیدا نشد.') : say('Open this page from your root app to load installed apps.', 'برای دیدن برنامه‌های نصب‌شده این صفحه را از برنامهٔ روت باز کنید.'))); return; }
+  for (const p of list) {
+    const b = row('switch', appTitle(p), labels[p] ? p : '', 'switch');
+    b.firstChild.dir = 'ltr';
+    mark(b, keysApps.includes(p));
+    b.onclick = () => {
+      keysApps = keysApps.includes(p) ? keysApps.filter(x => x !== p) : [...keysApps, p];
+      renderApps(); save();
+    };
+    kPickList.append(b);
+  }
+}
+function renderPickers() { if (!tPickBox.hidden) renderTypingPicker(); if (!kPickBox.hidden) renderKeysPicker(); }
+follow.push(renderApps);
 
 // ---- symbols
 board('symbols', () => { const some = GROUPS.filter(g => on[g.id]).slice(0, 8).map(g => make('span', '', g.some[0])); return [make('div', 'keys', ...some.length ? some : [make('span', '', ' ')])]; });
@@ -376,16 +580,40 @@ const get = () => run('get').then(out => {
   // on as long as nobody turned it off, but only with the permission
   const photos = /^photos=1$/m.test(out);
   v.shots = 1;
+  extra.space_cursor = 1;
+  extra.keys_only = 0;
+  extra.keys_auto = 0;
+  termApps = []; remoteApps = []; keysApps = [];
   for (const l of out.split('\n')) {
     const i = l.indexOf('='), id = l.slice(0, i), x = l.slice(i + 1).trim();
-    if (id === 'version') news.textContent = 'NextBoard ' + digits(x); else if (id in v) v[id] = +x || 0; else if (id in used) used[id] = x; else if (id in on) on[id] = x === '1';
+    if (id === 'version') news.textContent = 'NextBoard ' + digits(x);
+    else if (id in v) v[id] = +x || 0;
+    else if (id in extra) extra[id] = +x || 0;
+    else if (id === 'term_apps') termApps = parseList(x);
+    else if (id === 'remote_apps') remoteApps = parseList(x);
+    else if (id === 'keys_apps') keysApps = parseList(x);
+    else if (id in used) used[id] = x;
+    else if (id in on) on[id] = x === '1';
   }
   if (!photos) v.shots = 0;
   ready = true;
   show(); fonts('font'); fonts('emoji');
 });
 open(); show(); fonts('font'); fonts('emoji');
-get().then(() => { list().catch(() => {}); return run('files'); }).then(out => {
+get().then(() => {
+  list().catch(() => {});
+  run('apps').then(out => {
+    installed = parseList(out.split('\n').join(','));
+    try {
+      if (typeof ksu !== 'undefined' && ksu.getPackagesInfo && installed.length) {
+        const info = JSON.parse(ksu.getPackagesInfo(JSON.stringify(installed)));
+        if (Array.isArray(info)) for (const a of info) if (a && a.packageName && a.appLabel) labels[a.packageName] = a.appLabel;
+      }
+    } catch (_) {}
+    renderApps();
+  }).catch(() => {});
+  return run('files');
+}).then(out => {
   for (const l of out.split('\n')) { const i = l.indexOf(' '), k = l.slice(0, i); if (k in files) files[k].push(l.slice(i + 1)); }
   fonts('font'); fonts('emoji');
 }).catch(() => tell('bad', say('Open this page from your root app to change something', 'برای تغییر، این صفحه را از برنامهٔ روت باز کنید')));

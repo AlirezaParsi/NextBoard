@@ -154,7 +154,6 @@ Typed in the wrong language | Набрано не на том языке
 Change the language right after, and one tap types the last words again with the right letters | Сразу смените язык, и одно нажатие наберёт последние слова заново правильными буквами
 ABC on the left | ABC слева
 The way back to the letters, for the left hand | Возврат к буквам, для левой руки
-In Termux | В Termux
 Only letters | Только буквы
 As Gboard does it by itself | Как Gboard делает сам
 With suggestions | С подсказками
@@ -163,14 +162,11 @@ With suggestions and correction | С подсказками и исправле�
 Typing mistakes are corrected after a space, sometimes in commands too | Опечатки исправляются после пробела, иногда и в командах
 Microphone | Микрофон
 Gboard then also learns the words you type there, and that can be a password | Тогда Gboard запоминает и слова, которые вы там набираете, а среди них может быть пароль
-Ctrl+A selects all | Ctrl+A выбирает всё
 The next key or paste then replaces the whole line. Select all on the Edit page does the same without this | Следующая клавиша или вставка заменит всю строку. «Выбрать всё» на странице «Правка» делает то же и без этого
 Turn it on | Включить
 Ctrl+A no longer goes to the start of the line, use Home for that. Programs with a Ctrl+A of their own, like nano and screen, do not get it any more. | Ctrl+A больше не переходит в начало строки, для этого есть Home. Программы со своим Ctrl+A, например nano и screen, его больше не получат.
 Termux does not show the selection. NextBoard shows All above the letters until your next key. | Termux не показывает выделение. NextBoard показывает «Всё» над буквами до следующей клавиши.
 Only for the line you type in, like in a shell or Claude Code. In vim or nano it selects nothing, and the next key can change your file. Deleted by mistake? Ctrl+Y brings it back in most programs. | Только для строки, которую вы набираете, как в shell или Claude Code. В vim или nano ничего не выбирается, и следующая клавиша может изменить ваш файл. Удалили случайно? В большинстве программ вернёт Ctrl+Y.
-Select is Enter | «Выбрать» работает как Enter
-For games and menus there, with the arrows of the Edit page. In a shell it runs the line you typed | Для игр и меню, вместе со стрелками страницы «Правка». В shell это запустит набранную строку
 Tabs behind the heart below the emoji | Вкладки за сердечком под эмодзи
 Turn all on | Включить все
 Turn all off | Выключить все
@@ -214,3 +210,31 @@ Source | Исходный код
 Free and open source | Бесплатно и с открытым кодом
 Report a problem | Сообщить о проблеме
 Write a report under Backup first, and add it | Сначала запишите отчёт в разделе «Копия» и приложите его
+Spacebar cursor control | Управление курсором по пробелу
+Off | Выкл
+Use Gboard's own spacebar cursor | Использовать встроенный курсор по пробелу Gboard
+In terminals and remote apps | В терминалах и приложениях удалённого доступа
+Slide left or right on Space to move the cursor endlessly past what you just typed | Проведите влево или вправо по пробелу, чтобы без ограничений перемещать курсор за пределы набранного
+In all apps | Во всех приложениях
+Use endless spacebar cursor sliding in every app | Использовать неограниченное перемещение курсора по пробелу в каждом приложении
+Ctrl+A selects all in Termux | Ctrl+A выделяет всё в Termux
+Select is Enter in terminals | Выделение как Enter в терминалах
+For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text | Для игр и меню в терминалах со стрелками со страницы правки. В удалённых рабочих столах кнопка выделения продолжает выделять текст
+Extra apps for typing mode | Дополнительные приложения для режима ввода
+Built-in: com.termux (Terminal) and com.limelight* (Remote / PC). Add any package or prefix*. | Встроено: com.termux (Терминал) и com.limelight* (Удалённо / ПК). Добавьте любой пакет или префикс*.
+Remote | Удалённо
+Terminal | Терминал
+Pick from installed apps | Выбрать из установленных приложений
+Filter apps... | Поиск приложений...
+PC keys interface per app | Панель клавиш ПК для приложений
+Show Keys button only in selected apps | Показывать кнопку клавиш только в выбранных приложениях
+Hides the keys button in Gboard's toolbar elsewhere. When the list is empty, it stays shown everywhere | Скрывает кнопку клавиш в панели Gboard в остальных приложениях. Если список пуст, она видна везде
+Open Keys page automatically in selected apps | Автоматически открывать клавиши в выбранных приложениях
+Opens the PC keys page when the keyboard appears there. Tap ABC to switch to letters | Открывает страницу клавиш ПК при появлении клавиатуры. Нажмите ABC для возврата к буквам
+Apps for PC keys | Приложения для клавиш ПК
+Choose apps from your device or add a package name / prefix* (such as com.limelight*) | Выберите приложения на устройстве или добавьте имя пакета / префикс* (например, com.limelight*)
+No extra apps added yet. | Дополнительные приложения ещё не добавлены.
+Remove | Удалить
+No apps selected yet. | Приложения ещё не выбраны.
+No matching apps. | Подходящих приложений нет.
+Open this page from your root app to load installed apps. | Откройте эту страницу из root-приложения, чтобы загрузить установленные приложения.

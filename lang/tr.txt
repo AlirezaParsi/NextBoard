@@ -154,7 +154,6 @@ Typed in the wrong language | Yanlış dilde yazılan
 Change the language right after, and one tap types the last words again with the right letters | Hemen ardından dili değiştirin, tek dokunuşla son sözcükler doğru harflerle yeniden yazılır
 ABC on the left | ABC solda
 The way back to the letters, for the left hand | Harflere dönüş, sol el için
-In Termux | Termux'ta
 Only letters | Yalnızca harfler
 As Gboard does it by itself | Gboard'un kendi yaptığı gibi
 With suggestions | Önerilerle
@@ -163,14 +162,11 @@ With suggestions and correction | Öneriler ve düzeltmeyle
 Typing mistakes are corrected after a space, sometimes in commands too | Yazım hataları boşluktan sonra düzeltilir, bazen komutlarda da
 Microphone | Mikrofon
 Gboard then also learns the words you type there, and that can be a password | O zaman Gboard orada yazdığınız sözcükleri de öğrenir, aralarında bir parola olabilir
-Ctrl+A selects all | Ctrl+A tümünü seçer
 The next key or paste then replaces the whole line. Select all on the Edit page does the same without this | Sonraki tuş veya yapıştırma tüm satırın yerine geçer. Düzenle sayfasındaki Tümünü seç bunu bu ayar olmadan da yapar
 Turn it on | Aç
 Ctrl+A no longer goes to the start of the line, use Home for that. Programs with a Ctrl+A of their own, like nano and screen, do not get it any more. | Ctrl+A artık satır başına gitmez, bunun için Home kullanın. nano ve screen gibi kendi Ctrl+A'sı olan programlar da onu artık almaz.
 Termux does not show the selection. NextBoard shows All above the letters until your next key. | Termux seçimi göstermez. NextBoard sonraki tuşa kadar harflerin üstünde Tümü yazar.
 Only for the line you type in, like in a shell or Claude Code. In vim or nano it selects nothing, and the next key can change your file. Deleted by mistake? Ctrl+Y brings it back in most programs. | Yalnızca yazdığınız satır için, shell veya Claude Code'daki gibi. vim veya nano'da hiçbir şey seçmez ve sonraki tuş dosyanızı değiştirebilir. Yanlışlıkla mı sildiniz? Çoğu programda Ctrl+Y geri getirir.
-Select is Enter | Seç, Enter olsun
-For games and menus there, with the arrows of the Edit page. In a shell it runs the line you typed | Oradaki oyunlar ve menüler için, Düzenle sayfasının oklarıyla. Shell'de yazdığınız satırı çalıştırır
 Tabs behind the heart below the emoji | Emojilerin altındaki kalbin arkasındaki sekmeler
 Turn all on | Hepsini aç
 Turn all off | Hepsini kapat
@@ -214,3 +210,31 @@ Source | Kaynak kod
 Free and open source | Ücretsiz ve açık kaynak
 Report a problem | Sorun bildir
 Write a report under Backup first, and add it | Önce Yedek bölümünde rapor yazın ve ekleyin
+Spacebar cursor control | Boşluk tuşuyla imleç kontrolü
+Off | Kapalı
+Use Gboard's own spacebar cursor | Gboard'un kendi boşluk tuşu imlecini kullan
+In terminals and remote apps | Terminal ve uzak masaüstü uygulamalarında
+Slide left or right on Space to move the cursor endlessly past what you just typed | Boşluk tuşunda sola veya sağa kaydırarak imleci yeni yazdıklarınızın ötesine sınırsızca taşıyın
+In all apps | Tüm uygulamalarda
+Use endless spacebar cursor sliding in every app | Her uygulamada sınırsız boşluk tuşu imleç kaydırmasını kullan
+Ctrl+A selects all in Termux | Ctrl+A Termux'ta tümünü seçer
+Select is Enter in terminals | Terminallerde Seç, Enter olsun
+For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text | Terminallerdeki oyunlar ve menüler için, Düzenle sayfasının oklarıyla. Uzak masaüstlerinde Seç metin seçmeyi sürdürür
+Extra apps for typing mode | Yazma modu için ek uygulamalar
+Built-in: com.termux (Terminal) and com.limelight* (Remote / PC). Add any package or prefix*. | Yerleşik: com.termux (Terminal) ve com.limelight* (Uzak / PC). Herhangi bir paket veya önek* ekleyin.
+Remote | Uzak
+Terminal | Terminal
+Pick from installed apps | Yüklü uygulamalardan seç
+Filter apps... | Uygulama ara...
+PC keys interface per app | Uygulama başına PC tuşları arayüzü
+Show Keys button only in selected apps | Tuşlar düğmesini yalnızca seçili uygulamalarda göster
+Hides the keys button in Gboard's toolbar elsewhere. When the list is empty, it stays shown everywhere | Diğer uygulamalarda Gboard araç çubuğundaki tuşlar düğmesini gizler. Liste boşsa her yerde görünür
+Open Keys page automatically in selected apps | Seçili uygulamalarda Tuşlar sayfasını otomatik aç
+Opens the PC keys page when the keyboard appears there. Tap ABC to switch to letters | Klavye bu uygulamalarda açıldığında PC tuşları sayfasını açar. Harflere geçmek için ABC tuşuna dokunun
+Apps for PC keys | PC tuşları uygulamaları
+Choose apps from your device or add a package name / prefix* (such as com.limelight*) | Cihazınızdan uygulama seçin veya paket adı / önek* (ör. com.limelight*) ekleyin
+No extra apps added yet. | Henüz ek uygulama eklenmedi.
+Remove | Kaldır
+No apps selected yet. | Henüz uygulama seçilmedi.
+No matching apps. | Eşleşen uygulama yok.
+Open this page from your root app to load installed apps. | Yüklü uygulamaları görmek için bu sayfayı root uygulamanızdan açın.

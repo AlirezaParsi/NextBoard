@@ -5,7 +5,9 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.MotionEvent;
@@ -26,17 +28,27 @@ final class Gboard {
     static final String CLIPBOARD = "Clipboard", EDIT = "Text editing", CLOSE = "Close features menu", EMOJI = "Emoji keyboard", SCAN = "Scan Text";
     private final Context app;
     private final View window;
-    /** The English word of a button and the numbers Gboard's texts have that say so. */
-    private final Map<String, Set<Integer>> words = new HashMap<>();
-    {
-        for (String e : new String[] { CLIPBOARD, EDIT, CLOSE, EMOJI, SCAN }) words.put(e, new HashSet<>());
-        for (String e : new String[] { "Scan Text with OCR", "Scan text with OCR" }) words.put(e, words.get(SCAN)); // its label, and what it says to a blind user
+    /** The English word of a button and the numbers Gboard's texts have that say so (shared across rotations/re-attaches within the same process). */
+    private static final Map<String, Set<Integer>> WORDS = new HashMap<>();
+    private static volatile boolean learnStarted;
+    static {
+        for (String e : new String[] { CLIPBOARD, EDIT, CLOSE, EMOJI, SCAN }) WORDS.put(e, new HashSet<>());
+        for (String e : new String[] { "Scan Text with OCR", "Scan text with OCR" }) WORDS.put(e, WORDS.get(SCAN)); // its label, and what it says to a blind user
     }
+    /** Cache of resolved view IDs so OnPreDrawListener never calls Resources.getIdentifier() every frame. */
+    private final Map<String, Integer> idCache = new HashMap<>();
 
     Gboard(Context c, View window) {
         app = c;
         this.window = window;
-        new Thread(this::learn, Start.TAG).start();
+        if (!learnStarted) {
+            synchronized (WORDS) {
+                if (!learnStarted) {
+                    learnStarted = true;
+                    new Thread(this::learn, Start.TAG).start();
+                }
+            }
+        }
     }
 
     /** Its texts have no names, but the English ones are known: whatever text has one of them in English is the word in every language. */
@@ -51,15 +63,15 @@ final class Gboard {
             for (int id = type, missing = 0; missing < 2000 && id < type + 0xffff; id++) {
                 CharSequence e = english.getText(id, null);
                 missing = e == null ? missing + 1 : 0;
-                Set<Integer> w = e == null ? null : words.get(e.toString());
-                if (w != null) synchronized (words) { w.add(id); }
+                Set<Integer> w = e == null ? null : WORDS.get(e.toString());
+                if (w != null) synchronized (WORDS) { w.add(id); }
             }
         } catch (Throwable e) { Log.e(Start.TAG, "words", e); }
     }
     /** What [word] is on this button. Gboard writes them in the language of the layout and not of the phone, so the button itself has to be asked. */
     private Set<String> names(View v, String word) {
         Set<String> s = new HashSet<>(Set.of(word));
-        synchronized (words) { for (int id : words.get(word)) s.add(v.getResources().getText(id, word).toString()); }
+        synchronized (WORDS) { for (int id : WORDS.get(word)) s.add(v.getResources().getText(id, word).toString()); }
         return s;
     }
     boolean is(View v, String word) {
@@ -68,19 +80,44 @@ final class Gboard {
     }
 
     View named(String id) {
-        int n = app.getResources().getIdentifier(id, "id", app.getPackageName());
-        View v = n == 0 ? null : window.findViewById(n);
-        return v != null && v.isShown() ? v : null;
+        Integer cached = idCache.get(id);
+        int n = cached != null ? cached : app.getResources().getIdentifier(id, "id", app.getPackageName());
+        if (cached == null) idCache.put(id, n);
+        if (n == 0) return null;
+        View v = window.findViewById(n);
+        if (v != null && v.isShown() && v.getWidth() > 0 && v.getHeight() > 0) return v;
+        // In floating keyboard mode, Gboard keeps a hidden/empty docked view with the same id before the visible floating one
+        return find(window, x -> x.getId() == n && x.isShown() && x.getWidth() > 0 && x.getHeight() > 0);
     }
     /** The whole keyboard with its toolbar, in the window. Null: not there now. */
     Rect place() {
         View v = named("keyboard_holder");
         return v == null || v.getWidth() == 0 || v.getHeight() == 0 ? null : at(v);
     }
+    static float scaleX(View v) {
+        Matrix m = new Matrix();
+        v.transformMatrixToGlobal(m);
+        float[] pts = { 0f, 0f, 1f, 0f };
+        m.mapPoints(pts);
+        float s = (float) Math.hypot(pts[2] - pts[0], pts[3] - pts[1]);
+        return s > 0.05f ? s : 1f;
+    }
+    static float scaleY(View v) {
+        Matrix m = new Matrix();
+        v.transformMatrixToGlobal(m);
+        float[] pts = { 0f, 0f, 0f, 1f };
+        m.mapPoints(pts);
+        float s = (float) Math.hypot(pts[2] - pts[0], pts[3] - pts[1]);
+        return s > 0.05f ? s : 1f;
+    }
     static Rect at(View v) {
         int[] p = new int[2];
         v.getLocationInWindow(p);
-        return new Rect(p[0], p[1], p[0] + Math.round(v.getWidth() * v.getScaleX()), p[1] + v.getHeight());
+        Matrix m = new Matrix();
+        v.transformMatrixToGlobal(m);
+        RectF r = new RectF(0f, 0f, v.getWidth(), v.getHeight());
+        m.mapRect(r);
+        return new Rect(p[0], p[1], p[0] + Math.round(r.width()), p[1] + Math.round(r.height()));
     }
 
     /** The letters on the keys as one word, the same for languages that have the same ones: by this one sees that it is another layout. Android says the language later than the keys do. Null: no letters there now. */
@@ -168,7 +205,7 @@ final class Gboard {
         View dots = child(row, "PageIndicatorView"), pencil = ((ViewGroup) row).getChildAt(1 - ((ViewGroup) row).indexOfChild(dots));
         if (!pencil.isShown() || pencil.getWidth() == 0) return null;
         Rect r = at(row), p = at(pencil);
-        int half = dots.isShown() ? dots.getWidth() / 2 : 0;
+        int half = dots.isShown() ? Math.round(dots.getWidth() * scaleX(dots)) / 2 : 0;
         return p.centerX() > r.centerX() ? new Rect(r.left + r.right - p.right, p.top, r.centerX() - half, p.bottom) : new Rect(r.centerX() + half, p.top, r.right - (p.left - r.left), p.bottom);
     }
     private static View child(View v, String kind) {
@@ -231,9 +268,10 @@ final class Gboard {
         View all = named("keyboard_holder");
         if (all == null) return;
         Rect a = at(all), b = at(m);
+        float x = (b.centerX() - a.left) / scaleX(all), y = (b.centerY() - a.top) / scaleY(all);
         long t = SystemClock.uptimeMillis();
         for (int action : new int[] { MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP }) {
-            MotionEvent e = MotionEvent.obtain(t, t + 20 * action, action, b.centerX() - a.left, b.centerY() - a.top, 0);
+            MotionEvent e = MotionEvent.obtain(t, t + 20 * action, action, x, y, 0);
             e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
             all.dispatchTouchEvent(e);
             e.recycle();

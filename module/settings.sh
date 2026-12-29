@@ -4,6 +4,7 @@
 #   open <address>       in the app for it
 #   set greek=0 clips=100 ...   all of it anew; shots=1 lets Gboard see pictures too
 #   files                the font files on the storage, "font" or "emoji" before each
+#   apps                 installed user app package names, one per line
 #   font | emoji [file]  use this one in the keyboard, or without a file the phone's; Gboard starts again
 #   save [password]      clips, pictures and settings into one file in Download; says its name and how many clips and pictures
 #   saved                the backups on the storage, the newest first
@@ -30,9 +31,13 @@ get) cat $F 2>/dev/null; for k in font emoji; do [ -f $D/nextboard.$k ] && echo 
 open) case $2 in https://*) ;; *) exit 2;; esac
   O=$(am start -a android.intent.action.VIEW -d "$2" 2>&1) && case $O in *Error*) false;; esac || exit 1;;
 set) shift
-  for l in "$@"; do echo "$l"; done > $F.new && own $F.new && mv $F.new $F || exit 1
+  for l in "$@"; do printf '%s\n' "$l"; done > $F.new && own $F.new && mv $F.new $F || exit 1
   # wanting screenshots means that Gboard may see pictures
   case " $* " in *" shots=1 "*) [ -n "$NEXTBOARD_DIR" ] || pm grant $G $P;; esac;;
+apps)
+  [ -n "$NEXTBOARD_DIR" ] && exit 0
+  pm list packages -3 2>/dev/null | sed 's/^package://' | sort
+  exit 0;;
 files)
   find $S -maxdepth 6 -path $S/Android -prune -o -type f \( -iname '*.ttf' -o -iname '*.otf' \) -print 2>/dev/null | head -n 200 | while read -r f; do
     # by the names of the tables in it: emoji are pictures or have colors
