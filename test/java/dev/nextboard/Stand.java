@@ -80,7 +80,7 @@ public class Stand extends Activity {
         @Override public void onStart() {
             Bundle out = new Bundle();
             android.content.ClipboardManager board = getTargetContext().getSystemService(android.content.ClipboardManager.class);
-            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("edit")) { newer(); themes(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
+            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("finds")) finds(); else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
             // only now: what the user had copied belongs in no picture of a test
             if (before != null) try { on(() -> { board.setPrimaryClip(before); return 0; }); } catch (Exception e) { say("BAD the clipboard is not as before"); }
             say(good + " good, " + bad + " bad");
@@ -320,11 +320,15 @@ public class Stand extends Activity {
             got = null; tap(card, 0); SystemClock.sleep(400);
             check("or by Android's paste, and it is no new clip", got != null && got.getSource() == android.view.ContentInfo.SOURCE_CLIPBOARD && time.equals(one(when)) && "1".equals(one(count)));
             got = null;
+            on(() -> { ((android.widget.ListView) Gboard.find(deck, y -> y instanceof android.widget.ListView)).setSelection(2); return 0; }); SystemClock.sleep(200); // below the edge
             on(() -> ((View) Gboard.find(deck, y -> y instanceof TextView && ((TextView) y).getText().toString().contains("plain")).getParent()).performClick()); SystemClock.sleep(400);
             check("a text by Android's paste too", got != null && got.getSource() == android.view.ContentInfo.SOURCE_CLIPBOARD && app.getText().toString().endsWith(" Yoplain one two threeNEW"));
+            on(() -> { ((android.widget.ListView) Gboard.find(deck, y -> y instanceof android.widget.ListView)).setSelection(0); return 0; }); SystemClock.sleep(200);
+            card = on(() -> (View) Gboard.find(deck, v -> v instanceof android.widget.ImageView && v.isShown() && "Picture".contentEquals(String.valueOf(v.getContentDescription()))).getParent());
+            View has = card;
             tap(card, 600); SystemClock.sleep(200);
-            boolean edit = on(() -> find(deck, "Edit").isShown() && Gboard.find(card, v -> v instanceof TextView && "Edit".contentEquals(((TextView) v).getText())) != null);
-            tap("Delete"); deck.work.submit(() -> { }).get();
+            boolean edit = on(() -> find(deck, "Edit").isShown() && Gboard.find(has, v -> v instanceof TextView && "Edit".contentEquals(((TextView) v).getText())) != null);
+            tap("Delete"); settle(); on(() -> { deck.show(-1); return 0; }); settle(); on(() -> { deck.show(0); return 0; }); settle();
             check("a picture has no Edit, and Delete takes its file too", !edit && "0".equals(one(count)) && ours.list().length == 0);
         }
 
@@ -373,7 +377,7 @@ public class Stand extends Activity {
             String all = one(ids);
             on(() -> find(deck, "Delete").performClick()); SystemClock.sleep(200); picture("select-sure");
             boolean asks = all.equals(one(ids));
-            on(() -> find(deck, "Delete?").performClick()); deck.work.submit(() -> { }).get(); SystemClock.sleep(200);
+            on(() -> find(deck, "Delete?").performClick()); settle(); on(() -> { deck.show(-1); return 0; }); settle(); on(() -> { deck.show(0); return 0; }); settle();
             check("All and Delete ask once, the pinned ones stay: " + all + " then " + one(ids), asks && "0".equals(one("SELECT count(*) FROM clips WHERE pin=0")) && !"0".equals(one("SELECT count(*) FROM clips")) && new File(getTargetContext().getFilesDir(), "nextboard.pictures").list().length == 0);
         }
 
@@ -619,6 +623,110 @@ public class Stand extends Activity {
             check("clips stay for a week when the user says so, pinned ones always: " + all + ", " + one("SELECT group_concat(text) FROM (SELECT text FROM clips ORDER BY _id)"), "6".equals(all) && "t0,t1,t2,t3,t5".equals(one("SELECT group_concat(text) FROM (SELECT text FROM clips ORDER BY _id)")));
             SystemClock.sleep(200); picture("clips");
             conf.delete();
+        }
+
+        /** The words on the chips above the cards. */
+        String kinds() throws Exception {
+            java.lang.reflect.Field f = Clips.class.getDeclaredField("chips"); f.setAccessible(true);
+            return on(() -> { LinearLayout l = (LinearLayout) f.get(me.deck.clips); StringBuilder b = new StringBuilder(); for (int i = 0; l.isShown() && i < l.getChildCount(); i++) b.append(b.length() > 0 ? "," : "").append(((TextView) l.getChildAt(i)).getText()); return b.toString(); });
+        }
+        /** The first lines of the cards, from the top. */
+        String shown() throws Exception {
+            settle();
+            return on(() -> { android.widget.ListView l = (android.widget.ListView) Gboard.find(me.deck, v -> v instanceof android.widget.ListView); StringBuilder b = new StringBuilder();
+                for (int i = l.getFirstVisiblePosition() == 0 ? 1 : 0; i < l.getChildCount(); i++) { ViewGroup card = (ViewGroup) ((ViewGroup) l.getChildAt(i)).getChildAt(0); b.append(b.length() > 0 ? " | " : "").append(card.getChildAt(0).getVisibility() == View.VISIBLE ? ((TextView) card.getChildAt(0)).getText() : "picture"); } return b.toString(); });
+        }
+        void settle() throws Exception { for (int i = 0; i < 3; i++) { me.deck.work.submit(() -> { }).get(); SystemClock.sleep(60); } }
+        /** The button of a card with this text on it. */
+        void press(String card, String button) throws Exception {
+            if (on(() -> find(me.deck, card)) == null) { on(() -> { android.widget.ListView l = (android.widget.ListView) Gboard.find(me.deck, v -> v instanceof android.widget.ListView); l.setSelection(l.getCount() - 1); return 0; }); SystemClock.sleep(200); }
+            tap(find(card), 700); settle(); if (!button.isEmpty()) { tap(button); settle(); } }
+        /** Links, numbers and the like out of clips, what was deleted by mistake, clips by a word, and locked ones. */
+        private void finds() throws Exception {
+            Deck d = open();
+            EditText app = on(() -> new EditText(me));
+            on(() -> { Keys.start(me.ime, app.onCreateInputConnection(new EditorInfo()), new EditorInfo(), false); return 0; });
+            String order = "Order 482913 is on its way, see https://example.com/track?id=77 or write to help@example.org", home = "12 Blue Street, second floor";
+            d.clips.update(-1, home); settle();
+            on(() -> { d.show(0); return 0; }); settle();
+            check("only one kind: nothing to choose: " + kinds(), kinds().isEmpty());
+            for (String s : new String[] { "https://example.com/track?id=77", "+98 912 345 6789", "my secret 7788", order }) { d.clips.update(-1, s); SystemClock.sleep(20); }
+            settle();
+            check("what is there can be chosen: " + kinds(), kinds().equals("All,Links,Numbers,Emails"));
+            picture("finds-all");
+            tap("Links"); check("a link in two clips is one: " + shown(), shown().equals("https://example.com/track?id=77"));
+            tap("Emails"); check("the address alone: " + shown(), shown().equals("help@example.org"));
+            tap("Numbers"); check("numbers, not those of a link: " + shown(), shown().equals("482913 | 7788 | +98 912 345 6789"));
+            picture("finds-numbers");
+            tap("482913"); settle();
+            check("only the number is written: " + app.getText(), app.getText().toString().equals("482913"));
+            press("482913", ""); settle();
+            check("holding it opens its clip", on(() -> find(d, "Short word")) != null && shown().startsWith(order.substring(0, 20)));
+            picture("finds-buttons");
+
+            // deleted, and back
+            tap("Delete"); settle();
+            check("deleted: " + kinds(), !shown().contains("Order") && kinds().equals("All,Links,Numbers"));
+            picture("finds-undo");
+            tap("Undo"); settle();
+            check("and back, with what is in it: " + kinds(), shown().contains("Order") && kinds().equals("All,Links,Numbers,Emails"));
+            check("nothing is left of the way back", "0".equals(one("SELECT count(*) FROM sqlite_temp_master WHERE name='bin'")) && on(() -> find(d, "Undo")) == null);
+            copyPicture("hills.png", true); SystemClock.sleep(500); settle();
+            File[] had = new File(getTargetContext().getFilesDir(), "nextboard.pictures").listFiles();
+            tap("Pictures"); check("pictures alone: " + shown(), shown().equals("picture"));
+            tap(on(() -> Gboard.find(d, v -> "Picture".contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription()))), 700); settle(); tap("Delete"); settle();
+            boolean stays = had.length == 1 && had[0].exists();
+            on(() -> { d.show(-1); return 0; }); settle(); settle();
+            check("a deleted picture's file goes when the page does, not before", stays && !had[0].exists());
+
+            // a word for a clip
+            on(() -> { d.show(0); return 0; }); settle();
+            press(home, "Short word");
+            check("a word is asked for", d.editor.names());
+            type("My Addr"); picture("finds-word"); tap("Save"); check("not with a space", d.editor.names() && on(() -> find(roots().get(0), "One word, without spaces") != null));
+            on(() -> { Keys.started(me.ime).deleteSurroundingText(7, 0); return 0; }); SystemClock.sleep(200); type("Addr"); tap("Save"); settle();
+            check("then it has it: " + one("SELECT name FROM clips WHERE text LIKE '12 Blue%'"), "addr".equals(one("SELECT name FROM clips WHERE text LIKE '12 Blue%'")) && kinds().endsWith("Short words"));
+            java.lang.reflect.Field rf = Deck.class.getDeclaredField("result"); rf.setAccessible(true);
+            Result r = (Result) rf.get(d);
+            on(() -> { d.show(-1); Keys.start(me.ime, app.onCreateInputConnection(new EditorInfo()), field(), false); app.setText("Come to ADDR"); app.setSelection(12); r.typed(); return 0; }); SystemClock.sleep(400);
+            check("typed in an app, it is offered", r.has());
+            on(() -> { ((TextView) r.getChildAt(1)).performClick(); return 0; }); settle();
+            check("and stands in place of the word: " + app.getText(), app.getText().toString().equals("Come to " + home));
+            on(() -> { app.setText("Come to addresses"); app.setSelection(17); r.typed(); return 0; }); SystemClock.sleep(400);
+            check("not for a longer word", !r.has());
+            java.nio.file.Files.write(new File(getTargetContext().getFilesDir(), "nextboard.conf").toPath(), "clips=1\n".getBytes());
+            on(() -> { d.clips.limit(); return 0; }); settle();
+            check("a limit does not take a clip with a word", "1".equals(one("SELECT count(*) FROM clips WHERE name='addr'")));
+            new File(getTargetContext().getFilesDir(), "nextboard.conf").delete();
+
+            // locked
+            boolean[] user = { false }; int[] asked = { 0 };
+            d.clips.lock.proved = () -> user[0]; d.clips.lock.ask = () -> asked[0]++; d.clips.lock.possible = () -> false;
+            d.clips.update(-1, "my secret 7788"); d.clips.update(-1, "open 5566"); settle();
+            on(() -> { d.show(0); return 0; }); settle();
+            press("my secret 7788", "Lock"); check("no lock on a phone without one", shown().contains("secret"));
+            d.clips.lock.possible = () -> true;
+            press("my secret 7788", ""); press("my secret 7788", "Lock");
+            check("a locked clip is gone from the others: " + shown() + " " + kinds(), !shown().contains("secret") && kinds().endsWith("Locked"));
+            tap("Numbers"); check("and what is in it too: " + shown(), !shown().contains("7788") && shown().contains("5566")); tap("All");
+            on(() -> { d.clips.find("secret"); return 0; }); settle(); check("no search finds it", !shown().contains("secret")); on(() -> { d.clips.find(""); return 0; }); settle();
+            on(() -> { d.show(Deck.ALL); return 0; }); settle(); check("nor is it on the first page", on(() -> find(d, "open 5566")) != null && on(() -> find(d, "my secret 7788")) == null); on(() -> { d.show(0); return 0; }); settle();
+            tab("Locked"); settle(); check("the phone asks who it is", asked[0] == 1 && !shown().contains("secret"));
+            user[0] = true; tab("Locked"); settle(); check("the user sees it: " + shown(), shown().equals("my secret 7788")); picture("finds-locked");
+            on(() -> { d.show(-1); return 0; }); user[0] = false; on(() -> { d.show(0); return 0; }); settle(); check("the next time it is closed again", !shown().contains("secret"));
+            d.clips.update(-1, "my secret 7788"); settle(); check("copied again it stays locked", !shown().contains("secret") && "1".equals(one("SELECT count(*) FROM clips WHERE text='my secret 7788' AND lock=1")));
+            user[0] = true; tab("Locked"); settle(); press("my secret 7788", "Unlock"); check("unlocked it is with the others: " + kinds(), shown().contains("secret") && !kinds().contains("Locked"));
+
+            // what an older version saved
+            check("the lists need no table", !one("SELECT group_concat(detail) FROM (SELECT 1)", "EXPLAIN QUERY PLAN SELECT _id, head, size, time, pin, name FROM clips WHERE lock=0 ORDER BY pin DESC, time DESC").contains("TEMP B-TREE"));
+            // the real one, without the finger: it may only say no or, right after the phone was unlocked, yes
+            Lock real = new Lock(me.ime);
+            long t = SystemClock.uptimeMillis(); boolean yes = d.work.submit(() -> real.proved.getAsBoolean()).get();
+            check("the phone's own answer: " + real.possible.getAsBoolean() + " " + yes + ", " + (SystemClock.uptimeMillis() - t) + " ms", true);
+        }
+        private static EditorInfo field() { EditorInfo e = new EditorInfo(); e.inputType = android.text.InputType.TYPE_CLASS_TEXT; e.packageName = "dev.nextboard.test"; return e; }
+        String one(String none, String q) throws Exception {
+            return me.deck.work.submit(() -> { StringBuilder b = new StringBuilder(); try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null); android.database.Cursor c = db.rawQuery(q, null)) { while (c.moveToNext()) b.append(c.getString(c.getColumnCount() - 1)).append("; "); } return b.toString(); }).get();
         }
 
         private Deck open() throws Exception {

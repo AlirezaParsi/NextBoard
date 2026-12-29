@@ -11,12 +11,13 @@ import android.view.inputmethod.InputConnection;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** What the sum before the cursor makes, in the middle of Gboard's toolbar: the result alone, and the sum with it. A tap puts what stands there in place of the sum. */
+/** In the middle of Gboard's toolbar: what the sum before the cursor makes, alone and with the sum, or the clip whose short word was typed. A tap puts what stands there in place of what was typed. */
 @SuppressLint("ViewConstructor")
 final class Result extends LinearLayout {
     private final Deck deck;
     private final TextView alone, whole;
     private Sum sum;
+    private Clips.Named clip;
 
     Result(Deck d) {
         super(d.getContext());
@@ -37,7 +38,7 @@ final class Result extends LinearLayout {
         addView(t, new LayoutParams(-2, -1));
         return t;
     }
-    boolean has() { return sum != null; }
+    boolean has() { return sum != null || clip != null; }
 
     /** Something was typed. */
     void typed() { look(120); }
@@ -50,24 +51,49 @@ final class Result extends LinearLayout {
         int type = e == null ? 0 : e.inputType, kind = type & InputType.TYPE_MASK_CLASS, how = type & InputType.TYPE_MASK_VARIATION;
         boolean secret = kind == InputType.TYPE_CLASS_TEXT ? how == InputType.TYPE_TEXT_VARIATION_PASSWORD || how == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD || how == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
             : kind == InputType.TYPE_CLASS_NUMBER && how == InputType.TYPE_NUMBER_VARIATION_PASSWORD;
-        if (to == null || kind == 0 || secret || deck.keys.meta() != 0 || "0".equals(Settings.read(deck.ime).get("calc"))) { show(null); return; }
+        if (to == null || kind == 0 || secret || deck.keys.meta() != 0 || deck.editor.names()) { show(null, null); return; }
+        boolean sums = !"0".equals(Settings.read(deck.ime).get("calc"));
         // the app may take its time to answer
-        deck.work.execute(() -> { Sum s = Sum.of(to.getTextBeforeCursor(Sum.LONGEST + 1, 0)); post(() -> show(to == deck.keys.app() ? s : null)); });
+        deck.work.execute(() -> {
+            CharSequence t = to.getTextBeforeCursor(Sum.LONGEST + 1, 0);
+            Sum s = sums ? Sum.of(t) : null;
+            Clips.Named c = s == null ? deck.clips.named(word(t)) : null;
+            post(() -> { if (to == deck.keys.app()) show(s, c); else show(null, null); });
+        });
     }
-    void show(Sum s) {
+    /** The one the cursor is right behind. */
+    private static String word(CharSequence t) {
+        if (t == null) return "";
+        int from = t.length();
+        while (from > 0 && !Character.isWhitespace(t.charAt(from - 1))) from--;
+        return from == 0 && t.length() > Sum.LONGEST ? "" : t.subSequence(from, t.length()).toString(); // cut off
+    }
+    void show(Sum s, Clips.Named c) {
         removeCallbacks(look);
         // the message may be sent, or the cursor moved in the app, and nobody tells
-        if (s != null) look(700);
-        if (s == sum || s != null && sum != null && s.whole.equals(sum.whole)) { sum = s; return; }
+        if (s != null || c != null) look(700);
+        boolean same = s == null ? sum == null : sum != null && s.whole.equals(sum.whole);
+        same &= c == null ? clip == null : clip != null && c.id == clip.id && c.head.equals(clip.head);
         sum = s;
+        clip = c;
+        if (same) return;
+        alone.setVisibility(c == null ? VISIBLE : GONE);
+        whole.setEllipsize(c == null ? TextUtils.TruncateAt.START : TextUtils.TruncateAt.END);
+        whole.setTextDirection(c == null ? View.TEXT_DIRECTION_LTR : View.TEXT_DIRECTION_FIRST_STRONG);
+        if (c != null) whole.setText(c.head.replace('\n', ' '));
         if (s != null) { alone.setText(s.result); alone.setContentDescription("= " + s.result); whole.setText(s.whole); } // a 9 alone would sound like the key
         deck.invalidate(); // it finds the place
     }
     /** What is there now counts, not what was there when the result came. */
     private void write(boolean all) {
         InputConnection to = deck.keys.app();
-        show(null);
+        boolean named = clip != null;
+        show(null, null);
         if (to == null) return;
+        if (named) {
+            deck.work.execute(() -> { String w = word(to.getTextBeforeCursor(Sum.LONGEST + 1, 0)); Clips.Named c = deck.clips.named(w); if (c != null) deck.clips.instead(to, c.id, w.length()); });
+            return;
+        }
         deck.work.execute(() -> {
             Sum s = Sum.of(to.getTextBeforeCursor(Sum.LONGEST + 1, 0));
             post(() -> {

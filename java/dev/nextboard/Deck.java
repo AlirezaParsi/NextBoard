@@ -158,8 +158,8 @@ final class Deck extends FrameLayout {
 
     @Override protected void onWindowVisibilityChanged(int v) {
         super.onWindowVisibilityChanged(v);
-        if (v == VISIBLE) { postDelayed(this::matchColor, 300); postDelayed(this::again, 250); }
-        else { busy = false; cover.setVisibility(GONE); show(-1); editor.detach(); keys.release(); result.show(null); emoji.back(); }
+        if (v == VISIBLE) { postDelayed(this::matchColor, 300); postDelayed(this::again, 250); clips.back(); }
+        else { busy = false; cover.setVisibility(GONE); show(-1); editor.detach(); keys.release(); result.show(null, null); emoji.back(); }
     }
 
     /** The keyboard went away in the middle of an edit: nothing is lost. */
