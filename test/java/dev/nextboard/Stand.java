@@ -806,13 +806,14 @@ public class Stand extends Activity {
             d.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("DELETE FROM clips"); } }).get();
             EditText app = on(() -> new EditText(me));
             on(() -> { Keys.start(me.ime, app.onCreateInputConnection(new EditorInfo()), new EditorInfo(), false); return 0; });
-            for (String s : new String[] { "https://www.example.com/a/", "just words", "Call 0912 345 6789 or 0935 765 4321 before you come", "کد شما 48291 است، یا این لینک: https://example.com/verify?c=1",
+            for (String s : new String[] { "https://www.example.com/a/", "(https://example.com/in/brackets)", "just words", "Call 0912 345 6789 or 0935 765 4321 before you come", "کد شما 48291 است، یا این لینک: https://example.com/verify?c=1",
                 "Parcel 7731 of help@example.org, https://www.example.com/a/very/long/way/to/the/parcel/that/does/not/fit and more, much more text about it so that it goes over two lines at least" }) { d.clips.update(-1, s); SystemClock.sleep(20); }
             settle();
             on(() -> { d.show(-1); d.show(0); return 0; }); settle(); SystemClock.sleep(250); picture("alone");
             on(() -> { ((android.widget.ListView) Gboard.find(d, v -> v instanceof android.widget.ListView)).setSelection(3); return 0; }); SystemClock.sleep(250); picture("alone-low");
             String low = alone(d);
             check("a clip that is only a link has no button for it: " + low, low.contains("0912 345 6789 | 0935 765 4321 | ") && !low.contains("example.com/a/ |"));
+            check("one in brackets has it, without them", low.contains("https://example.com/in/brackets |"));
             tap(find("Paste 0935 765 4321"), 0); settle();
             check("a tap writes only the number: " + app.getText(), app.getText().toString().equals("0935 765 4321"));
             on(() -> { app.setText(""); ((android.widget.ListView) Gboard.find(d, v -> v instanceof android.widget.ListView)).setSelection(0); return 0; }); SystemClock.sleep(250);

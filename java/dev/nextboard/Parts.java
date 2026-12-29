@@ -12,7 +12,9 @@ final class Parts {
     static final int LINK = 1, NUMBER = 2, MAIL = 3;
     /** How much of a text is looked at, and the most that is kept of one: a log may have thousands of numbers. */
     static final int FAR = 100_000, MOST = 200;
-    private static final String D = "[0-9۰-۹٠-٩]", END = "[^\\s<>\"«»“”؟،؛、。，]";
+    private static final String D = "[0-9۰-۹٠-٩]",
+        // not into the next link: [name](link), (link),(link) and link,link
+        END = "(?:(?!\\]\\(|\\),[(\\[]|[,;|)\\]}]{1,3}https?://)[^\\s<>`\"«»“”؟،؛、。，])";
     // Android's \w and \b know all letters, so what is meant is written out
     private static final Pattern MAILS = Pattern.compile("[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\\.[A-Za-z0-9-]{1,63})+"),
         // without http only names that are surely an address: "read.me" and "main.rs" are files
@@ -40,23 +42,28 @@ final class Parts {
         Set<String> had = new LinkedHashSet<>();
         Matcher m = p.matcher(left.toString());
         while (m.find()) {
-            String s = kind == LINK ? trim(m.group()) : m.group();
+            String s = kind == LINK ? trim(m.group()) : kind == NUMBER ? bare(m.group()) : m.group();
             for (int i = m.start(); i < m.end(); i++) left.setCharAt(i, ' ');
             if (kind == NUMBER && s.chars().filter(Character::isDigit).count() < 4) continue;
             if (had.size() < MOST) had.add(s);
         }
         for (String s : had) all.add(new Parts(kind, s));
     }
-    /** The end of the sentence is no part of the link, nor is the bracket it stands in. */
+    /** A link ends where a bracket closes that was opened before it, as in (link) and [name](link), and without the end of the sentence. */
     private static String trim(String s) {
-        for (int end = s.length(); ; end--) {
-            char c = s.charAt(end - 1);
-            if (".,;:!?'*_…".indexOf(c) < 0 && !(c == ')' && more(s, end, ')', '(')) && !(c == ']' && more(s, end, ']', '['))) return s.substring(0, end);
+        int[] open = new int[3];
+        int end = s.length();
+        for (int i = 0; i < end; i++) {
+            int in = "([{".indexOf(s.charAt(i)), out = ")]}".indexOf(s.charAt(i));
+            if (in >= 0) open[in]++;
+            else if (out >= 0 && open[out] > 0) open[out]--;
+            else if (out >= 0 && (i + 1 == end || !Character.isLetterOrDigit(s.charAt(i + 1)))) end = i;
         }
+        while (end > 1 && ".,;:!?'*_…".indexOf(s.charAt(end - 1)) >= 0) end--;
+        return s.substring(0, end);
     }
-    private static boolean more(String s, int end, char close, char open) {
-        int n = 0;
-        for (int i = 0; i < end; i++) n += s.charAt(i) == close ? 1 : s.charAt(i) == open ? -1 : 0;
-        return n > 0;
+    /** (482913) is a number in brackets, (021) 8888 is not. */
+    private static String bare(String s) {
+        return s.startsWith("(") && s.indexOf(')') < 0 ? s.replaceFirst("^\\(+", "") : s;
     }
 }

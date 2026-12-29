@@ -26,9 +26,19 @@ public final class Finds {
         is("at 18:30, 3 of 12, v1.2.3, a1b2c3d4, 0x1234, x86_64", "");
         is("192.168.1.10 on 2026-12-29", "N192.168.1.10 | N2026-12-29");
         is("5555 5555", "N5555 | N5555".substring(0, 5));
+        is("(https://github.com/jasonwu1994/Gboard-patches)", "Lhttps://github.com/jasonwu1994/Gboard-patches");
+        is("[Gboard patches](https://github.com/jasonwu1994/Gboard-patches)", "Lhttps://github.com/jasonwu1994/Gboard-patches");
+        is("[https://a.com/x](https://a.com/x)", "Lhttps://a.com/x");
+        is("(https://a.com/x),(https://b.com/y)", "Lhttps://a.com/x | Lhttps://b.com/y");
+        is("{https://a.com/x} **https://b.com/y** `https://c.com/z` <https://d.com/w>", "Lhttps://a.com/x | Lhttps://b.com/y | Lhttps://c.com/z | Lhttps://d.com/w");
+        is("https://a.com/b(c)d(e)", "Lhttps://a.com/b(c)d(e)");
+        is("your code (482913), or (0912) 345 6789, [7788], (021)88881234", "N(021)88881234 | N(0912) 345 6789 | N482913 | N7788");
+        is("https://a.com/x,https://b.com/y and https://web.archive.org/web/2020/https://c.com/z", "Lhttps://a.com/x | Lhttps://b.com/y | Lhttps://web.archive.org/web/2020/https://c.com/z");
+        is("https://a.com/x?ids=(1),2&u=https://b.com/y", "Lhttps://a.com/x?ids=(1),2&u=https://b.com/y");
+        is("(+98 912 345 6789) (a@b.co)", "Ma@b.co | N+98 912 345 6789");
         is("", "");
         String log = "12345678 http://a.com/x a@b.co ".repeat(20_000), hard = "1-".repeat(50_000), dots = "a.".repeat(50_000), at = "a@".repeat(50_000), open = "((((".repeat(25_000);
-        for (String s : new String[] { log, hard, dots, at, open, "9".repeat(100_000), "1 23 ".repeat(20_000), "AB12 ".repeat(20_000), "https://" + "(".repeat(99_000) }) {
+        for (String s : new String[] { log, hard, dots, at, open, "9".repeat(100_000), "1 23 ".repeat(20_000), "AB12 ".repeat(20_000), "https://" + "(".repeat(99_000), "https://a.com/" + ")".repeat(80_000), "https://a.b/),".repeat(7_000), "[a](https://a.b/c)".repeat(5_000) }) {
             long t = System.nanoTime();
             int n = Parts.of(s).size();
             long ms = (System.nanoTime() - t) / 1_000_000;

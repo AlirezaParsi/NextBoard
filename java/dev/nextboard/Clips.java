@@ -553,7 +553,7 @@ final class Clips {
         if (s == null) return List.of();
         List<String> all = new ArrayList<>();
         for (String b : s.split("\u001e")) if (b.length() > 1 && part(b.charAt(0) - '0')) all.add(b);
-        return all.size() == 1 && q.getInt(2) < all.get(0).length() + 2 ? List.of() : all;
+        return all.size() == 1 && q.getInt(2) == all.get(0).length() - 1 ? List.of() : all;
     }
     private static boolean part(int kind) { return kind >= Parts.LINK && kind <= Parts.MAIL; }
     private static String where(int kind) {
