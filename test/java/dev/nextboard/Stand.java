@@ -774,8 +774,12 @@ public class Stand extends Activity {
 
             on(anew); where(PERSIAN, "سلام"); on(() -> { app.setText("something else"); app.setSelection(14); return 0; }); letters(PERSIAN, "فارسی", 300);
             check("not when the text is another one", offer(r).isEmpty());
-            letters(LATIN, "English", 420); on(anew); hold = true; where(PERSIAN, "سلام"); hold = false; letters(PERSIAN, "فارسی", 300);
-            check("not when it is not known what stood there before", offer(r).isEmpty());
+            letters(LATIN, "English", 420); on(anew); hold = true; where(PERSIAN, "سلامسلامسلامسلام"); hold = false; letters(PERSIAN, "فارسی", 300);
+            check("not when it is not known what stood there before, also not half of the word", offer(r).isEmpty());
+            letters(LATIN, "English", 420); on(anew); on(() -> { app.setText("ok af"); app.setSelection(5); return 0; }); where(PERSIAN, "ام"); letters(PERSIAN, "فارسی", 300);
+            check("not from the middle of a word", offer(r).isEmpty());
+            letters(LATIN, "English", 420); on(anew); on(() -> { app.setText("ok af"); app.setSelection(5); return 0; }); where(PERSIAN, "ام سلام"); letters(PERSIAN, "فارسی", 300);
+            check("but the next word", offer(r).equals("Type it again in فارسی"));
             letters(LATIN, "English", 420); on(anew); where(PERSIAN, "سلام"); on(() -> { app.setText(""); return 0; }); letters(PERSIAN, "فارسی", 300);
             check("not when it was sent", offer(r).isEmpty());
             letters(LATIN, "English", 420); on(anew); where(PERSIAN, "سلام"); on(() -> { d.again.clear(); return 0; }); letters(PERSIAN, "فارسی", 300);

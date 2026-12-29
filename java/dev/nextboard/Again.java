@@ -33,7 +33,10 @@ final class Again {
 
     Again(Deck d) { deck = d; }
 
-    void clear() { touches.clear(); to = null; base = null; }
+    /** These touches do not begin with a word, or it is not known. Typed again it would be half of one, so nothing until the next word. */
+    private boolean lost;
+
+    void clear() { touches.clear(); to = null; base = null; lost = false; }
 
     /** Every touch in the keyboard's window, before Gboard has it. */
     void touched(MotionEvent e) {
@@ -50,6 +53,7 @@ final class Again {
         EditorInfo f = deck.ime.getCurrentInputEditorInfo();
         if (app != to || time - last > LATE || touches.size() >= TOUCHES) clear();
         last = time;
+        if (lost && on("key_pos_space", x, y)) { clear(); return; }
         if (app == null || Result.secret(f) ) return;
         if (touches.isEmpty()) {
             if ("0".equals(Settings.read(deck.ime).get("again"))) return;
@@ -62,7 +66,11 @@ final class Again {
             deck.work.execute(() -> {
                 CharSequence s = app.getTextBeforeCursor(BASE, 0);
                 long read = SystemClock.uptimeMillis();
-                deck.post(() -> { if (touches.isEmpty() || touches.get(0) != first) return; if (s == null || first.up != 0 && first.up <= read) clear(); else base = s.toString(); });
+                deck.post(() -> {
+                    if (touches.isEmpty() || touches.get(0) != first) return;
+                    lost = s == null || first.up != 0 && first.up <= read || s.length() > 0 && Character.isLetterOrDigit(s.charAt(s.length() - 1));
+                    base = lost ? null : s.toString();
+                });
             });
             return;
         }
