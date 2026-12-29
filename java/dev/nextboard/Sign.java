@@ -16,7 +16,7 @@ import android.widget.TextView;
 /** One sign, with what is seen of it in the middle: every font leaves other room around its own, and then some stand too low. The icons are drawn here, in the way of the keyboard's own. */
 @SuppressLint({ "ViewConstructor", "AppCompatCustomView" })
 final class Sign extends TextView {
-    static final String CLOCK = "◷", SEARCH = "⌕", LOGO = "\uf120", UNDO = "\uf121", REDO = "\uf122", PENCIL = "\uf123", LOCK = "\uf124";
+    static final String CLOCK = "◷", SEARCH = "⌕", LOGO = "\uf120", UNDO = "\uf121", REDO = "\uf122", PENCIL = "\uf123", LOCK = "\uf124", LINK = "\uf125", NUMBER = "\uf126", MAIL = "\uf127";
     /** Of no font: they are not among the symbols, and cannot be typed. */
     static final String CLIPBOARD = "\uf101", EDIT = "\uf102", KEYS = "\uf103", HEART = "\uf104", SCAN = "\uf105", CLOSE = "\uf106", ALL = "\uf107", COPY = "\uf108", PASTE = "\uf109", DELETE = "\uf10a", SMILE = "\uf10b", BACK = "\uf10c", FONTS = "\uf10d", CALC = "\uf10e", CUT = "\uf10f";
     /** Size of a drawn icon, and the units it is drawn in. */
@@ -48,6 +48,14 @@ final class Sign extends TextView {
         switch (s) {
             case LOGO: break; // it has colors
             case LOCK: p.addRoundRect(5, 11, 19, 20.5f, 2.6f, 2.6f, Path.Direction.CW); p.moveTo(8, 11); p.lineTo(8, 8); p.arcTo(8, 4, 16, 12, 180, 180, false); p.lineTo(16, 11); break;
+            case LINK:
+                p.moveTo(9.5f, 7.5f); p.lineTo(7.5f, 7.5f); p.arcTo(3, 7.5f, 12, 16.5f, 270, -180, false); p.lineTo(9.5f, 16.5f);
+                p.moveTo(14.5f, 7.5f); p.lineTo(16.5f, 7.5f); p.arcTo(12, 7.5f, 21, 16.5f, 270, 180, false); p.lineTo(14.5f, 16.5f);
+                p.moveTo(8.5f, 12); p.lineTo(15.5f, 12); break;
+            case NUMBER: // #
+                p.moveTo(10, 4.5f); p.lineTo(8, 19.5f); p.moveTo(16, 4.5f); p.lineTo(14, 19.5f); p.moveTo(5, 9.3f); p.lineTo(20, 9.3f); p.moveTo(4, 14.7f); p.lineTo(19, 14.7f); break;
+            case MAIL:
+                p.addRoundRect(3, 5.5f, 21, 18.5f, 2.6f, 2.6f, Path.Direction.CW); p.moveTo(4, 7.5f); p.lineTo(12, 13); p.lineTo(20, 7.5f); break;
             case PENCIL:
                 p.moveTo(4.5f, 19.5f); p.lineTo(5.3f, 15.3f); p.lineTo(15.8f, 4.8f); p.lineTo(19.2f, 8.2f); p.lineTo(8.7f, 18.7f); p.close(); p.moveTo(13.4f, 7.2f); p.lineTo(16.8f, 10.6f); break;
             case UNDO:

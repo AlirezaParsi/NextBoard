@@ -75,7 +75,9 @@ final class Clips {
     private CursorAdapter list;
     /** What is not there for good by the user's word, so a limit may take it. */
     private static final String LOOSE = "pin=0 AND lock=0 AND name IS NULL";
-    private static final String CARD = "_id, head, size, time, pin, name";
+    private static final String CARD = "_id, head, size, time, pin, name, "
+        // its links, numbers and addresses, see bits()
+        + "(SELECT group_concat(kind || text, char(30)) FROM (SELECT kind, text FROM parts WHERE clip=clips._id ORDER BY kind, rowid LIMIT 8))";
     final Lock lock;
     /** The clip whose buttons are open. */
     private long chosen = -1;
@@ -543,6 +545,16 @@ final class Clips {
     /** Of the user's clips these kinds are there. */
     private List<Integer> kinds = List.of();
     private LinearLayout chips;
+    private static final String[] SIGNS = { null, Sign.LINK, Sign.NUMBER, Sign.MAIL, null, null, null, Sign.LOCK };
+    /** What can be written alone out of this card's clip: the kind as one digit, then the text. Nothing when it is all the clip has.
+     *  shortcut: eight at most, the chips above the cards show the others */
+    private static List<String> bits(Cursor q) {
+        String s = q.getString(6);
+        if (s == null) return List.of();
+        List<String> all = new ArrayList<>();
+        for (String b : s.split("\u001e")) if (b.length() > 1 && part(b.charAt(0) - '0')) all.add(b);
+        return all.size() == 1 && q.getInt(2) < all.get(0).length() + 2 ? List.of() : all;
+    }
     private static boolean part(int kind) { return kind >= Parts.LINK && kind <= Parts.MAIL; }
     private static String where(int kind) {
         return "lock=" + (kind == LOCKED ? 1 : 0) + (kind == PICTURES ? " AND head >= char(1) AND head < char(2)" : kind == PINNED ? " AND pin>0" : kind == NAMED ? " AND name IS NOT NULL" : "");
@@ -564,8 +576,8 @@ final class Clips {
             t.setPadding(deck.dp(13), 0, deck.dp(13), 0);
             t.setBackground(deck.face(on ? deck.accent : deck.key, 15));
             t.setSelected(on);
-            if (k == LOCKED) {
-                t.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(deck, Sign.LOCK, on ? deck.onAccent : deck.text, 15), null, null, null);
+            if (SIGNS.length > k && SIGNS[k] != null) {
+                t.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(deck, SIGNS[k], on ? deck.onAccent : deck.text, 15), null, null, null);
                 t.setCompoundDrawablePadding(deck.dp(5));
             }
             t.setOnClickListener(v -> { Deck.tick(v); if (k == LOCKED && kind != LOCKED) locked(); else only(k); });
@@ -756,6 +768,7 @@ final class Clips {
     private Cursor hits;
     private void hits(Cursor c) { if (hits != null) hits.close(); hits = c; }
     View results() { wanted = ""; return strip = new Strip(deck); }
+    private void toPage(long id) { deck.editor.found(); deck.show(0); chosen = seek = id; }
     private View chip(int i) {
         hits.moveToPosition(i);
         long id = hits.getLong(0);
@@ -772,6 +785,27 @@ final class Clips {
             t.setPadding(deck.dp(12), 0, deck.dp(12), 0);
             t.setBackground(deck.face(deck.key, 10));
             v = t;
+            List<String> bits = bits(hits);
+            if (!bits.isEmpty()) {
+                LinearLayout box = new LinearLayout(deck.getContext());
+                box.setBackground(deck.face(deck.key, 10));
+                t.setBackground(null);
+                box.addView(t, new LinearLayout.LayoutParams(-2, -1));
+                for (int kind = Parts.LINK; kind <= Parts.MAIL; kind++) {
+                    String one = null; int n = 0;
+                    for (String b : bits) if (b.charAt(0) - '0' == kind && n++ == 0) one = b.substring(1);
+                    if (n == 0) continue;
+                    String part = one; boolean open = n > 1; // which one, that is seen on the page
+                    Sign g = new Sign(deck, SIGNS[kind], 14, deck.text, 0);
+                    g.setContentDescription(Deck.say(KINDS[kind][0], KINDS[kind][1]));
+                    g.setBackground(deck.face(deck.special, 8));
+                    g.setOnClickListener(x -> { Deck.tick(x); if (open) toPage(id); else { deck.editor.found(); write(part); } });
+                    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(deck.dp(38), -1);
+                    p.setMargins(0, deck.dp(4), deck.dp(4), deck.dp(4));
+                    box.addView(g, p);
+                }
+                v = box;
+            }
         } else {
             ImageView p = new ImageView(deck.getContext());
             p.setAdjustViewBounds(true);
@@ -784,7 +818,7 @@ final class Clips {
         }
         v.setOnClickListener(x -> { Deck.tick(x); paste(id, picture); });
         // to edit, pin or delete it there is room on the page
-        v.setOnLongClickListener(x -> { deck.editor.found(); deck.show(0); chosen = seek = id; return true; });
+        v.setOnLongClickListener(x -> { toPage(id); return true; });
         return v;
     }
     /** The clip the page is to open at. */
@@ -849,7 +883,8 @@ final class Clips {
     private final class Row extends LinearLayout {
         private final TextView head, info, number;
         private final ImageView view;
-        private final LinearLayout buttons, more, card;
+        private final LinearLayout buttons, more, card, bits;
+        private final HorizontalScrollView bitsRow;
         /** A link or the like out of a clip, and not the clip. */
         private String part;
         private long id;
@@ -885,6 +920,11 @@ final class Clips {
             buttons.setPadding(0, deck.dp(6), 0, 0);
             more = new LinearLayout(getContext());
             more.setPadding(0, deck.dp(6), 0, 0);
+            bits = new LinearLayout(getContext());
+            bitsRow = new HorizontalScrollView(getContext()); // no wider than they are, beside them it is the card that is tapped
+            bitsRow.setHorizontalScrollBarEnabled(false);
+            bitsRow.addView(bits);
+            card.addView(bitsRow, new LayoutParams(-2, -2));
             card.addView(head, new LayoutParams(-1, -2));
             card.addView(view, new LayoutParams(deck.dp(WIDE), deck.dp(HIGH)));
             card.addView(below, new LayoutParams(-1, -2));
@@ -916,6 +956,10 @@ final class Clips {
             int size = q.getInt(2);
             info.setText((name == null ? "" : "\u2068" + name + "\u2069  ·  ") + (pinned && part == null ? Deck.say("Pinned", "سنجاق‌شده") + "  ·  " : "") + when(q.getLong(3))
                 + (size > 160 ? "  ·  " + Deck.say("%s characters", "%s نویسه").replace("%s", String.format(java.util.Locale.getDefault(), "%,d", size)) : ""));
+            bits.removeAllViews();
+            if (part == null && picked == null) for (String b : bits(q)) bit(b.charAt(0) - '0', b.substring(1));
+            bitsRow.setVisibility(bits.getChildCount() > 0 ? VISIBLE : GONE);
+            bitsRow.scrollTo(0, 0);
             buttons.removeAllViews();
             more.removeAllViews();
             boolean open = id == chosen && part == null;
@@ -936,6 +980,23 @@ final class Clips {
             // a locked one is not offered above the letters, so a word would do nothing
             if (picture == null && !locked) button(more, Deck.say("Short word", "کلمهٔ کوتاه"), () -> { long one = id; deck.show(-1); deck.editor.name(one, name == null ? "" : name); });
             button(more, locked ? Deck.say("Unlock", "باز کردن قفل") : Deck.say("Lock", "قفل"), () -> lock(id, !locked));
+        }
+        /** A link or a number of this clip, a tap writes only that. */
+        private void bit(int kind, String s) {
+            TextView t = deck.label(kind == Parts.LINK ? s.replaceFirst("^(?i:https?://)?(?i:www\\.)?", "").replaceFirst("/$", "") : s, 13, deck.text);
+            t.setContentDescription(Deck.say("Paste", "چسباندن") + " " + s);
+            t.setTextDirection(TEXT_DIRECTION_LTR);
+            t.setEllipsize(TextUtils.TruncateAt.END);
+            t.setMaxWidth(deck.dp(200));
+            t.setPadding(deck.dp(9), 0, deck.dp(11), 0);
+            t.setBackground(deck.face(deck.special, 10));
+            t.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(deck, SIGNS[kind], deck.text, 15), null, null, null);
+            t.setCompoundDrawablePadding(deck.dp(6));
+            t.setOnClickListener(v -> { Deck.tick(v); write(s); });
+            LayoutParams p = new LayoutParams(-2, deck.dp(32));
+            p.setMargins(0, deck.dp(1), 0, deck.dp(7));
+            p.setMarginEnd(deck.dp(6));
+            bits.addView(t, p);
         }
         private CharSequence when(long t) {
             long now = System.currentTimeMillis();

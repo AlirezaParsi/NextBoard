@@ -39,7 +39,7 @@ updates from Google, and puts the missing pages right into it.
 Texts, pictures and new screenshots stay until you delete them. Search in all of them, pin the ones you need every day, edit one before
 you paste it, or select ten and paste them together. Even a text as long as a book does not slow the keyboard down.
 
-You only need the link or the code out of a long message? Show links or numbers only, and one tap pastes just that. Give your address a short word,
+You only need the link or the code out of a long message? They have buttons of their own on the clip, and one tap pastes just that. Give your address a short word,
 type it in any app, and the address is there to tap. And what nobody else should see goes behind your fingerprint.
 
 <br>

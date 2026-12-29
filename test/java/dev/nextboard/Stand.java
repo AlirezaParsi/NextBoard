@@ -81,7 +81,7 @@ public class Stand extends Activity {
         @Override public void onStart() {
             Bundle out = new Bundle();
             android.content.ClipboardManager board = getTargetContext().getSystemService(android.content.ClipboardManager.class);
-            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("words")) words(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("finds")) { finds(); blind(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
+            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("words")) words(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("finds")) { finds(); blind(); alone(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
             // only now: what the user had copied belongs in no picture of a test
             if (before != null) try { on(() -> { board.setPrimaryClip(before); return 0; }); } catch (Exception e) { say("BAD the clipboard is not as before"); }
             say(good + " good, " + bad + " bad");
@@ -680,7 +680,7 @@ public class Stand extends Activity {
         String shown() throws Exception {
             settle();
             return on(() -> { android.widget.ListView l = (android.widget.ListView) Gboard.find(me.deck, v -> v instanceof android.widget.ListView); StringBuilder b = new StringBuilder();
-                for (int i = l.getFirstVisiblePosition() == 0 ? 1 : 0; i < l.getChildCount(); i++) { ViewGroup card = (ViewGroup) ((ViewGroup) l.getChildAt(i)).getChildAt(0); b.append(b.length() > 0 ? " | " : "").append(card.getChildAt(0).getVisibility() == View.VISIBLE ? ((TextView) card.getChildAt(0)).getText() : "picture"); } return b.toString(); });
+                for (int i = l.getFirstVisiblePosition() == 0 ? 1 : 0; i < l.getChildCount(); i++) { ViewGroup card = (ViewGroup) ((ViewGroup) l.getChildAt(i)).getChildAt(0); b.append(b.length() > 0 ? " | " : "").append(card.getChildAt(1).getVisibility() == View.VISIBLE ? ((TextView) card.getChildAt(1)).getText() : "picture"); } return b.toString(); });
         }
         void settle() throws Exception { for (int i = 0; i < 3; i++) { me.deck.work.submit(() -> { }).get(); SystemClock.sleep(60); } }
         /** The button of a card with this text on it. */
@@ -794,6 +794,39 @@ public class Stand extends Activity {
             letters(LATIN, "English", 420); on(anew); where(PERSIAN, "سلام"); letters(PERSIAN, "فارسی", 300);
             check("not when it is off", offer(r).isEmpty());
             java.nio.file.Files.write(conf.toPath(), had);
+        }
+        /** All that a tap on a clip can write alone, by what TalkBack says. */
+        private String alone(View in) throws Exception {
+            return on(() -> { StringBuilder b = new StringBuilder(); Gboard.find(in, v -> { CharSequence s = v.getContentDescription(); if (v.isClickable() && v.isShown() && s != null && s.toString().startsWith("Paste ")) b.insert(0, s.toString().substring(6) + " | "); return false; }); return b.toString(); });
+        }
+        /** The link or the number on the clip itself, a tap leaves out the rest. */
+        private void alone() throws Exception {
+            Deck d = me.deck;
+            // also what the phone's clipboard had in it: that is nobody's business in a picture
+            d.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("DELETE FROM clips"); } }).get();
+            EditText app = on(() -> new EditText(me));
+            on(() -> { Keys.start(me.ime, app.onCreateInputConnection(new EditorInfo()), new EditorInfo(), false); return 0; });
+            for (String s : new String[] { "https://www.example.com/a/", "just words", "Call 0912 345 6789 or 0935 765 4321 before you come", "کد شما 48291 است، یا این لینک: https://example.com/verify?c=1",
+                "Parcel 7731 of help@example.org, https://www.example.com/a/very/long/way/to/the/parcel/that/does/not/fit and more, much more text about it so that it goes over two lines at least" }) { d.clips.update(-1, s); SystemClock.sleep(20); }
+            settle();
+            on(() -> { d.show(-1); d.show(0); return 0; }); settle(); SystemClock.sleep(250); picture("alone");
+            on(() -> { ((android.widget.ListView) Gboard.find(d, v -> v instanceof android.widget.ListView)).setSelection(3); return 0; }); SystemClock.sleep(250); picture("alone-low");
+            String low = alone(d);
+            check("a clip that is only a link has no button for it: " + low, low.contains("0912 345 6789 | 0935 765 4321 | ") && !low.contains("example.com/a/ |"));
+            tap(find("Paste 0935 765 4321"), 0); settle();
+            check("a tap writes only the number: " + app.getText(), app.getText().toString().equals("0935 765 4321"));
+            on(() -> { app.setText(""); ((android.widget.ListView) Gboard.find(d, v -> v instanceof android.widget.ListView)).setSelection(0); return 0; }); SystemClock.sleep(250);
+            tap(find("Paste https://example.com/verify?c=1"), 0); settle();
+            check("or only the link: " + app.getText(), app.getText().toString().equals("https://example.com/verify?c=1"));
+            tap(on(() -> (View) Gboard.find(d, y -> y instanceof TextView && ((TextView) y).getText().toString().startsWith("کد شما")).getParent()), 600); settle(); tap("Select"); settle();
+            check("not while clips are selected", alone(d).isEmpty());
+            on(() -> { app.setText(""); d.show(-1); d.show(Deck.ALL); return 0; }); settle(); SystemClock.sleep(300); picture("alone-first");
+            tap(find("Emails"), 0); settle();
+            check("on the first page the sign does it: " + app.getText(), app.getText().toString().equals("help@example.org"));
+            on(() -> { app.setText(""); d.show(-1); d.show(Deck.ALL); return 0; }); settle(); SystemClock.sleep(300);
+            View three = on(() -> (View) Gboard.find(d, y -> y instanceof TextView && ((TextView) y).getText().toString().startsWith("Call")).getParent());
+            on(() -> Gboard.find(three, v -> "Numbers".contentEquals(String.valueOf(v.getContentDescription()))).performClick()); settle(); SystemClock.sleep(300);
+            check("with two of them it opens the clip: " + app.getText(), d.isOpen(0) && app.getText().length() == 0 && alone(d).contains("0912 345 6789"));
         }
         /** Links, numbers and the like out of clips, what was deleted by mistake, clips by a word, and locked ones. */
         private void finds() throws Exception {

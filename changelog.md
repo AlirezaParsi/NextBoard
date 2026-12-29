@@ -6,7 +6,8 @@
 * The place beside the microphone is yours: put the computer keys, the calculator or any other tool there and it is one tap away. Tap the pencil on the first page, or hold a tool. It asks first when Gboard has the same button in its bar already. Hold the icon in the bar for the first page
 * The same icon is on every page and leads back to the first one
 * Cut, copy, paste, undo and the others have icons on the Edit page
-* The clipboard can show only links, numbers, emails, pictures or pinned clips. Tap a link or a number and it is pasted alone, without the text around it. Hold it to see the clip it is from
+* A clip with a link, a number or an email in it has a button for each of them. One tap pastes only that, without the text around it. On the first page the clip has a small sign for it
+* The clipboard can also show only links, numbers, emails, pictures or pinned clips
 * Deleted a clip by mistake? Undo is there for a few seconds
 * Short words: give a clip a word like addr, type the word in any app, and the clip stands above the letters, one tap away
 * Lock a clip and it is gone from the list, the search and the first page. It opens with the fingerprint or PIN of your phone
