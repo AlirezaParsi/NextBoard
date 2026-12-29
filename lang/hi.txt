@@ -154,7 +154,6 @@ Typed in the wrong language | ग़लत भाषा में लिखा
 Change the language right after, and one tap types the last words again with the right letters | तुरंत बाद भाषा बदलें, और एक टैप से आख़िरी शब्द सही अक्षरों में फिर से लिख जाते हैं
 ABC on the left | ABC बाईं ओर
 The way back to the letters, for the left hand | अक्षरों पर लौटने का बटन, बाएँ हाथ के लिए
-In Termux | Termux में
 Only letters | सिर्फ़ अक्षर
 As Gboard does it by itself | जैसा Gboard ख़ुद करता है
 With suggestions | सुझावों के साथ
@@ -163,14 +162,11 @@ With suggestions and correction | सुझाव और सुधार के 
 Typing mistakes are corrected after a space, sometimes in commands too | टाइपिंग की ग़लतियाँ स्पेस के बाद ठीक होती हैं, कभी कभी कमांड में भी
 Microphone | माइक्रोफ़ोन
 Gboard then also learns the words you type there, and that can be a password | तब Gboard वहाँ लिखे शब्द भी सीखता है, और उनमें पासवर्ड भी हो सकता है
-Ctrl+A selects all | Ctrl+A सब चुनता है
 The next key or paste then replaces the whole line. Select all on the Edit page does the same without this | अगली कुंजी या पेस्ट फिर पूरी लाइन की जगह ले लेता है। एडिट पेज का "सब चुनें" इसके बिना भी यही करता है
 Turn it on | चालू करें
 Ctrl+A no longer goes to the start of the line, use Home for that. Programs with a Ctrl+A of their own, like nano and screen, do not get it any more. | Ctrl+A अब लाइन की शुरुआत में नहीं जाता, उसके लिए Home इस्तेमाल करें। nano और screen जैसे प्रोग्राम, जिनका अपना Ctrl+A है, उन्हें अब यह नहीं मिलता।
 Termux does not show the selection. NextBoard shows All above the letters until your next key. | Termux चुना हुआ हिस्सा नहीं दिखाता। NextBoard अगली कुंजी तक अक्षरों के ऊपर "सब" दिखाता है।
 Only for the line you type in, like in a shell or Claude Code. In vim or nano it selects nothing, and the next key can change your file. Deleted by mistake? Ctrl+Y brings it back in most programs. | सिर्फ़ उस लाइन के लिए जिसमें आप लिख रहे हैं, जैसे shell या Claude Code में। vim या nano में यह कुछ नहीं चुनता, और अगली कुंजी आपकी फ़ाइल बदल सकती है। ग़लती से मिट गया? ज़्यादातर प्रोग्राम में Ctrl+Y उसे वापस लाता है।
-Select is Enter | "चुनें" को Enter बनाएँ
-For games and menus there, with the arrows of the Edit page. In a shell it runs the line you typed | वहाँ के गेम और मेन्यू के लिए, एडिट पेज के तीरों के साथ। shell में यह लिखी हुई लाइन चला देता है
 Tabs behind the heart below the emoji | इमोजी के नीचे दिल के पीछे वाले टैब
 Turn all on | सब चालू करें
 Turn all off | सब बंद करें
@@ -214,3 +210,31 @@ Source | सोर्स कोड
 Free and open source | मुफ़्त और ओपन सोर्स
 Report a problem | समस्या बताएँ
 Write a report under Backup first, and add it | पहले बैकअप में रिपोर्ट लिखें और उसे साथ लगाएँ
+Spacebar cursor control | स्पेसबार से कर्सर नियंत्रण
+Off | बंद
+Use Gboard's own spacebar cursor | Gboard के अपने स्पेसबार कर्सर का उपयोग करें
+In terminals and remote apps | टर्मिनल और रिमोट ऐप्स में
+Slide left or right on Space to move the cursor endlessly past what you just typed | स्पेस पर बाएँ या दाएँ स्लाइड करके कर्सर को अभी टाइप किए गए टेक्स्ट के आगे भी बिना सीमा के ले जाएँ
+In all apps | सभी ऐप्स में
+Use endless spacebar cursor sliding in every app | हर ऐप में असीमित स्पेसबार कर्सर स्लाइडिंग का उपयोग करें
+Ctrl+A selects all in Termux | Termux में Ctrl+A सब चुनता है
+Select is Enter in terminals | टर्मिनल में चुनें बटन Enter हो
+For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text | टर्मिनल में गेम और मेनू के लिए, संपादन पृष्ठ के तीरों के साथ। रिमोट डेस्कटॉप में चुनें टेक्स्ट ही चुनता रहता है
+Extra apps for typing mode | टाइपिंग मोड के लिए अतिरिक्त ऐप्स
+Built-in: com.termux (Terminal) and com.limelight* (Remote / PC). Add any package or prefix*. | बिल्ट-इन: com.termux (टर्मिनल) और com.limelight* (रिमोट / PC)। कोई भी पैकेज या उपसर्ग* जोड़ें।
+Remote | रिमोट
+Terminal | टर्मिनल
+Pick from installed apps | इंस्टॉल किए गए ऐप्स से चुनें
+Filter apps... | ऐप्स खोजें...
+PC keys interface per app | हर ऐप के लिए PC कुंजियाँ
+Show Keys button only in selected apps | कुंजियाँ बटन केवल चुने हुए ऐप्स में दिखाएँ
+Hides the keys button in Gboard's toolbar elsewhere. When the list is empty, it stays shown everywhere | अन्य जगहों पर Gboard के टूलबार में कुंजियाँ बटन छुपाता है। सूची खाली होने पर हर जगह दिखता है
+Open Keys page automatically in selected apps | चुने हुए ऐप्स में कुंजियाँ पृष्ठ अपने-आप खोलें
+Opens the PC keys page when the keyboard appears there. Tap ABC to switch to letters | वहाँ कीबोर्ड खुलने पर PC कुंजियाँ पृष्ठ खोलता है। अक्षरों पर लौटने के लिए ABC दबाएँ
+Apps for PC keys | PC कुंजियों के लिए ऐप्स
+Choose apps from your device or add a package name / prefix* (such as com.limelight*) | अपने फ़ोन से ऐप चुनें या पैकेज नाम / उपसर्ग* (जैसे com.limelight*) जोड़ें
+No extra apps added yet. | अभी तक कोई अतिरिक्त ऐप नहीं जोड़ा गया।
+Remove | हटाएँ
+No apps selected yet. | अभी तक कोई ऐप नहीं चुना गया।
+No matching apps. | कोई मेल खाने वाला ऐप नहीं।
+Open this page from your root app to load installed apps. | इंस्टॉल किए गए ऐप्स देखने के लिए इस पृष्ठ को अपने रूट ऐप से खोलें।

@@ -143,7 +143,7 @@ final class Again {
         // the space bar is wider in some languages
         View space = t.space ? deck.gboard.named("key_pos_space") : null;
         Rect s = space == null ? null : Gboard.at(space);
-        float x = (s == null ? r.left + t.x * r.width() : s.centerX()) - k.left, y = (s == null ? r.top + t.y * r.height() : s.centerY()) - k.top;
+        float x = ((s == null ? r.left + t.x * r.width() : s.centerX()) - k.left) / Gboard.scaleX(keys), y = ((s == null ? r.top + t.y * r.height() : s.centerY()) - k.top) / Gboard.scaleY(keys);
         long down = SystemClock.uptimeMillis();
         try {
             send(keys, down, MotionEvent.ACTION_DOWN, x, y);

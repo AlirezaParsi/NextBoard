@@ -154,7 +154,6 @@ Typed in the wrong language | 用错了语言输入
 Change the language right after, and one tap types the last words again with the right letters | 随后马上切换语言，点一下就用正确的字母重新输入最后几个词
 ABC on the left | ABC 放在左边
 The way back to the letters, for the left hand | 返回字母的按钮，方便左手
-In Termux | 在 Termux 中
 Only letters | 只有字母
 As Gboard does it by itself | Gboard 本来的样子
 With suggestions | 带输入建议
@@ -163,14 +162,11 @@ With suggestions and correction | 带建议和纠错
 Typing mistakes are corrected after a space, sometimes in commands too | 按空格后会纠正错字，有时命令也会被改
 Microphone | 麦克风
 Gboard then also learns the words you type there, and that can be a password | 这样 Gboard 也会学习你在那里输入的词，其中可能有密码
-Ctrl+A selects all | Ctrl+A 全选
 The next key or paste then replaces the whole line. Select all on the Edit page does the same without this | 之后按下的键或粘贴的内容会替换整行。编辑页的“全选”不开这个也能做到
 Turn it on | 开启
 Ctrl+A no longer goes to the start of the line, use Home for that. Programs with a Ctrl+A of their own, like nano and screen, do not get it any more. | Ctrl+A 不再跳到行首，请改用 Home。自带 Ctrl+A 的程序，比如 nano 和 screen，也不会再收到它。
 Termux does not show the selection. NextBoard shows All above the letters until your next key. | Termux 不显示选中状态。NextBoard 会在字母上方显示“全部”，直到你按下一个键。
 Only for the line you type in, like in a shell or Claude Code. In vim or nano it selects nothing, and the next key can change your file. Deleted by mistake? Ctrl+Y brings it back in most programs. | 只对正在输入的那一行有效，比如 shell 或 Claude Code。在 vim 或 nano 里什么也不会选中，下一个键可能会改动你的文件。误删了？大多数程序按 Ctrl+Y 就能恢复。
-Select is Enter | “选择”当作回车
-For games and menus there, with the arrows of the Edit page. In a shell it runs the line you typed | 用于那里的游戏和菜单，配合编辑页的方向键。在 shell 里会执行你输入的那一行
 Tabs behind the heart below the emoji | 表情下方爱心里的标签页
 Turn all on | 全部开启
 Turn all off | 全部关闭
@@ -214,3 +210,31 @@ Source | 源代码
 Free and open source | 免费且开源
 Report a problem | 反馈问题
 Write a report under Backup first, and add it | 先在“备份”里生成报告，再一起附上
+Spacebar cursor control | 空格键光标控制
+Off | 关闭
+Use Gboard's own spacebar cursor | 使用 Gboard 自带的空格键光标
+In terminals and remote apps | 在终端和远程应用中
+Slide left or right on Space to move the cursor endlessly past what you just typed | 在空格键上左右滑动即可突破当前输入缓冲，无限移动光标
+In all apps | 在所有应用中
+Use endless spacebar cursor sliding in every app | 在每个应用中启用无限空格键光标滑动
+Ctrl+A selects all in Termux | Ctrl+A 在 Termux 中全选
+Select is Enter in terminals | 在终端中将“选择”用作回车
+For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text | 用于终端中的游戏和菜单，配合编辑页的方向键使用。在远程桌面中“选择”仍用于选中文本
+Extra apps for typing mode | 输入模式的额外应用
+Built-in: com.termux (Terminal) and com.limelight* (Remote / PC). Add any package or prefix*. | 内置：com.termux（终端）和 com.limelight*（远程 / PC）。可添加任意包名或前缀*。
+Remote | 远程
+Terminal | 终端
+Pick from installed apps | 从已安装应用中选择
+Filter apps... | 筛选应用...
+PC keys interface per app | 按应用设置电脑按键界面
+Show Keys button only in selected apps | 仅在所选应用中显示按键按钮
+Hides the keys button in Gboard's toolbar elsewhere. When the list is empty, it stays shown everywhere | 在其他应用的 Gboard 工具栏中隐藏按键按钮。列表为空时在所有应用中显示
+Open Keys page automatically in selected apps | 在所选应用中自动打开按键页面
+Opens the PC keys page when the keyboard appears there. Tap ABC to switch to letters | 在这些应用中弹出键盘时自动打开电脑按键页，点击 ABC 切换回字母
+Apps for PC keys | 电脑按键应用
+Choose apps from your device or add a package name / prefix* (such as com.limelight*) | 从设备中选择应用，或添加包名 / 前缀*（例如 com.limelight*）
+No extra apps added yet. | 尚未添加额外应用。
+Remove | 移除
+No apps selected yet. | 尚未选择应用。
+No matching apps. | 没有匹配的应用。
+Open this page from your root app to load installed apps. | 请从 Root 应用中打开此页面以加载已安装应用。

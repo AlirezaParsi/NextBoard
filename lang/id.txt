@@ -154,7 +154,6 @@ Typed in the wrong language | Diketik dalam bahasa yang salah
 Change the language right after, and one tap types the last words again with the right letters | Ganti bahasa segera setelahnya, dan satu ketukan mengetik ulang kata terakhir dengan huruf yang benar
 ABC on the left | ABC di kiri
 The way back to the letters, for the left hand | Jalan kembali ke huruf, untuk tangan kiri
-In Termux | Di Termux
 Only letters | Hanya huruf
 As Gboard does it by itself | Seperti Gboard sendiri
 With suggestions | Dengan saran
@@ -163,14 +162,11 @@ With suggestions and correction | Dengan saran dan koreksi
 Typing mistakes are corrected after a space, sometimes in commands too | Salah ketik diperbaiki setelah spasi, kadang juga di perintah
 Microphone | Mikrofon
 Gboard then also learns the words you type there, and that can be a password | Gboard lalu juga mempelajari kata yang kamu ketik di sana, dan itu bisa saja kata sandi
-Ctrl+A selects all | Ctrl+A memilih semua
 The next key or paste then replaces the whole line. Select all on the Edit page does the same without this | Tombol berikutnya atau tempelan lalu mengganti seluruh baris. Pilih semua di halaman Edit melakukan hal yang sama tanpa ini
 Turn it on | Nyalakan
 Ctrl+A no longer goes to the start of the line, use Home for that. Programs with a Ctrl+A of their own, like nano and screen, do not get it any more. | Ctrl+A tidak lagi pergi ke awal baris, pakai Home untuk itu. Program dengan Ctrl+A sendiri, seperti nano dan screen, tidak mendapatkannya lagi.
 Termux does not show the selection. NextBoard shows All above the letters until your next key. | Termux tidak menampilkan pilihan. NextBoard menampilkan Semua di atas huruf sampai tombol berikutnya.
 Only for the line you type in, like in a shell or Claude Code. In vim or nano it selects nothing, and the next key can change your file. Deleted by mistake? Ctrl+Y brings it back in most programs. | Hanya untuk baris yang sedang kamu ketik, seperti di shell atau Claude Code. Di vim atau nano tidak ada yang dipilih, dan tombol berikutnya bisa mengubah filemu. Terhapus tidak sengaja? Ctrl+Y mengembalikannya di kebanyakan program.
-Select is Enter | Pilih menjadi Enter
-For games and menus there, with the arrows of the Edit page. In a shell it runs the line you typed | Untuk permainan dan menu di sana, dengan panah di halaman Edit. Di shell ini menjalankan baris yang kamu ketik
 Tabs behind the heart below the emoji | Tab di balik hati di bawah emoji
 Turn all on | Nyalakan semua
 Turn all off | Matikan semua
@@ -214,3 +210,31 @@ Source | Kode sumber
 Free and open source | Gratis dan sumber terbuka
 Report a problem | Laporkan masalah
 Write a report under Backup first, and add it | Buat dulu laporan di Cadangan, lalu lampirkan
+Spacebar cursor control | Kontrol kursor dengan spasi
+Off | Mati
+Use Gboard's own spacebar cursor | Gunakan kursor spasi bawaan Gboard
+In terminals and remote apps | Di terminal dan aplikasi jarak jauh
+Slide left or right on Space to move the cursor endlessly past what you just typed | Geser kiri atau kanan di Spasi untuk memindahkan kursor tanpa batas melewati teks yang baru diketik
+In all apps | Di semua aplikasi
+Use endless spacebar cursor sliding in every app | Gunakan geser kursor spasi tanpa batas di setiap aplikasi
+Ctrl+A selects all in Termux | Ctrl+A memilih semua di Termux
+Select is Enter in terminals | Pilih menjadi Enter di terminal
+For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text | Untuk gim dan menu di terminal, dengan panah di halaman Edit. Di desktop jarak jauh Pilih tetap memilih teks
+Extra apps for typing mode | Aplikasi tambahan untuk mode ketik
+Built-in: com.termux (Terminal) and com.limelight* (Remote / PC). Add any package or prefix*. | Bawaan: com.termux (Terminal) dan com.limelight* (Remote / PC). Tambahkan paket atau awalan* apa pun.
+Remote | Remote
+Terminal | Terminal
+Pick from installed apps | Pilih dari aplikasi terpasang
+Filter apps... | Cari aplikasi...
+PC keys interface per app | Tombol PC per aplikasi
+Show Keys button only in selected apps | Tampilkan tombol Tombol hanya di aplikasi terpilih
+Hides the keys button in Gboard's toolbar elsewhere. When the list is empty, it stays shown everywhere | Menyembunyikan tombol Tombol di bilah Gboard aplikasi lain. Jika daftar kosong, tetap tampil di mana saja
+Open Keys page automatically in selected apps | Buka halaman Tombol otomatis di aplikasi terpilih
+Opens the PC keys page when the keyboard appears there. Tap ABC to switch to letters | Membuka halaman tombol PC saat papan ketik muncul di sana. Ketuk ABC untuk kembali ke huruf
+Apps for PC keys | Aplikasi untuk tombol PC
+Choose apps from your device or add a package name / prefix* (such as com.limelight*) | Pilih aplikasi dari perangkat Anda atau tambahkan nama paket / awalan* (seperti com.limelight*)
+No extra apps added yet. | Belum ada aplikasi tambahan.
+Remove | Hapus
+No apps selected yet. | Belum ada aplikasi dipilih.
+No matching apps. | Tidak ada aplikasi cocok.
+Open this page from your root app to load installed apps. | Buka halaman ini dari aplikasi root Anda untuk memuat aplikasi terpasang.

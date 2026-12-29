@@ -154,7 +154,6 @@ Typed in the wrong language | Digitado no idioma errado
 Change the language right after, and one tap types the last words again with the right letters | Troque o idioma logo depois e, com um toque, as últimas palavras são digitadas de novo com as letras certas
 ABC on the left | ABC à esquerda
 The way back to the letters, for the left hand | A volta para as letras, para a mão esquerda
-In Termux | No Termux
 Only letters | Só letras
 As Gboard does it by itself | Como o Gboard faz sozinho
 With suggestions | Com sugestões
@@ -163,14 +162,11 @@ With suggestions and correction | Com sugestões e correção
 Typing mistakes are corrected after a space, sometimes in commands too | Erros de digitação são corrigidos depois do espaço, às vezes em comandos também
 Microphone | Microfone
 Gboard then also learns the words you type there, and that can be a password | Aí o Gboard aprende também as palavras que você digita lá, e uma delas pode ser uma senha
-Ctrl+A selects all | Ctrl+A seleciona tudo
 The next key or paste then replaces the whole line. Select all on the Edit page does the same without this | A próxima tecla ou colagem substitui a linha inteira. Marcar tudo na página Editar faz o mesmo sem isto
 Turn it on | Ligar
 Ctrl+A no longer goes to the start of the line, use Home for that. Programs with a Ctrl+A of their own, like nano and screen, do not get it any more. | Ctrl+A não vai mais para o início da linha, use Home para isso. Programas com um Ctrl+A próprio, como nano e screen, não o recebem mais.
 Termux does not show the selection. NextBoard shows All above the letters until your next key. | O Termux não mostra a seleção. O NextBoard mostra Tudo acima das letras até a próxima tecla.
 Only for the line you type in, like in a shell or Claude Code. In vim or nano it selects nothing, and the next key can change your file. Deleted by mistake? Ctrl+Y brings it back in most programs. | Só para a linha em que você digita, como em um shell ou no Claude Code. No vim ou nano não seleciona nada, e a próxima tecla pode mudar seu arquivo. Apagou sem querer? Ctrl+Y traz de volta na maioria dos programas.
-Select is Enter | Marcar é Enter
-For games and menus there, with the arrows of the Edit page. In a shell it runs the line you typed | Para jogos e menus, com as setas da página Editar. Em um shell executa a linha que você digitou
 Tabs behind the heart below the emoji | Abas atrás do coração abaixo dos emojis
 Turn all on | Ligar todas
 Turn all off | Desligar todas
@@ -214,3 +210,31 @@ Source | Código-fonte
 Free and open source | Gratuito e de código aberto
 Report a problem | Relatar um problema
 Write a report under Backup first, and add it | Primeiro escreva um relatório em Backup e anexe
+Spacebar cursor control | Controle do cursor pela barra de espaço
+Off | Desativado
+Use Gboard's own spacebar cursor | Usar o cursor da barra de espaço do próprio Gboard
+In terminals and remote apps | Em terminais e apps remotos
+Slide left or right on Space to move the cursor endlessly past what you just typed | Deslize para a esquerda ou direita no Espaço para mover o cursor sem limite além do que acabou de digitar
+In all apps | Em todos os apps
+Use endless spacebar cursor sliding in every app | Usar o deslizamento sem limite na barra de espaço em todos os apps
+Ctrl+A selects all in Termux | Ctrl+A seleciona tudo no Termux
+Select is Enter in terminals | Selecionar funciona como Enter em terminais
+For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text | Para jogos e menus em terminais, com as setas da página Editar. Em áreas de trabalho remotas Selecionar continua selecionando texto
+Extra apps for typing mode | Apps extras para o modo de digitação
+Built-in: com.termux (Terminal) and com.limelight* (Remote / PC). Add any package or prefix*. | Integrado: com.termux (Terminal) e com.limelight* (Remoto / PC). Adicione qualquer pacote ou prefixo*.
+Remote | Remoto
+Terminal | Terminal
+Pick from installed apps | Escolher entre apps instalados
+Filter apps... | Filtrar apps...
+PC keys interface per app | Teclas de PC por app
+Show Keys button only in selected apps | Mostrar o botão Teclas apenas nos apps escolhidos
+Hides the keys button in Gboard's toolbar elsewhere. When the list is empty, it stays shown everywhere | Oculta o botão Teclas da barra do Gboard nos outros apps. Quando a lista está vazia, aparece em todos
+Open Keys page automatically in selected apps | Abrir a página Teclas automaticamente nos apps escolhidos
+Opens the PC keys page when the keyboard appears there. Tap ABC to switch to letters | Abre a página de teclas de PC quando o teclado aparece lá. Toque em ABC para voltar às letras
+Apps for PC keys | Apps para teclas de PC
+Choose apps from your device or add a package name / prefix* (such as com.limelight*) | Escolha apps do dispositivo ou adicione um nome de pacote / prefixo* (como com.limelight*)
+No extra apps added yet. | Nenhum app extra adicionado.
+Remove | Remover
+No apps selected yet. | Nenhum app selecionado.
+No matching apps. | Nenhum app correspondente.
+Open this page from your root app to load installed apps. | Abra esta página pelo seu app root para carregar os apps instalados.

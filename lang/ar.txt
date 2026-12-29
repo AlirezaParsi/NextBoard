@@ -154,7 +154,6 @@ Typed in the wrong language | مكتوب باللغة الخطأ
 Change the language right after, and one tap types the last words again with the right letters | غيّر اللغة مباشرة بعدها، وبضغطة واحدة تُكتب آخر الكلمات مجددًا بالحروف الصحيحة
 ABC on the left | زر ABC على اليسار
 The way back to the letters, for the left hand | للعودة إلى الحروف باليد اليسرى
-In Termux | في Termux
 Only letters | حروف فقط
 As Gboard does it by itself | كما يفعل Gboard من نفسه
 With suggestions | مع اقتراحات
@@ -163,14 +162,11 @@ With suggestions and correction | مع اقتراحات وتصحيح
 Typing mistakes are corrected after a space, sometimes in commands too | تُصحَّح أخطاء الكتابة بعد المسافة، وأحيانًا في الأوامر أيضًا
 Microphone | الميكروفون
 Gboard then also learns the words you type there, and that can be a password | عندها يتعلم Gboard أيضًا الكلمات التي تكتبها هناك، وقد تكون بينها كلمة مرور
-Ctrl+A selects all | Ctrl+A يحدد الكل
 The next key or paste then replaces the whole line. Select all on the Edit page does the same without this | المفتاح التالي أو اللصق يحل عندها محل السطر كله. «تحديد الكل» في صفحة «تحرير» يفعل الشيء نفسه دون هذا الخيار
 Turn it on | تفعيل
 Ctrl+A no longer goes to the start of the line, use Home for that. Programs with a Ctrl+A of their own, like nano and screen, do not get it any more. | لن ينتقل Ctrl+A إلى أول السطر بعد الآن، استخدم Home لذلك. والبرامج التي لها Ctrl+A خاص بها، مثل nano و screen، لن يصلها.
 Termux does not show the selection. NextBoard shows All above the letters until your next key. | لا يعرض Termux التحديد. يعرض NextBoard كلمة «الكل» فوق الحروف حتى المفتاح التالي.
 Only for the line you type in, like in a shell or Claude Code. In vim or nano it selects nothing, and the next key can change your file. Deleted by mistake? Ctrl+Y brings it back in most programs. | للسطر الذي تكتب فيه فقط، كما في shell أو Claude Code. في vim أو nano لا يحدد شيئًا، وقد يغيّر المفتاح التالي ملفك. حذفت بالخطأ؟ Ctrl+Y يعيده في معظم البرامج.
-Select is Enter | زر «تحديد» هو Enter
-For games and menus there, with the arrows of the Edit page. In a shell it runs the line you typed | للألعاب والقوائم هناك، مع أسهم صفحة «تحرير». في shell ينفّذ السطر الذي كتبته
 Tabs behind the heart below the emoji | الأقسام خلف القلب أسفل الإيموجي
 Turn all on | تشغيل الكل
 Turn all off | إيقاف الكل
@@ -214,3 +210,31 @@ Source | الكود المصدري
 Free and open source | مجاني ومفتوح المصدر
 Report a problem | الإبلاغ عن مشكلة
 Write a report under Backup first, and add it | اكتب أولًا تقريرًا في صفحة «احتياطي» وأرفقه
+Spacebar cursor control | تحريك المؤشر بمفتاح المسافة
+Off | متوقف
+Use Gboard's own spacebar cursor | استخدام مؤشر مفتاح المسافة الخاص بـ Gboard
+In terminals and remote apps | في الطرفيات وتطبيقات التحكم عن بُعد
+Slide left or right on Space to move the cursor endlessly past what you just typed | اسحب يسارًا أو يمينًا على مفتاح المسافة لتحريك المؤشر بلا حدود خارج ما كتبته للتو
+In all apps | في جميع التطبيقات
+Use endless spacebar cursor sliding in every app | استخدام تحريك المؤشر بلا حدود بمفتاح المسافة في كل تطبيق
+Ctrl+A selects all in Termux | Ctrl+A يحدد الكل في Termux
+Select is Enter in terminals | زر التحديد يعمل كـ Enter في الطرفيات
+For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text | للألعاب والقوائم في الطرفيات مع أسهم صفحة التحرير. في تطبيقات سطح المكتب البعيد يستمر زر التحديد في تحديد النص
+Extra apps for typing mode | تطبيقات إضافية لوضع الكتابة
+Built-in: com.termux (Terminal) and com.limelight* (Remote / PC). Add any package or prefix*. | مدمج: com.termux (طرفية) و com.limelight* (عن بُعد / حاسوب). أضف أي حزمة أو بادئة*.
+Remote | عن بُعد
+Terminal | طرفية
+Pick from installed apps | الاختيار من التطبيقات المثبتة
+Filter apps... | تصفية التطبيقات...
+PC keys interface per app | واجهة مفاتيح الحاسوب لكل تطبيق
+Show Keys button only in selected apps | إظهار زر المفاتيح في التطبيقات المحددة فقط
+Hides the keys button in Gboard's toolbar elsewhere. When the list is empty, it stays shown everywhere | يخفي زر المفاتيح من شريط أدوات Gboard في غيرها. إذا كانت القائمة فارغة يظل ظاهرًا في كل مكان
+Open Keys page automatically in selected apps | فتح صفحة المفاتيح تلقائيًا في التطبيقات المحددة
+Opens the PC keys page when the keyboard appears there. Tap ABC to switch to letters | يفتح صفحة مفاتيح الحاسوب عند ظهور لوحة المفاتيح هناك. اضغط ABC للعودة إلى الحروف
+Apps for PC keys | تطبيقات مفاتيح الحاسوب
+Choose apps from your device or add a package name / prefix* (such as com.limelight*) | اختر تطبيقات من جهازك أو أضف اسم حزمة / بادئة* (مثل com.limelight*)
+No extra apps added yet. | لم تتم إضافة تطبيقات إضافية بعد.
+Remove | إزالة
+No apps selected yet. | لم يتم تحديد أي تطبيقات بعد.
+No matching apps. | لا توجد تطبيقات مطابقة.
+Open this page from your root app to load installed apps. | افتح هذه الصفحة من تطبيق الروت لتحميل التطبيقات المثبتة.
