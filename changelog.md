@@ -6,6 +6,13 @@
 * The place beside the microphone is yours: put the computer keys, the calculator or any other tool there and it is one tap away. Tap the pencil on the first page, or hold a tool. It asks first when Gboard has the same button in its bar already. Hold the icon in the bar for the first page
 * The same icon is on every page and leads back to the first one
 * Cut, copy, paste, undo and the others have icons on the Edit page
+* The clipboard can show only links, numbers, emails, pictures or pinned clips. Tap a link or a number and it is pasted alone, without the text around it. Hold it to see the clip it is from
+* Deleted a clip by mistake? Undo is there for a few seconds
+* Short words: give a clip a word like addr, type the word in any app, and the clip stands above the letters, one tap away
+* Lock a clip and it is gone from the list, the search and the first page. It opens with the fingerprint or PIN of your phone
+* Typed in the wrong language? Change the language right after, and one tap types the last words again with the right letters. It works between all languages of your Gboard. You can turn it off
+* NextBoard speaks Arabic, Russian, Turkish, Spanish, Portuguese, Indonesian, Hindi, German, French and Chinese too
+* Something does not work? The settings page writes a report into Download that you can send. No clips and nothing you typed are in it
 ### Fixed
 * 5/6 has a result while you type it, like the other sums. Dates like 5/6/2026 are left alone
 * The pages look like your Gboard theme now: the same background, also when it goes from one color to another or is a photo, and keys in the colors of its keys. A new theme is taken over the next time the keyboard opens

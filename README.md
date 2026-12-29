@@ -39,6 +39,9 @@ updates from Google, and puts the missing pages right into it.
 Texts, pictures and new screenshots stay until you delete them. Search in all of them, pin the ones you need every day, edit one before
 you paste it, or select ten and paste them together. Even a text as long as a book does not slow the keyboard down.
 
+You only need the link or the code out of a long message? Show links or numbers only, and one tap pastes just that. Give your address a short word,
+type it in any app, and the address is there to tap. And what nobody else should see goes behind your fingerprint.
+
 <br>
 
 <img src="art/show/scan.png" alt="Scan the code on your own screen. A code in an app, and below it the link and the texts that were read from it">
@@ -98,6 +101,10 @@ powers, π and sin too.
 |---|---|---|
 | What you copied yesterday | Gone after an hour, unless you pinned it | Still there |
 | Several clips pasted in one go | No | Yes |
+| Only the link or the number out of a message | No | One tap |
+| A short word for a long text | In its personal dictionary | Yes, for any clip |
+| Clips behind your fingerprint | No | Yes |
+| Words typed in the wrong language | Delete and type again | One tap types them again |
 | Ctrl, Alt, Esc, Tab, F1 to F12 | No | One tap away |
 | QR codes and barcodes | No | From the camera, a picture or the screen |
 | Word suggestions in Termux | No | Yes, if you like |
@@ -114,7 +121,7 @@ And a few things you find on the way:
 <tr>
 <td width="33%" align="center" valign="top"><img src="art/screens/edit.png" alt="Select, cut and undo"><br><sub>Select, cut, undo and jump by word, with big buttons</sub></td>
 <td width="33%" align="center" valign="top"><img src="art/screens/search.png" alt="Find a symbol by its name"><br><sub>Find a symbol by its name</sub></td>
-<td width="33%" align="center" valign="top"><img src="art/screens/settings.png" alt="Settings in your root app"><br><sub>Settings in your root app, in English and Persian</sub></td>
+<td width="33%" align="center" valign="top"><img src="art/screens/settings.png" alt="Settings in your root app"><br><sub>Settings in your root app, in 12 languages</sub></td>
 </tr>
 </table>
 
@@ -151,7 +158,7 @@ a password can be read by anyone who gets the file.
 * Zygisk is on, and NextBoard is on in the list of modules.
 * Gboard is the keyboard you are using right now.
 * Gboard is not on the DenyList of Magisk or of your Zygisk module.
-* Still nothing? Open a [new issue](../../issues/new/choose) with your phone, Android and Gboard version.
+* Still nothing? Write a report on the settings page, under Backup, and add it to a [new issue](../../issues/new/choose).
 
 ### Update and remove
 
@@ -168,6 +175,7 @@ You should not have to believe me, so here is the whole source, and GitHub build
 * No server, no account, no ads. NextBoard sends nothing anywhere, there is no internet code in it.
 * What you copy is kept on your phone only, in Gboard's own folder. Other apps cannot open it, unless you gave them root.
 * Passwords that an app marks as such are not kept, and password fields are left alone.
+* Locked clips are hidden behind your fingerprint or PIN, not encrypted. An app that you gave root can still read them.
 * Scan reads with the Google Play services on your phone.
 * Gboard itself is still Google's app. What it learns and sends is up to you in its own settings.
 
@@ -193,7 +201,8 @@ letters, like English, Spanish or German. Codes work with all of them.
 
 **Can I build or change it myself?** Yes, [here is how](CONTRIBUTING.md).
 
-**Something does not work.** Open a [new issue](../../issues/new/choose) and write your phone, Android and Gboard version.
+**Something does not work.** On the settings page, under Backup, NextBoard writes a report into Download. Look through it, then open a
+[new issue](../../issues/new/choose) and add it.
 
 You like it? A star helps others to find it.
 
