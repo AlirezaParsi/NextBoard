@@ -85,6 +85,13 @@ Take any font file from your storage and the whole keyboard wears it. Your own e
 
 <br>
 
+<img src="art/show/calculator.png" alt="Sums, right where you type. The calculator page with 12 times 8, and the sum in a chat above it">
+
+Type 12*8 in any app and the result stands above the letters, alone or with the sum. Tap the one you want to write. There is a page with roots,
+powers, π and sin too.
+
+<br>
+
 ## Gboard alone, and with NextBoard
 
 | | Gboard | With NextBoard |

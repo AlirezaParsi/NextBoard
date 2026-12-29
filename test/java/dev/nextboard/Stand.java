@@ -355,6 +355,9 @@ public class Stand extends Activity {
             on(() -> { deck.show(Deck.SCAN); return 0; }); SystemClock.sleep(400);
             on(() -> { deck.scan.result(List.of(new Found("https://example.com/menu?table=12", null, true), new Found("Table 12 is ready", new Rect(0, 0, 9, 9), false), new Found("Point your phone at", new Rect(0, 20, 9, 29), false), new Found("the code for the menu", new Rect(0, 40, 9, 49), false))); return 0; });
             SystemClock.sleep(400); picture("scan");
+            on(() -> { deck.show(Deck.CALC); return 0; }); SystemClock.sleep(300);
+            for (String s : "1 2 × 8".split(" ")) tap(s);
+            find("12×8=96"); SystemClock.sleep(400); picture("calculator");
             on(() -> { deck.show(0); return 0; }); tap("Fonts"); SystemClock.sleep(300); type("Good morning"); SystemClock.sleep(400); picture("fonts");
             on(() -> deck.goBack());
             on(() -> { deck.show(0); return 0; }); SystemClock.sleep(400);
