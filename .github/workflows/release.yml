@@ -154,5 +154,5 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ inputs.publish && secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_ME_CHAT_ID }}
         run: |
           python3 -m pip install --quiet --break-system-packages requests==2.32.5
-          [ "${{ inputs.publish }}" = true ] || export TEST="$(git rev-parse --short HEAD)"
+          [ "${{ inputs.publish }}" = true ] || export TEST=true
           ZIP="$RUNNER_TEMP/new/NextBoard-$VERSION.zip" NOTES="$RUNNER_TEMP/new/notes.md" python3 .github/telegram.py

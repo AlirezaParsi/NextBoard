@@ -37,7 +37,7 @@ wait %1; wait %2
 cp "zygisk/target/${CARGO_BUILD_TARGET:+$CARGO_BUILD_TARGET/}release/libnextboard.so" "$W/zip/zygisk/arm64-v8a.so"
 cp -r module/* out/deck.dex "$W/zip/"
 # 24: the test builds from before this repo, a root app only goes up
-{ cat module/module.prop; echo "version=${VERSION:-test $(git rev-parse --short HEAD)}"; echo "versionCode=$(($(git rev-list --count HEAD) + 24))"; } > "$W/zip/module.prop"
+{ cat module/module.prop; echo "version=${VERSION:-test}"; echo "versionCode=$(($(git rev-list --count HEAD) + 24))"; } > "$W/zip/module.prop"
 cp art/banner.png "$W/zip/"; cp art/logo.png "$W/zip/webroot/icon.png"
 # Magisk runs these two; KernelSU and APatch do not need them
 mkdir -p "$W/zip/META-INF/com/google/android"; printf '#MAGISK\n' > "$W/zip/META-INF/com/google/android/updater-script"
