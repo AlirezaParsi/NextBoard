@@ -1,4 +1,4 @@
-"""Posts NextBoard to Telegram as one message: the banner, the zip, what is new folded below it, and a button to the release. Run by release.yml with the env
+"""Posts NextBoard to Telegram as one message: the banner, the zip, the name, what is new folded below it, and a button to the release. Run by release.yml with the env
 below: a release goes to the channel, a test build only to the author."""
 import json
 import os
@@ -9,10 +9,9 @@ BUTTON = 'https://github.com/AlirezaParsi/NextBoard/releases/tag/v'
 
 def text(version, notes, test=False):
     """The post in Markdown. No commit in it, also not for a test build."""
-    parts = ['![](tg://photo?id=banner)', f'## NextBoard {version}']
+    parts = ['![](tg://photo?id=banner)', '![](tg://document?id=zip "For KernelSU, APatch and Magisk, with Zygisk")', f'## NextBoard {version}']
     if test:
         parts.append('**Test build**')
-    parts.append('![](tg://document?id=zip "For KernelSU, APatch and Magisk, with Zygisk")')
     if notes.strip():
         # without the blank lines Telegram does not read Markdown inside <details>
         parts.append(f"<details><summary>What's new</summary>\n\n{notes.strip()}\n\n</details>")
