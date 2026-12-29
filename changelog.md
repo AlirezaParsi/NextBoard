@@ -7,6 +7,7 @@
 * The same icon is on every page and leads back to the first one
 * Cut, copy, paste, undo and the others have icons on the Edit page
 ### Fixed
+* 5/6 has a result while you type it, like the other sums. Dates like 5/6/2026 are left alone
 * The pages look like your Gboard theme now: the same background, also when it goes from one color to another or is a photo, and keys in the colors of its keys. A new theme is taken over the next time the keyboard opens
 
 ## v1.0.6
