@@ -202,3 +202,15 @@ Bring back | Geri getir
 Added. | Eklendi.
 None yet | Henüz yok
 Open this page from your root app to change something | Bir şey değiştirmek için bu sayfayı root uygulamanızdan açın
+About | Hakkında
+Telegram | Telegram
+Channel | Kanal
+New versions and news | Yeni sürümler ve haberler
+Chat | Sohbet
+Questions, ideas and help | Sorular, fikirler ve yardım
+On GitHub | GitHub'da
+What is new | Yenilikler
+Source | Kaynak kod
+Free and open source | Ücretsiz ve açık kaynak
+Report a problem | Sorun bildir
+Write a report under Backup first, and add it | Önce Yedek bölümünde rapor yazın ve ekleyin

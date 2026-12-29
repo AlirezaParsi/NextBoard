@@ -202,3 +202,15 @@ Bring back | Вернуть
 Added. | Добавлено.
 None yet | Пока ничего
 Open this page from your root app to change something | Чтобы что-то изменить, откройте эту страницу из root-приложения
+About | О модуле
+Telegram | Telegram
+Channel | Канал
+New versions and news | Новые версии и новости
+Chat | Чат
+Questions, ideas and help | Вопросы, идеи и помощь
+On GitHub | На GitHub
+What is new | Что нового
+Source | Исходный код
+Free and open source | Бесплатно и с открытым кодом
+Report a problem | Сообщить о проблеме
+Write a report under Backup first, and add it | Сначала запишите отчёт в разделе «Копия» и приложите его

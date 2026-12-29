@@ -202,3 +202,15 @@ Bring back | استرجاع
 Added. | تمت الإضافة.
 None yet | لا شيء بعد
 Open this page from your root app to change something | افتح هذه الصفحة من تطبيق الروت لتغيير شيء
+About | حول
+Telegram | تيليجرام
+Channel | القناة
+New versions and news | الإصدارات الجديدة والأخبار
+Chat | المجموعة
+Questions, ideas and help | أسئلة وأفكار ومساعدة
+On GitHub | على GitHub
+What is new | الجديد
+Source | الكود المصدري
+Free and open source | مجاني ومفتوح المصدر
+Report a problem | الإبلاغ عن مشكلة
+Write a report under Backup first, and add it | اكتب أولًا تقريرًا في صفحة «احتياطي» وأرفقه

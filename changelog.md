@@ -19,6 +19,7 @@
 * **Icons** for cut, copy, paste and undo on the Edit page
 
 ### More
+* **About:** the sign at the top of the settings page has the version, the Telegram channel and the chat
 * **10 new languages:** Arabic, Russian, Turkish, Spanish, Portuguese, Indonesian, Hindi, German, French and Chinese
 * **Report a problem:** the settings page writes a file you can send. Your clips and what you type are not in it
 

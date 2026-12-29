@@ -22,7 +22,8 @@ body { margin: 0 auto; max-width: 640px; background: var(--base); color: var(--t
 button, input { font: inherit; color: inherit; border: 0; }
 button { background: none; text-align: start; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-h1 { display: flex; align-items: center; gap: 12px; margin: 0 4px 16px; font-size: 24px; line-height: 32px; font-weight: 600; }
+header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 16px 4px; }
+h1 { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; }
 h1 img { width: 32px; height: 32px; }
 h2 { margin: 24px 4px 8px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--second); }
 .note { margin: 8px 4px 0; font-size: 14px; line-height: 20px; color: var(--third); }
@@ -59,6 +60,11 @@ h2 { margin: 24px 4px 8px; font-size: 14px; line-height: 20px; font-weight: 500;
 .form input { width: 100%; height: 48px; padding: 0 16px; border-radius: 12px; background: var(--key); font-size: 16px; color: var(--text); }
 .form .row { padding: 0; border: 0; min-height: 48px; }
 .wait { opacity: .5; pointer-events: none; }
+#about { flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin: -8px 0; border-radius: 24px; color: var(--second); }
+#about[aria-pressed=true] { background: var(--key); color: var(--accent); }
+.out { flex: none; color: var(--third); }
+.out svg { display: block; width: 20px; height: 20px; }
+[dir=rtl] .out svg { transform: scaleX(-1); }
 
 /* a piece of the keyboard, as the settings below make it */
 .board { display: grid; gap: 8px; margin-bottom: 8px; padding: 8px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); direction: ltr; font-size: 14px; line-height: 20px; }
@@ -84,7 +90,7 @@ nav button[aria-selected=true] { background: var(--accent); color: var(--on); }
 </style>
 </head>
 <body>
-<h1><img src="icon.png" alt="">NextBoard</h1>
+<header><h1><img src="icon.png" alt="">NextBoard</h1><button id="about"></button></header>
 <p class="say" id="bad" role="alert" hidden></p>
 <p class="say" id="good" role="status" hidden></p>
 <main id="pages"></main>
@@ -125,6 +131,8 @@ const SVG = {
   look: '<path d="M2.5 18l5-12 5 12M4.2 14h6.6M21 11.5V18"/><circle cx="17.6" cy="14.7" r="3.3"/>',
   backup: '<path d="M12 3.5v10.5M8 10.2l4 4 4-4M4 15.5v2.5q0 2.5 2.5 2.5h11q2.5 0 2.5-2.5v-2.5"/>',
   calc: '<rect x="4.5" y="3" width="15" height="18" rx="2.8"/><path d="M8.3 7.5h7.4M8.5 12.5v.1M12 12.5v.1M15.5 12.5v.1M8.5 16.7v.1M12 16.7v.1M15.5 16.7v.1"/>',
+  about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.7v.1"/>',
+  out: '<path d="M8 16.5l8.5-9M9.5 7.5h7v7"/>',
   edit: '<path d="M9.3 4.5h5.4M12 4.5v15M9.3 19.5h5.4M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
 };
 const icon = id => { const t = document.createElement('template'); t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + SVG[id] + '</svg>'; return t.content.firstChild; };
@@ -136,8 +144,16 @@ for (const [id, name] of [['clips', say('Clipboard', 'کلیپ‌بورد')], ['
   t.onclick = () => { tell('good', ''); location.replace('#' + id); };
   $('pages').append(p); $('nav').append(t);
 }
-const open = () => { const id = location.hash.slice(1) in pages ? location.hash.slice(1) : 'clips'; for (const k in pages) { pages[k].hidden = k !== id; tabs[k].setAttribute('aria-selected', k === id); } scrollTo(0, 0); };
+const open = () => { const id = location.hash.slice(1) in pages ? location.hash.slice(1) : 'clips'; for (const k in pages) { pages[k].hidden = k !== id; if (tabs[k]) tabs[k].setAttribute('aria-selected', k === id); } if (id !== 'about') before = id; $('about').setAttribute('aria-pressed', id === 'about'); scrollTo(0, 0); };
 addEventListener('hashchange', open);
+// not one of the tabs: from the sign on top, and back with any tab or the same sign
+const about = pages.about = make('section');
+about.setAttribute('aria-label', say('About', 'درباره'));
+$('pages').append(about);
+$('about').append(icon('about'));
+$('about').setAttribute('aria-label', say('About', 'درباره'));
+let before = 'clips';
+$('about').onclick = () => { tell('good', ''); location.replace('#' + (about.hidden ? 'about' : before)); };
 const head = (page, text) => pages[page].append(make('h2', '', text));
 const card = (page, name = '') => { const c = make('div', 'card ' + name); pages[page].append(c); return c; };
 const note = (page, text) => pages[page].append(make('p', 'note', text));
@@ -316,6 +332,26 @@ const list = () => run('saved').then(out => {
   if (!rows.length) saved.append(make('div', 'form', make('p', '', say('None yet', 'هنوز هیچ'))));
 });
 
+// ---- about
+const link = (box, name, more, url) => {
+  const b = row('link', name, more, 'out');
+  b.lastChild.append(icon('out'));
+  // the address, when no app opens it
+  b.onclick = () => run('open ' + quote(url)).then(() => tell('bad', ''), () => tell('bad', url));
+  box.append(b);
+  return b;
+};
+const home = 'https://github.com/AlirezaParsi/NextBoard';
+head('about', say('Telegram', 'تلگرام'));
+const chats = card('about');
+link(chats, say('Channel', 'کانال'), say('New versions and news', 'نسخه‌های تازه و خبرها'), 'https://t.me/NextBoard_Module');
+link(chats, say('Chat', 'گروه'), say('Questions, ideas and help', 'پرسش، ایده و کمک'), 'https://t.me/+c_ekegYaHdM2OGM8');
+head('about', say('On GitHub', 'در گیت‌هاب'));
+const git = card('about');
+const news = link(git, say('What is new', 'تازه‌ها'), ' ', home + '/blob/main/changelog.md').querySelector('small');
+link(git, say('Source', 'کد منبع'), say('Free and open source', 'رایگان و متن‌باز'), home);
+link(git, say('Report a problem', 'گزارش مشکل'), say('Write a report under Backup first, and add it', 'اول در بخش پشتیبان گزارش بسازید و همراهش بفرستید'), home + '/issues/new/choose');
+
 // ---- now
 const get = () => run('get').then(out => {
   for (const k in used) used[k] = '';
@@ -324,7 +360,7 @@ const get = () => run('get').then(out => {
   v.shots = 1;
   for (const l of out.split('\n')) {
     const i = l.indexOf('='), id = l.slice(0, i), x = l.slice(i + 1).trim();
-    if (id in v) v[id] = +x || 0; else if (id in used) used[id] = x; else if (id in on) on[id] = x === '1';
+    if (id === 'version') news.textContent = 'NextBoard ' + digits(x); else if (id in v) v[id] = +x || 0; else if (id in used) used[id] = x; else if (id in on) on[id] = x === '1';
   }
   if (!photos) v.shots = 0;
   ready = true;

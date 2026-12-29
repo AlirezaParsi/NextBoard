@@ -202,3 +202,15 @@ Bring back | Zurückholen
 Added. | Hinzugefügt.
 None yet | Noch keine
 Open this page from your root app to change something | Öffne diese Seite in deiner Root-App, um etwas zu ändern
+About | Über
+Telegram | Telegram
+Channel | Kanal
+New versions and news | Neue Versionen und Neuigkeiten
+Chat | Chat
+Questions, ideas and help | Fragen, Ideen und Hilfe
+On GitHub | Auf GitHub
+What is new | Was neu ist
+Source | Quellcode
+Free and open source | Kostenlos und quelloffen
+Report a problem | Problem melden
+Write a report under Backup first, and add it | Zuerst unter Sicherung einen Bericht schreiben und anhängen

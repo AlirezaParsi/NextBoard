@@ -1,6 +1,7 @@
 #!/system/bin/sh
 # For the page in webroot. The files are Gboard's own, so that the panel can read them.
-#   get                  what is set
+#   get                  what is set, and which version this is
+#   open <address>       in the app for it
 #   set greek=0 clips=100 ...   all of it anew; shots=1 lets Gboard see pictures too
 #   files                the font files on the storage, "font" or "emoji" before each
 #   font | emoji [file]  use this one in the keyboard, or without a file the phone's; Gboard starts again
@@ -25,7 +26,9 @@ backup() {
 case $1 in
 get) cat $F 2>/dev/null; for k in font emoji; do [ -f $D/nextboard.$k ] && echo "$k=$(cat $D/nextboard.$k.name)"; done
   # may it see pictures: without that there are no screenshots
-  [ -n "$NEXTBOARD_DIR" ] || { dumpsys package $G 2>/dev/null | grep -qE "$P: granted=true" && echo photos=1; }; exit 0;;
+  [ -n "$NEXTBOARD_DIR" ] || { dumpsys package $G 2>/dev/null | grep -qE "$P: granted=true" && echo photos=1; sed -n "/^version=/p" "${0%/*}/module.prop"; }; exit 0;;
+open) case $2 in https://*) ;; *) exit 2;; esac
+  O=$(am start -a android.intent.action.VIEW -d "$2" 2>&1) && case $O in *Error*) false;; esac || exit 1;;
 set) shift
   for l in "$@"; do echo "$l"; done > $F.new && own $F.new && mv $F.new $F || exit 1
   # wanting screenshots means that Gboard may see pictures

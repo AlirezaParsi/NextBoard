@@ -9,6 +9,7 @@ is() { [ "$2" = "$3" ] && echo "good $1" || { echo "BAD  $1: [$2] and not [$3]";
 F="$W/sd/Download/with space/it's \$HOME [a].ttf"
 cp /system/fonts/DancingScript-Regular.ttf "$F"; cp /system/fonts/NotoColorEmoji.ttf "$W/sd/Download/e.ttf"; cp "$F" "$W/sd/Android/no.ttf"; echo no font at all > "$W/sd/Download/x.otf"
 run set greek=0 clips=100 shots=1; is "set and get" "$(run get | tr '\n' ' ')" "greek=0 clips=100 shots=1 "
+run open "file:///data/x"; is "only addresses are opened" "$?" 2
 is "files, sorted by kind" "$(run files | sort)" "$(printf '%s\n' "emoji $W/sd/Download/e.ttf" "font $F" "font $W/sd/Download/x.otf" | sort)"
 echo x > "$W/own/nextboard.tries"
 run font "$F"; is "a font with a hard name" "$? $(run get | tail -1) $(cmp "$F" "$W/own/nextboard.font" && echo same) $(ls "$W/own" | grep -c tries)" "0 font=it's \$HOME [a].ttf same 0"

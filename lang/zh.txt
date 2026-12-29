@@ -202,3 +202,15 @@ Bring back | 恢复
 Added. | 已添加。
 None yet | 还没有
 Open this page from your root app to change something | 要更改设置，请从 root 应用打开本页
+About | 关于
+Telegram | Telegram
+Channel | 频道
+New versions and news | 新版本和消息
+Chat | 群聊
+Questions, ideas and help | 提问、建议和帮助
+On GitHub | 在 GitHub 上
+What is new | 更新内容
+Source | 源代码
+Free and open source | 免费且开源
+Report a problem | 反馈问题
+Write a report under Backup first, and add it | 先在“备份”里生成报告，再一起附上

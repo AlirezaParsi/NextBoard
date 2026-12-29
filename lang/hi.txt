@@ -202,3 +202,15 @@ Bring back | वापस लाएँ
 Added. | जुड़ गया।
 None yet | अभी कोई नहीं
 Open this page from your root app to change something | कुछ बदलने के लिए यह पेज अपने रूट ऐप से खोलें
+About | परिचय
+Telegram | Telegram
+Channel | चैनल
+New versions and news | नए संस्करण और ख़बरें
+Chat | चैट
+Questions, ideas and help | सवाल, सुझाव और मदद
+On GitHub | GitHub पर
+What is new | नया क्या है
+Source | सोर्स कोड
+Free and open source | मुफ़्त और ओपन सोर्स
+Report a problem | समस्या बताएँ
+Write a report under Backup first, and add it | पहले बैकअप में रिपोर्ट लिखें और उसे साथ लगाएँ

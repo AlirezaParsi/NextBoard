@@ -22,6 +22,8 @@
   <a href="#install"><b>Install</b></a> &nbsp;·&nbsp;
   <a href="changelog.md"><b>What is new</b></a> &nbsp;·&nbsp;
   <a href="../../issues/new/choose"><b>Report a problem</b></a> &nbsp;·&nbsp;
+  <a href="https://t.me/NextBoard_Module"><b>Telegram channel</b></a> &nbsp;·&nbsp;
+  <a href="https://t.me/+c_ekegYaHdM2OGM8"><b>Chat</b></a> &nbsp;·&nbsp;
   <a href="#also-by-me"><b>COPG and Ferret</b></a>
 </p>
 
@@ -219,6 +221,9 @@ letters, like English, Spanish or German. Codes work with all of them.
 
 **Something does not work.** On the settings page, under Backup, NextBoard writes a report into Download. Look through it, then open a
 [new issue](../../issues/new/choose) and add it.
+
+**Where do I ask, and where are the news?** Every new version is posted in the [Telegram channel](https://t.me/NextBoard_Module), and in the
+[chat](https://t.me/+c_ekegYaHdM2OGM8) you can ask or tell me what is missing.
 
 You like it? A star helps others to find it.
 

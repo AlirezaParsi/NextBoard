@@ -202,3 +202,15 @@ Bring back | Kembalikan
 Added. | Ditambahkan.
 None yet | Belum ada
 Open this page from your root app to change something | Buka halaman ini dari aplikasi root untuk mengubah sesuatu
+About | Tentang
+Telegram | Telegram
+Channel | Kanal
+New versions and news | Versi baru dan kabar
+Chat | Obrolan
+Questions, ideas and help | Pertanyaan, ide, dan bantuan
+On GitHub | Di GitHub
+What is new | Yang baru
+Source | Kode sumber
+Free and open source | Gratis dan sumber terbuka
+Report a problem | Laporkan masalah
+Write a report under Backup first, and add it | Buat dulu laporan di Cadangan, lalu lampirkan
