@@ -1,21 +1,26 @@
 # NextBoard changelog
 
 ## v1.0.7
-### New
-* A first page: what you copied last, one tap to paste it, and all pages by name. The NextBoard icon beside the microphone opens it, and it is on every page to bring you back
-* Put the tool you use most beside the microphone, like the computer keys or the calculator. Tap the pencil on the first page to choose. Hold it there to get to the first page
-* Links, numbers and emails have a button on their clip. One tap pastes only that, without the text or the brackets around it
-* Icons above the clips show only your links, numbers, emails, pictures, pinned clips and so on
-* Short words: give a clip a word like addr. Type addr in any app and the clip is one tap away
-* Lock a clip, and it is gone from the list, the search and the first page until you open it with your fingerprint or PIN. Locked clips are hidden, not encrypted
-* Deleted a clip by mistake? Undo is there for a few seconds
-* Typed in the wrong language? Change the language and tap once, and your last words are typed again with the right letters. It works between all languages of your Gboard, and you can turn it off
-* 10 more languages: Arabic, Russian, Turkish, Spanish, Portuguese, Indonesian, Hindi, German, French and Chinese
-* The Edit page has icons for cut, copy, paste, undo and more
-* Something does not work? The settings page writes a report into Download that you can send. Your clips and what you type are not in it
-### Fixed
-* The pages follow your Gboard theme now, with its background and the colors of its keys. After you change the theme they have the new one the next time the keyboard opens
-* 5/6 shows its result while you type, like other sums. Dates like 5/6/2026 are left alone
+### Clipboard
+* **Only the link:** links, numbers and emails have a button on their clip. One tap pastes just that
+* **Filters:** icons above the clips show only links, numbers, emails or pictures
+* **Short words:** name a clip addr, type addr in any app, and it is one tap away
+* **Locked clips:** hidden until you use your fingerprint or PIN. They are not encrypted
+* **Undo:** a deleted clip can come back for a few seconds
+
+### Typing
+* **Wrong language?** Change it and tap once, your last words are typed again with the right letters
+* **5/6** shows its result while you type, like other sums
+
+### Look
+* **First page:** your last clips and all tools in one place. Tap the NextBoard icon beside the microphone
+* **Your own button:** put the tool you use most in that place. Tap the pencil on the first page
+* **Your theme:** the pages have the background and key colors of your Gboard
+* **Icons** for cut, copy, paste and undo on the Edit page
+
+### More
+* **10 new languages:** Arabic, Russian, Turkish, Spanish, Portuguese, Indonesian, Hindi, German, French and Chinese
+* **Report a problem:** the settings page writes a file you can send. Your clips and what you type are not in it
 
 ## v1.0.6
 ### New
