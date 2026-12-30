@@ -60,7 +60,7 @@ final class Ai {
         // the whole address of a question is fine too
         String at = set.get("url").replaceFirst("/+$", "").replaceFirst("/chat/completions$", "");
         claude = at.startsWith("https://api.anthropic.com") || at.endsWith("/messages");
-        url = !claude ? at + "/chat/completions" : at.endsWith("/messages") ? at : at + (at.endsWith("/v1") ? "" : "/v1") + "/messages";
+        url = !claude ? at + "/chat/completions" : at.endsWith("/messages") ? at : at + (at.indexOf('/', 8) < 0 ? "/v1" : "") + "/messages";
         model = set.get("model");
         wishes = set.getOrDefault("say", "");
         this.key = key;

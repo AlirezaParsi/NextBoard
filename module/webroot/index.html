@@ -72,6 +72,7 @@ header + .say { margin: 0 0 16px; }
 /* a choice, and beside it what it is set with */
 .pair { display: flex; border-top: 1px solid var(--line); }
 .pair:first-child, .pair .row { border-top: 0; }
+.chips + div > .row { border-top: 1px solid var(--line); }
 .pair .more { flex: none; display: grid; place-items: center; width: 56px; border-inline-start: 1px solid var(--line); }
 ::placeholder { color: var(--third); opacity: 1; }
 [dir=rtl] .form :placeholder-shown { direction: rtl; }
@@ -310,9 +311,8 @@ function aiShow() {
   const a = aiThis();
   [...chips.children].forEach((b, i) => mark(b, i === asked));
   [...get_.children].forEach((b, i) => { b.hidden = i !== asked; });
-  aiUrlBox.hidden = !!ASKED[asked][1];
   learns.hidden = !ASKED[asked][4];
-  aiKey.placeholder = a && a.key && aiUrl.value === a.url ? say('Saved. Type a new one to change it', 'ذخیره شده. برای تغییر، کلید تازه بنویسید') : '';
+  aiKey.placeholder = a && a.key && host(aiUrl.value.trim()) === host(a.url) ? say('Saved. Type a new one to change it', 'ذخیره شده. برای تغییر، کلید تازه بنویسید') : '';
   aiName.placeholder = aiName.value ? '' : aiCalled();
 }
 aiUrl.oninput = aiName.oninput = aiShow;
@@ -324,7 +324,7 @@ function aiTurn(id) {
   who.remove();
   if (aiOpen === null) return;
   const a = aiThis(), like = ais.find(x => x.id === aiUsed);
-  asked = a ? ASKED.findIndex(x => x[1] === a.url) : 0;
+  asked = a ? ASKED.findIndex(x => host(x[1]) === host(a.url)) : 0;
   if (asked < 0) asked = ASKED.length - 1;
   aiUrl.value = a ? a.url : ASKED[0][1]; aiModel.value = a ? a.model : ASKED[0][2]; aiName.value = a ? a.name : ''; aiKey.value = '';
   // a new one begins with the same wishes
@@ -341,7 +341,7 @@ function aiList() {
   aiAdd.setAttribute('aria-expanded', false);
   aiCard.setAttribute('role', 'radiogroup');
   aiCard.replaceChildren(...ais.map(a => {
-    const known = ASKED.some(x => x[1] === a.url), b = row('radio', a.name, known || a.name === host(a.url) ? a.model : host(a.url) + ', ' + a.model, 'dot');
+    const known = ASKED.some(x => host(x[1]) === host(a.url)), b = row('radio', a.name, known || a.name === host(a.url) ? a.model : host(a.url) + ', ' + a.model, 'dot');
     b.onclick = () => { aiUsed = a.id; aiMark(); run('use ' + a.id).then(() => tell('bad', ''), lost); };
     const more = make('button', 'more', make('span', 'turn', icon('turn')));
     more.setAttribute('aria-label', say('Edit %s', 'ویرایش %s').replace('%s', a.name));
@@ -360,8 +360,8 @@ const flat = s => s.trim().replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n');
 aiSave.onclick = () => {
   const a = aiThis(), url = aiUrl.value.trim().replace(/\/+$/, ''), model = aiModel.value.trim(), key = aiKey.value.trim();
   if (!/^https:\/\/[^\/@\s]+(\/\S*)?$/.test(url)) { tell('bad', say('The address has to begin with https://', 'نشانی باید با https:// شروع شود')); return; }
-  // a key is for one address, never for the next
-  const open = key || a && a.key && url === a.url;
+  // a key is for one provider and never goes to the next, but its path may change
+  const open = key || a && a.key && host(url) === host(a.url);
   if (!model || !open) { tell('bad', say('It needs a key and a model', 'کلید و مدل هر دو لازم است')); (open ? aiModel : aiKey).focus({ preventScroll: true }); return; }
   aiDo('ai ' + [a ? '' + a.id : 'new', url, model, flat(aiSay.value), flat(aiCalled()), ...key ? [key] : []].map(quote).join(' '), say('Saved', 'ذخیره شد'));
 };

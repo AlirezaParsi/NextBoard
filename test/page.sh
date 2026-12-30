@@ -2,9 +2,10 @@
 # As root: [L="de ar"] page.sh <folder>. The module's settings page in the test app on the unseen screen: every part of it in English and Persian, dark and light, as pictures. What it asks root for is checked.
 O=$1; H=$(cd "$(dirname "$0")/.." && pwd); K="sh $H/tools/screen.sh"; P=dev.nextboard.test
 cp $H/out/test.apk /data/local/tmp/nbtest.apk; pm install -r /data/local/tmp/nbtest.apk >/dev/null || exit 1; rm /data/local/tmp/nbtest.apk
-trap '$K stop; am force-stop $P' EXIT; trap 'exit 1' TERM INT HUP
+trap '[ -z "$LOG" ] || kill $LOG; $K stop; am force-stop $P' EXIT; trap 'exit 1' TERM INT HUP
 $K start </dev/null >/dev/null 2>&1; D=$(sed -n 's/^display //p' /data/local/tmp/nbt/log)
-T0=$(date '+%m-%d %H:%M:%S.000')
+# from now on and not at the end: a busy phone forgets its log within a minute
+logcat -v raw -T "$(date '+%m-%d %H:%M:%S.000')" -s nbfield:I chromium:E > $O/log.txt & LOG=$!
 web() { am start -f 0x10008000 --display $D -n $P/.Web "$@" >/dev/null; sleep ${W:-1.7}; }
 for l in ${L:-en fa}; do for p in clips typing symbols look backup about; do web --es lang $l --es page $p $([ $l$p = enclips -o $l$p = fatyping ] && echo "--ez light true"); $K shot $O/$l-$p.png; done; done
 W=2.4
@@ -26,6 +27,8 @@ web --es lang en --es page typing --es js "$(tap 'Add an AI')$(tap Gemini)$(put 
 # another model for one that is saved: its key stays, and with another address it does not
 more() { echo "document.querySelectorAll('#page-typing .more')[$1].click();"; }
 web --es lang en --es page typing --es js "$(more 0)$(put Model "'m 2'")$(tap Save)$(seen ai aiCard)"; sleep 0.6; $K shot $O/en-ais.png
+web --es lang en --es page typing --es js "$(more 0)$(put Address "'https://api.groq.com/openai/v2'")$(tap Save)"
+web --es lang en --es page typing --es js "$(more 0)aiCard.scrollIntoView()"; $K shot $O/en-ai-known.png
 web --es lang en --es page typing --es js "$(more 1)$(put Address "'https://evil.example.com/v1'")$(tap Save)who.scrollIntoView({block:'end'})"; $K shot $O/en-ai.png
 drop="who.querySelector('.two').lastChild.click();"
 web --es lang en --es page typing --es js "$(tap 'My own')$(more 0)$drop$(more 0)$(more 0)$drop$(more 1)$drop$drop"
@@ -35,7 +38,7 @@ web --es lang en --es page typing --ez none true --ez light true --es js "aiAdd.
 web --es lang en --es page typing --es js "document.querySelectorAll('#page-typing [aria-expanded]').forEach(x=>x.click());scrollTo(0,300)"; $K shot $O/en-dates.png
 web --es lang en --es page typing --es js "scrollTo(0,500)"; $K shot $O/en-typing2.png
 web --es lang en --es page look --es js "document.querySelector('#about').click();$(tap Channel)"
-logcat -d -v raw -T "$T0" -s nbfield:I chromium:E | sed "s|sh /data/adb/modules/nextboard/settings.sh||" > $O/asked.txt; chmod 666 $O/*
+sed "s|sh /data/adb/modules/nextboard/settings.sh||" $O/log.txt > $O/asked.txt; chmod 666 $O/*
 asked() { grep -qF -e "$2" $O/asked.txt && echo "good $1" || { echo "BAD  $1"; grep "root:" $O/asked.txt | grep -vE " (get|files|saved)$"; }; }
 asked "switches keep the rest, Ctrl+A after the warning" "set clips=100 days=7 paste=0 term=0 mic=0 ctrla=1 enter=0 left=0 shots=1 calc=0 again=1 twins=1 dates=5 code=1"
 asked "tabs that were off stay off" "greek=0"
@@ -45,7 +48,8 @@ asked "bring one back with the settings" "load '/data/media/0/Download/NextBoard
 asked "an AI by its address, a name and wishes with quotes and lines" "ai 'new' 'https://ai.example.com/v1' 'm 1' 'it'\\''s\\\\n\\nme' 'it'\\''s mine' 'sk 2'"
 asked "one more with a tap, the wishes of the one in use" "ai 'new' 'https://generativelanguage.googleapis.com/v1beta/openai' 'gemini-flash-latest' 'keep my style\\nno formal words' 'Gemini' 'sk 3'"
 asked "another model, the key stays" "ai '2' 'https://api.groq.com/openai/v1' 'm 2' 'keep my style\\nno formal words' 'Groq'"
-[ $(grep -c "root:.* ai '" $O/asked.txt) = 3 ] && echo "good no key goes to a plain or another address" || { echo "BAD  asked for more"; grep "root:.* ai '" $O/asked.txt; }
+asked "a known one moved: its new path, the key stays" "ai '2' 'https://api.groq.com/openai/v2' 'openai/gpt-oss-120b' 'keep my style\\nno formal words' 'Groq'"
+[ $(grep -c "root:.* ai '" $O/asked.txt) = 4 ] && echo "good no key goes to a plain or another address" || { echo "BAD  asked for more"; grep "root:.* ai '" $O/asked.txt; }
 grep -qE "root: *use 10$" $O/asked.txt && echo "good the other one is used" || echo "BAD  the other one is used"
 [ "$(grep -E "root: *drop " $O/asked.txt | tr -s ' ')" = "root: drop 10" ] && echo "good only the second tap in a row removes" || { echo "BAD  only the second tap in a row removes"; grep "drop" $O/asked.txt; }
 asked "what came of it is in view, below the card" "seen ai true"

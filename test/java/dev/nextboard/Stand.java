@@ -958,6 +958,10 @@ public class Stand extends Activity {
                 on(() -> { app.setText(was); return 0; }); ai.wait = 500; tap("Fix"); wait("Stop"); on(() -> { d.onWindowVisibilityChanged(View.GONE); e.packageName = "another.app"; return 0; }); SystemClock.sleep(900); on(() -> { d.onWindowVisibilityChanged(View.VISIBLE); return 0; }); SystemClock.sleep(900);
                 check("another app: just the letters", !d.isOpen(Deck.FIX) && app.getText().toString().equals(was)); on(() -> { d.show(Deck.FIX); return 0; }); settle(); ai.wait = 0;
                 check("opened by hand the answer is there: " + app.getText(), app.getText().toString().equals(right));
+                // Claude's address may change its path too
+                String kept = new String(java.nio.file.Files.readAllBytes(new File(dir, "nextboard.ai.1").toPath()), "UTF-8"); StringBuilder paths = new StringBuilder();
+                for (String u : new String[] { "https://api.anthropic.com", "https://api.anthropic.com/v1/", "https://api.anthropic.com/v2", "https://api.anthropic.com/v2/messages" }) { write("nextboard.ai.1", "url=" + u + "\nmodel=m\n"); paths.append(((String) Reflect.get(Ai.class, "url", Ai.of(getTargetContext()))).substring(25)).append(' '); }
+                write("nextboard.ai.1", kept); check("where Claude is asked: " + paths, paths.toString().equals("/v1/messages /v1/messages /v2/messages /v2/messages "));
                 // two are saved: a tap asks the other, each with its own key
                 check("one alone: nothing to choose", !there("First"));
                 write("nextboard.ai.2", "name=Second\nurl=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1\nmodel=another/model\nsay=\n"); write("nextboard.key.2.new", "sk-second-456\n");
