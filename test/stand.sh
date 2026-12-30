@@ -5,7 +5,7 @@ mkdir -p $1; cp $H/out/test.apk /data/local/tmp/nbtest.apk; pm install -r /data/
 trap '[ -z "$S" ] || kill $S; rm -rf /data/local/tmp/nbsvc; $K stop; am force-stop $P; rmdir /data/media/0/Pictures/NBTEST 2>/dev/null' EXIT; trap 'exit 1' TERM INT HUP
 $K start </dev/null >/dev/null 2>&1; D=$(sed -n 's/^display //p' /data/local/tmp/nbt/log)
 if [ "$2" = scan ]; then
-  mkdir -p /data/local/tmp/nbsvc; cp $H/module/service.sh $H/out/deck.dex /data/local/tmp/nbsvc/; pm clear $P >/dev/null
+  mkdir -p /data/local/tmp/nbsvc; cp $H/out/deck.dex /data/local/tmp/nbsvc/; grep -v '^late >' $H/module/service.sh > /data/local/tmp/nbsvc/service.sh; pm clear $P >/dev/null
   # once the app has its folder
   # the way a root app starts it, with its own busybox when there is one
   B=$(ls /data/adb/ksu/bin/busybox /data/adb/ap/bin/busybox /data/adb/magisk/busybox 2>/dev/null | head -1)

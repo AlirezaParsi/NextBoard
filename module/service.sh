@@ -1,11 +1,28 @@
 #!/system/bin/sh
-# The root half of the page Scan, started once after boot. The keyboard asks through a pipe in its private folder, so no other app can, and gets nothing but what stands below:
+# The root half, started once after boot: sees to it that Gboard has our part (late), and does for the page Scan what an app cannot. The keyboard asks through a pipe in its private folder, so no other app can, and gets nothing but what stands below:
 #   <number> screen <display> | before     what is on the screen, or in the app before it (See.java)
 #   <number> photos | camera               Gboard may see pictures, use the camera: asked for with a tap on our page
 # root apps run scripts with tools of their own, and those know no security labels
 [ -z "$ASH_STANDALONE" ] || { unset ASH_STANDALONE; exec /system/bin/sh "$0" "$@"; }
 M=${0%/*}; G=${NEXTBOARD_APP:-com.google.android.inputmethod.latin}; D=/data/data/$G/files; A=$D/nextboard.ask; B=$D/nextboard.told
 P=android.permission.READ_MEDIA_IMAGES; [ $(getprop ro.build.version.sdk) -ge 33 ] || P=android.permission.READ_EXTERNAL_STORAGE
+# Right after the phone started, Gboard can be faster than Zygisk or this root half, and that one lives on without us. Then it starts once more, one time only. What happened is for the report
+late() {
+  B=$(settings get global boot_count); w=; n=0; i=0
+  until [ -d $D ]; do sleep 2; done
+  while [ $i -lt 90 ]; do
+    i=$((i+1)); sleep 2
+    p=$(pgrep -U $(stat -c %u $D) -x -f $G) && [ ! -f $M/disable ] || continue
+    [ "$(cat $D/nextboard.in 2>/dev/null)" != "$p $B" ] || { echo "with us, $(cut -d. -f1 /proc/uptime) s after the start of the phone"; return; }
+    [ "$p" = "$w" ] || { w=$p; n=0; }
+    n=$((n+1)); [ $n -ge 6 ] || continue
+    echo "WITHOUT us, $(cut -d. -f1 /proc/uptime) s after the start of the phone, up for $(ps -o ETIME= -p $p | tr -d ' '), so once more"
+    logcat -d -v time -s nextboard zygiskd64 zygiskd-companion64 zygisk-core64 | grep -E ' [EWF]/|/nextboard' | tail -n 20
+    kill $p; return
+  done
+  echo "no Gboard"
+}
+late > $M/start.txt 2>/dev/null </dev/null &
 while [ -f $M/deck.dex ]; do
   # before the first unlock there is no such folder
   if [ -d $D ] && rm -f $A $B && mkfifo -m 600 $A $B && chown -h $(stat -c %u:%g $D) $A $B && chcon -h $(stat -c %C $D) $A $B; then

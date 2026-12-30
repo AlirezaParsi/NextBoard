@@ -20,4 +20,5 @@ content query --user $U --uri content://$G.androidx-startup >/dev/null 2>&1; use
 A=$(pid); is "it runs while the phone is locked" "$(state) ${A:+runs}" "RUNNING_LOCKED runs"; is "nothing goes wrong then, and no panel yet" "$(said Exception) $(said 'in, build')" "0 0"
 locksettings verify --old $PIN --user $U >/dev/null; sleep 4; is "it ended itself" "$(said 'once more')" 1; use
 B=$(pid); is "after the unlock it is a new one with the panel" "$(state) $([ -n "$B" ] && [ "$A" != "$B" ] && echo new) $(said 'in, build')" "RUNNING_UNLOCKED new 1"
+is "and says so to the root half" "$(cat /data/user/$U/$G/files/nextboard.in)" "$B $(settings get global boot_count)"
 use; is "and that one stays" "$(pid) $(said 'once more')" "$B 1"; is "without an error" "$(grep -E " ${U}10[0-9]{3} " $L | grep -c " E nextboard")" 0

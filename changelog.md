@@ -2,7 +2,7 @@
 
 ## v1.0.9
 ### Fixed
-* The button was missing after a restart on some phones with a PIN or password
+* The button was missing after a restart on some phones, until Gboard started again
 * While the phone is locked, nobody can open your clips, Scan or Fix it
 * Tapping "Write a report" many times could turn NextBoard off
 

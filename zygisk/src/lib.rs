@@ -29,19 +29,23 @@ fn log(s: &CStr) { unsafe { __android_log_write(6, c"nextboard".as_ptr(), s.as_p
 fn unload() { if let Some(a) = API.get() { a.set_option(Opt::DlcloseModule); } }
 
 extern "C" fn pre_app(_: *mut c_void, args: *mut c_void) {
-    let dex = || {
+    let mut why = None;
+    let mut dex = || {
         let api = API.get()?;
         let args = unsafe { AppArgs::read(args, api.version) }?;
         if unsafe { text(ENV.load(Ordering::Relaxed) as Env, *args.nice_name.as_ref()?) }? != APP { return None; }
+        why = Some(c"no panel: the root half is not there");
         let mut s = api.companion()?;
+        why = Some(c"no panel: the root half is too slow");
         s.set_read_timeout(Some(Duration::from_secs(2))).ok()?;
         let mut all = Vec::new();
         s.read_to_end(&mut all).ok()?;
+        why = Some(c"no panel: the root half sent none, or half of it");
         // the size comes first: half a file is none
         let (size, dex) = all.split_first_chunk::<4>()?;
         (dex.starts_with(b"dex\n") && dex.len() == u32::from_le_bytes(*size) as usize).then(|| dex.to_vec())
     };
-    match dex() { Some(d) => if let Ok(mut s) = DEX.lock() { *s = d }, None => unload() }
+    match dex() { Some(d) => if let Ok(mut s) = DEX.lock() { *s = d }, None => { if let Some(w) = why { log(w) } unload() } }
 }
 
 extern "C" fn post_app(_: *mut c_void, _: *const c_void) {

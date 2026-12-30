@@ -7,6 +7,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
 import android.os.UserManager;
+import android.provider.Settings;
 import android.util.Log;
 import java.io.File;
 import java.lang.reflect.Field;
@@ -47,12 +48,14 @@ public final class Start {
             Process.killProcess(Process.myPid());
             return;
         }
+        app.getFilesDir().mkdirs();
+        // for module/service.sh: a keyboard that is not named here started without us
+        Files.write(new File(app.getFilesDir(), "nextboard.in").toPath(), (Process.myPid() + " " + Settings.Global.getString(app.getContentResolver(), Settings.Global.BOOT_COUNT)).getBytes());
         Handler main = new Handler(Looper.getMainLooper());
         File tries = new File(app.getFilesDir(), "nextboard.tries");
         String[] was = tries.exists() ? new String(Files.readAllBytes(tries.toPath())).split(" ") : new String[0];
         int n = was.length == 2 && was[0].equals(Build.ID) ? Integer.parseInt(was[1]) : 0;
         if (n >= TRIES) { Log.e(TAG, "stays off, the keyboard ended " + n + " times right after its start"); return; }
-        app.getFilesDir().mkdirs();
         Files.write(tries.toPath(), (Build.ID + " " + (n + 1)).getBytes());
         if (n == 0) Fonts.use(app); // a font that ends the keyboard is not tried again right away
         main.postDelayed(tries::delete, 10_000);

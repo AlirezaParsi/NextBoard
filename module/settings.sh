@@ -70,6 +70,7 @@ report) N="NextBoard report $(date '+%Y-%m-%d %H.%M').txt"; mkdir -p $S/Download
   # its start is what goes wrong on some phones, and the log forgets it soon
   T=$(date '+%m-%d %H:%M:%S.000')
   # started again on purpose does not count as a start that went wrong: a few reports in a row would switch us off. When we are off already, that stays to be seen
+  I="$(cat $D/nextboard.in 2>/dev/null), Gboard was $(pidof $G)"
   W=$(cat $D/nextboard.tries 2>/dev/null); case $W in *" 3") ;; *) rm -f $D/nextboard.tries;; esac
   if [ -z "$NEXTBOARD_DIR" ]; then
     kill $(pidof $G) 2>/dev/null; i=0
@@ -84,6 +85,7 @@ report) N="NextBoard report $(date '+%Y-%m-%d %H.%M').txt"; mkdir -p $S/Download
     echo "Zygisk modules:"; for m in /data/adb/modules/*; do { [ -d $m/zygisk ] || case $m in *zygisk*|*rezygisk*|*neozygisk*) true;; *) false;; esac; } && echo "  $(prop $m name) $(prop $m version)$([ -e $m/disable ] && echo ', off')"; done
     echo; echo "in Gboard's folder:"; (cd $D && ls -l 2>/dev/null | awk '/ nextboard/{print "  " $1, $5, $NF}'); [ -z "$W" ] || echo "  tries: $W"
     ls -l ${D%/files}/databases/nextboard.db 2>/dev/null | awk '{print "  " $1, $5, "nextboard.db"}'
+    echo; echo "start:"; sed 's/^/  /' $X/start.txt; echo "  in: $I"
     echo; echo "settings:"; tr '\n' ' ' < $F 2>/dev/null; echo
     echo; echo "log:"; logcat -d -v time -s nextboard zygiskd 2>/dev/null | grep -v '^-----' | tail -n 150
     # what a crash says may have a piece of a text in it, so only its kind and where it was
