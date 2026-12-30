@@ -225,7 +225,8 @@ No internet | Sin internet
 Too long for the AI. Select a part of it | Demasiado largo para la IA. Selecciona una parte
 The AI does not answer. Try again later | La IA no responde. Inténtalo más tarde
 The key is not accepted | La clave no es válida
-This model is not there any more | Este modelo ya no existe
+Not found. Check the address and the model in the settings | No encontrado. Revisa la dirección y el modelo en los ajustes
+The AI says: %s | La IA dice: %s
 The free limit is reached. Try again later | Se alcanzó el límite gratuito. Inténtalo más tarde
 Not used: the AI wrote something else. Try again | No se usó: la IA escribió otra cosa. Inténtalo de nuevo
 Paste tidy | Pegar ordenado
@@ -260,7 +261,7 @@ Your wishes, if you have any | Tus deseos, si tienes alguno
 For example: keep my style, not too formal | Por ejemplo: mantén mi estilo, no muy formal
 Remove the key | Quitar la clave
 Free models there may learn from what you send. | Los modelos gratuitos de allí pueden aprender de lo que envías.
-Get a free key | Conseguir una clave gratis
+Get a key | Conseguir una clave
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Tu texto va a esta dirección y a ningún otro sitio, solo cuando tocas Corregir o Más claro. Nunca desde campos de contraseña ni en modo privado. La clave se queda en este teléfono y no está en ninguna copia de seguridad.
 Saved. Type a new one to change it | Guardada. Escribe una nueva para cambiarla
 The address has to begin with https:// | La dirección tiene que empezar por https://

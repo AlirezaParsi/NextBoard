@@ -848,7 +848,9 @@ public class Stand extends Activity {
             final java.net.ServerSocket at = new java.net.ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1"));
             final List<String> asked = java.util.Collections.synchronizedList(new ArrayList<>());
             volatile int code = 200, wait;
-            volatile String says = "";
+            volatile String says = "", fails = "{}";
+            /** Busy for the next so many questions. */
+            volatile int busy;
             Fake_() throws java.io.IOException {
                 Thread t = new Thread(() -> { while (!at.isClosed()) try { java.net.Socket s = at.accept(); new Thread(() -> { try (s) { one(s); } catch (Exception e) { } }).start(); } catch (java.io.IOException e) { return; } });
                 t.setDaemon(true); t.start();
@@ -860,8 +862,10 @@ public class Stand extends Activity {
                 byte[] b = new byte[n]; in.readFully(b);
                 asked.add(head + "\n" + new String(b, "UTF-8"));
                 SystemClock.sleep(wait);
-                String body = new org.json.JSONObject().put("choices", new org.json.JSONArray().put(new org.json.JSONObject().put("finish_reason", "stop").put("message", new org.json.JSONObject().put("content", says)))).toString();
-                byte[] out = (code == 200 ? body : "{}").getBytes("UTF-8");
+                if (busy > 0) { busy--; s.getOutputStream().write("HTTP/1.1 503 x\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes()); return; }
+                String body = head.toString().contains("/messages") ? new org.json.JSONObject().put("stop_reason", "end_turn").put("content", new org.json.JSONArray().put(new org.json.JSONObject().put("type", "thinking").put("thinking", "hm")).put(new org.json.JSONObject().put("type", "text").put("text", says))).toString()
+                    : new org.json.JSONObject().put("choices", new org.json.JSONArray().put(new org.json.JSONObject().put("finish_reason", "stop").put("message", new org.json.JSONObject().put("content", says)))).toString();
+                byte[] out = (code == 200 ? body : fails).getBytes("UTF-8");
                 s.getOutputStream().write(("HTTP/1.1 " + code + " x\r\nContent-Length: " + out.length + "\r\nConnection: close\r\n\r\n").getBytes()); s.getOutputStream().write(out); s.getOutputStream().flush();
             }
             @Override public void close() throws java.io.IOException { at.close(); }
@@ -915,9 +919,19 @@ public class Stand extends Activity {
                 String now = app.getText().toString();
                 ai.says = "Sure! Here is your corrected text, I hope that it helps you. ".repeat(5); tap("Fix"); wait("Not used: the AI wrote something else. Try again");
                 check("a talk is not used", there("Not used: the AI wrote something else. Try again") && app.getText().toString().equals(now));
-                for (Object[] w : new Object[][] { { 401, "The key is not accepted" }, { 403, "Refused. Maybe this AI is not offered in your country" }, { 404, "This model is not there any more" }, { 429, "The free limit is reached. Try again later" }, { 500, "The AI does not answer. Try again later" } }) {
+                for (Object[] w : new Object[][] { { 401, "The key is not accepted" }, { 403, "Refused. Maybe this AI is not offered in your country" }, { 404, "Not found. Check the address and the model in the settings" }, { 429, "The free limit is reached. Try again later" } }) {
                     ai.code = (int) w[0]; tap("Fix"); wait((String) w[1]); check(w[0] + ": " + w[1], there((String) w[1]) && app.getText().toString().equals(now)); }
                 before = ai.asked.size(); ai.code = 400; tap("Fix"); wait("The AI does not answer. Try again later"); check("asked once more, plainly", ai.asked.size() == before + 2 && !ai.asked.get(before + 1).contains("temperature"));
+                // Gemini has a way of its own to refuse, and what we do not know is said in the provider's words
+                ai.fails = "[{\"error\":{\"code\":400,\"message\":\"Please pass a valid API key\",\"status\":\"INVALID_ARGUMENT\"}}]"; tap("Fix"); wait("The key is not accepted"); check("Gemini's wrong key", there("The key is not accepted"));
+                ai.fails = "[{\"error\":{\"code\":400,\"message\":\"User location is not supported for the API use.\"}}]"; tap("Fix"); wait("Refused. Maybe this AI is not offered in your country"); check("Gemini's countries", there("Refused. Maybe this AI is not offered in your country"));
+                ai.code = 402; ai.fails = "{\"error\":{\"message\":\"Insufficient\\ncredits\"}}"; tap("Fix"); wait("The AI says: \u2068Insufficient credits\u2069"); check("in its own words", there("The AI says: \u2068Insufficient credits\u2069"));
+                ai.code = 200; ai.fails = "{}"; ai.busy = 1; ai.says = now; before = ai.asked.size(); tap("Fix"); wait("It was fine already"); check("busy for a moment: asked again by itself", there("It was fine already") && ai.asked.size() == before + 2);
+                // Claude's way, by its address
+                write("nextboard.ai", "url=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1/messages\nmodel=claude-haiku-5-5\nsay=\n"); before = ai.asked.size(); tap("Fix"); wait("Stop"); wait("It was fine already"); String to = ai.asked.get(before);
+                check("Claude: " + to.substring(0, to.indexOf('\n')), there("It was fine already") && to.startsWith("POST /v1/messages ") && to.contains("x-api-key: sk-test-123") && !to.contains("Bearer") && to.contains("\"system\"") && to.contains("max_tokens") && !to.contains("temperature"));
+                write("nextboard.ai", "url=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1/chat/completions/\nmodel=gemini-flash-latest\nsay=\n"); before = ai.asked.size(); tap("Fix"); wait("Stop"); wait("It was fine already"); to = ai.asked.get(before);
+                check("Gemini: " + to.substring(0, to.indexOf('\n')), there("It was fine already") && to.startsWith("POST /v1/chat/completions ") && to.contains("Bearer sk-test-123") && to.contains("reasoning_effort") && !to.contains("temperature"));
                 ai.code = 200; ai.wait = 900; ai.says = "Something."; before = ai.asked.size();
                 tap("Fix"); wait("Stop"); tap("Stop"); SystemClock.sleep(1100); check("stopped: nothing changes", app.getText().toString().equals(now) && there("Fix") && !there("Stop"));
                 // the user goes on writing meanwhile

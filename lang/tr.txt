@@ -225,7 +225,8 @@ No internet | İnternet yok
 Too long for the AI. Select a part of it | Yapay zekâ için çok uzun. Bir bölümünü seçin
 The AI does not answer. Try again later | Yapay zekâ yanıt vermiyor. Sonra tekrar deneyin
 The key is not accepted | Anahtar kabul edilmedi
-This model is not there any more | Bu model artık yok
+Not found. Check the address and the model in the settings | Bulunamadı. Ayarlarda adresi ve modeli kontrol edin
+The AI says: %s | Yapay zekâ diyor ki: %s
 The free limit is reached. Try again later | Ücretsiz sınıra ulaşıldı. Sonra tekrar deneyin
 Not used: the AI wrote something else. Try again | Kullanılmadı: yapay zekâ başka bir şey yazdı. Tekrar deneyin
 Paste tidy | Düzenli yapıştır
@@ -260,7 +261,7 @@ Your wishes, if you have any | İstekleriniz, varsa
 For example: keep my style, not too formal | Örneğin: tarzım kalsın, çok resmî olmasın
 Remove the key | Anahtarı kaldır
 Free models there may learn from what you send. | Oradaki ücretsiz modeller gönderdiklerinizden öğrenebilir.
-Get a free key | Ücretsiz anahtar al
+Get a key | Anahtar al
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Metniniz yalnızca bu adrese gider, o da Düzelt ya da Daha açık düğmesine dokunduğunuzda. Parola alanlarından ve gizli modda asla. Anahtar bu telefonda kalır ve hiçbir yedekte yer almaz.
 Saved. Type a new one to change it | Kayıtlı. Değiştirmek için yenisini yazın
 The address has to begin with https:// | Adres https:// ile başlamalı

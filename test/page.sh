@@ -23,6 +23,7 @@ web --es lang en --es page backup --es js "r=document.querySelectorAll('#page-ba
 put() { printf %s "[...document.querySelectorAll('#page-typing label')].find(x=>x.innerText.startsWith('$1')).querySelector('input,textarea').value=$2;"; }
 web --es lang en --es page typing --es js "$(tap Other)$(put Address "'http://ai.example.com/v1'")$(put Model "'m 1'")$(put Key "'sk 1'")$(tap Save)$(put Address "'https://ai.example.com/v1/'")$(put Key "''")$(tap Save)$(put Key "'sk 2'")$(put 'Your wishes' "'it\\'s\\\\n\\nme'")$(tap Save)"
 web --es lang en --es page typing --es js "document.querySelector('#page-typing textarea').scrollIntoView({block:'center'});$(tap 'Remove the key')$(seen key "document.querySelector('#page-typing textarea').parentNode.nextSibling")"; sleep 0.6; $K shot $O/en-ai.png
+web --es lang en --es page typing --es js "$(tap Gemini)$(put Key "'sk 3'")$(tap Save)"
 web --es lang fa --es page typing --es js "$(tap OpenRouter)document.querySelector('#page-typing textarea').scrollIntoView({block:'center'})"; $K shot $O/fa-ai.png
 web --es lang en --es page look --es js "document.querySelector('#about').click();$(tap Channel)"
 logcat -d -v raw -T "$T0" -s nbfield:I chromium:E | sed "s|sh /data/adb/modules/nextboard/settings.sh||" > $O/asked.txt; chmod 666 $O/*
@@ -34,7 +35,8 @@ asked "bring one back with a password" "load '/data/media/0/Download/NextBoard b
 asked "bring one back with the settings" "load '/data/media/0/Download/NextBoard backup 2026-12-22 01.10.zip' 1"
 asked "an AI of one's own, wishes with quotes and lines" "ai 'https://ai.example.com/v1' 'm 1' 'it'\\''s\\\\n\\nme' 'sk 2'"
 asked "without its key" "ai 'https://api.groq.com/openai/v1' 'openai/gpt-oss-120b' 'keep my style\\nno formal words' '-'"
-[ $(grep -c "root:.* ai '" $O/asked.txt) = 2 ] && echo "good no key goes to a plain or another address" || { echo "BAD  asked for more"; grep "root:.* ai '" $O/asked.txt; }
+asked "Gemini with one tap" "ai 'https://generativelanguage.googleapis.com/v1beta/openai' 'gemini-flash-latest' 'keep my style\\nno formal words' 'sk 3'"
+[ $(grep -c "root:.* ai '" $O/asked.txt) = 3 ] && echo "good no key goes to a plain or another address" || { echo "BAD  asked for more"; grep "root:.* ai '" $O/asked.txt; }
 asked "what came of it is in view, below the buttons" "seen key true"
 asked "a link, from the sign on top" "open 'https://t.me/NextBoard_Module'"
 asked "the report's name is in view, below the button" "seen report true"

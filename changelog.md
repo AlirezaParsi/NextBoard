@@ -8,7 +8,7 @@
 * **In Termux too:** it works on the line you are typing, your prompt for an AI in the terminal for example. For that, turn on suggestions in Termux
 * **In every other field:** when a field is empty or does not tell what is in it, like in games, the page takes your last clip and pastes it for you
 * **Nothing gets lost:** go back and forth between all versions, or to the original with one tap
-* Fix and Cleaner need a key of your own, a free one is enough. Add it in the settings under Typing. Your text goes only to the AI you chose, and only when you tap one of the two
+* Fix and Cleaner need a key of your own, a free one is enough. Add it in the settings under Typing: Groq, Gemini, OpenRouter, OpenAI and Claude are one tap away, and any other AI works by its address. Your text goes only to the AI you chose, and only when you tap one of the two
 
 ### Typing
 * **Dates and times in your other language:** type 30 Dec 2026 and ۹ دی ۱۴۰۵ stands above the letters, one tap writes it. The other way round too, and 5:30 PM is ۵:۳۰ عصر. It takes the languages of your keyboard, or always the one you choose in the settings

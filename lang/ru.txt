@@ -225,7 +225,8 @@ No internet | Нет интернета
 Too long for the AI. Select a part of it | Слишком длинно для ИИ. Выделите часть
 The AI does not answer. Try again later | ИИ не отвечает. Попробуйте позже
 The key is not accepted | Ключ не принят
-This model is not there any more | Этой модели больше нет
+Not found. Check the address and the model in the settings | Не найдено. Проверьте адрес и модель в настройках
+The AI says: %s | ИИ отвечает: %s
 The free limit is reached. Try again later | Бесплатный лимит исчерпан. Попробуйте позже
 Not used: the AI wrote something else. Try again | Не использовано: ИИ написал что-то другое. Попробуйте ещё раз
 Paste tidy | Вставить чисто
@@ -260,7 +261,7 @@ Your wishes, if you have any | Ваши пожелания, если есть
 For example: keep my style, not too formal | Например: сохраняй мой стиль, не слишком официально
 Remove the key | Удалить ключ
 Free models there may learn from what you send. | Бесплатные модели там могут учиться на том, что вы отправляете.
-Get a free key | Получить бесплатный ключ
+Get a key | Получить ключ
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Текст уходит только по этому адресу и только когда вы нажимаете «Исправить» или «Яснее». Никогда из полей пароля и в приватном режиме. Ключ остаётся на этом телефоне и не попадает в резервные копии.
 Saved. Type a new one to change it | Сохранён. Введите новый, чтобы заменить
 The address has to begin with https:// | Адрес должен начинаться с https://

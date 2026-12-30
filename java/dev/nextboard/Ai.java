@@ -1,6 +1,7 @@
 package dev.nextboard;
 
 import android.content.Context;
+import android.os.SystemClock;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
@@ -30,8 +31,9 @@ import javax.crypto.spec.GCMParameterSpec;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
-/** One question to the AI the user chose, with the user's own key, from the phone straight to its address. All of them speak the way OpenAI began. */
+/** One question to the AI the user chose, with the user's own key, from the phone straight to its address. All of them speak the way OpenAI began, only Claude has its own. */
 final class Ai {
     /** What the user is told. */
     static final class No extends Exception { No(String s) { super(s); } }
@@ -48,11 +50,16 @@ final class Ai {
         + "Steps become a numbered list, and a command stands alone on a line of its own. Add no facts, no advice and no closing words.\n" + RULES;
 
     private final String url, model, wishes, key;
+    /** An address that ends in /messages speaks Claude's way too. */
+    private final boolean claude;
     private volatile HttpURLConnection now;
     private volatile boolean off;
 
     private Ai(Map<String, String> set, String key) {
-        url = set.get("url");
+        // the whole address of a question is fine too
+        String at = set.get("url").replaceFirst("/+$", "").replaceFirst("/chat/completions$", "");
+        claude = at.startsWith("https://api.anthropic.com") || at.endsWith("/messages");
+        url = !claude ? at + "/chat/completions" : at.endsWith("/messages") ? at : at + (at.endsWith("/v1") ? "" : "/v1") + "/messages";
         model = set.get("model");
         wishes = set.getOrDefault("say", "");
         this.key = key;
@@ -121,27 +128,61 @@ final class Ai {
     /** Not on the main thread. */
     String ask(String text, boolean cleaner) throws No {
         try {
-            JSONObject body = new JSONObject().put("model", model).put("messages", new JSONArray()
-                .put(new JSONObject().put("role", "system").put("content", (cleaner ? CLEANER : FIX) + (wishes.trim().isEmpty() ? "" : "\nWhat this person wishes, as far as the rules above allow it:\n" + wishes.trim())))
-                .put(new JSONObject().put("role", "user").put("content", "<text>\n" + text + "\n</text>")));
-            // not every model takes these
-            JSONObject more = new JSONObject(body.toString()).put("temperature", 0.2);
-            if (model.contains("gpt-oss")) more.put("reasoning_effort", "low");
+            String rules = (cleaner ? CLEANER : FIX) + (wishes.trim().isEmpty() ? "" : "\nWhat this person wishes, as far as the rules above allow it:\n" + wishes.trim());
+            JSONObject body = new JSONObject().put("model", model);
+            JSONArray said = new JSONArray();
+            if (claude) body.put("max_tokens", 16_000).put("system", rules); else said.put(new JSONObject().put("role", "system").put("content", rules));
+            body.put("messages", said.put(new JSONObject().put("role", "user").put("content", "<text>\n" + text + "\n</text>")));
+            // not every model takes these: no long thinking, and nothing fanciful
+            JSONObject more = new JSONObject(body.toString());
+            if (claude) more.put("output_config", new JSONObject().put("effort", "low"));
+            else {
+                boolean own = model.matches(".*(gemini|gpt-[5-9]).*"); // they set the second themselves
+                if (own || model.contains("gpt-oss")) more.put("reasoning_effort", "low");
+                if (!own) more.put("temperature", 0.2);
+            }
             String a = post(more);
             if (a == null) a = post(body);
-            if (a == null) throw no();
-            JSONObject c = new JSONObject(a).getJSONArray("choices").getJSONObject(0);
-            if ("length".equals(c.optString("finish_reason"))) throw long_();
-            return plain(c.getJSONObject("message").getString("content"), text, cleaner);
+            if (a == null) throw says();
+            JSONObject c = new JSONObject(a);
+            if (!claude) c = c.getJSONArray("choices").getJSONObject(0);
+            if ("length".equals(c.optString("finish_reason")) || "max_tokens".equals(c.optString("stop_reason"))) throw long_();
+            return plain(text(claude ? c.get("content") : c.getJSONObject("message").get("content")), text, cleaner);
         } catch (JSONException e) { throw no(); }
         catch (SocketTimeoutException e) { throw no(); }
         catch (IOException e) { throw new No(Deck.say("No internet", "اینترنت نیست")); }
     }
     static No long_() { return new No(Deck.say("Too long for the AI. Select a part of it", "برای هوش مصنوعی بلند است. بخشی از آن را انتخاب کنید")); }
     private static No no() { return new No(Deck.say("The AI does not answer. Try again later", "هوش مصنوعی جواب نمی‌دهد. بعداً دوباره امتحان کنید")); }
-    /** Null when it does not take a question like this. */
+    /** In one piece or in several, some of which are what it thought. */
+    private static String text(Object o) throws JSONException {
+        if (!(o instanceof JSONArray)) { if (o instanceof String) return (String) o; throw new JSONException("no text"); }
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < ((JSONArray) o).length(); i++) { JSONObject p = ((JSONArray) o).getJSONObject(i); if ("text".equals(p.optString("type"))) b.append(p.getString("text")); }
+        return b.toString();
+    }
+    /** What the provider wrote when it refused. */
+    private String why = "";
+    private static String why(InputStream in) throws IOException {
+        if (in == null) return "";
+        try {
+            Object o = new JSONTokener(new String(all(in), StandardCharsets.UTF_8)).nextValue();
+            if (o instanceof JSONArray) o = ((JSONArray) o).get(0); // Gemini
+            JSONObject a = (JSONObject) o, e = a.optJSONObject("error");
+            return (e != null ? e.optString("message") : a.optString("error", a.optString("message"))).replaceAll("\\s+", " ").trim();
+        } catch (JSONException | ClassCastException e) { return ""; }
+    }
+    private No says() { return why.isEmpty() ? no() : new No(Deck.say("The AI says: %s", "پاسخ هوش مصنوعی: %s").replace("%s", "\u2068" + (why.length() > 140 ? why.substring(0, 140) + "…" : why) + "\u2069")); }
+    /** Null when it does not take a question like this. Often it is only busy for a moment. */
     private String post(JSONObject body) throws IOException, No {
-        HttpURLConnection c = now = (HttpURLConnection) new URL(url.replaceFirst("/+$", "") + "/chat/completions").openConnection();
+        for (int wait : new int[] { 1500, 4000 }) {
+            try { return once(body); } catch (Busy e) { SystemClock.sleep(wait); }
+        }
+        try { return once(body); } catch (Busy e) { throw says(); }
+    }
+    private static final class Busy extends Exception { }
+    private String once(JSONObject body) throws IOException, No, Busy {
+        HttpURLConnection c = now = (HttpURLConnection) new URL(url).openConnection();
         try {
             if (off) throw new IOException();
             c.setConnectTimeout(12_000);
@@ -150,18 +191,22 @@ final class Ai {
             c.setRequestMethod("POST");
             c.setDoOutput(true);
             c.setRequestProperty("Content-Type", "application/json");
-            c.setRequestProperty("Authorization", "Bearer " + key);
+            if (claude) { c.setRequestProperty("x-api-key", key); c.setRequestProperty("anthropic-version", "2023-06-01"); }
+            else c.setRequestProperty("Authorization", "Bearer " + key);
             try (OutputStream o = c.getOutputStream()) { o.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
             int code = c.getResponseCode();
             if (code == 200) return new String(all(c.getInputStream()), StandardCharsets.UTF_8);
             Log.w(Start.TAG, "AI " + code);
+            why = why(c.getErrorStream());
+            // Gemini says 400 to a wrong key and to a country as well
+            if (code == 401 || (code == 400 || code == 403) && why.matches("(?i).*api.key.*")) throw new No(Deck.say("The key is not accepted", "کلید پذیرفته نشد"));
+            if (code == 403 || code == 400 && why.matches("(?i).*(location|country|region) .*not .*")) throw new No(Deck.say("Refused. Maybe this AI is not offered in your country", "رد شد. شاید این هوش مصنوعی در کشور شما ارائه نمی‌شود"));
             if (code == 400 || code == 422) return null;
-            if (code == 403) throw new No(Deck.say("Refused. Maybe this AI is not offered in your country", "رد شد. شاید این هوش مصنوعی در کشور شما ارائه نمی‌شود"));
-            if (code == 401) throw new No(Deck.say("The key is not accepted", "کلید پذیرفته نشد"));
-            if (code == 404) throw new No(Deck.say("This model is not there any more", "این مدل دیگر وجود ندارد"));
+            if (code == 404) throw new No(Deck.say("Not found. Check the address and the model in the settings", "پیدا نشد. نشانی و مدل را در تنظیمات بررسی کنید"));
             if (code == 413) throw long_();
             if (code == 429) throw new No(Deck.say("The free limit is reached. Try again later", "سهم رایگان تمام شد. بعداً دوباره امتحان کنید"));
-            throw no();
+            if (code == 500 || code == 502 || code == 503 || code == 529) throw new Busy();
+            throw says();
         } finally { c.disconnect(); }
     }
     private static byte[] all(InputStream in) throws IOException {

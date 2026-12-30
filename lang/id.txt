@@ -225,7 +225,8 @@ No internet | Tidak ada internet
 Too long for the AI. Select a part of it | Terlalu panjang untuk AI. Pilih sebagian
 The AI does not answer. Try again later | AI tidak menjawab. Coba lagi nanti
 The key is not accepted | Kunci tidak diterima
-This model is not there any more | Model ini sudah tidak ada
+Not found. Check the address and the model in the settings | Tidak ditemukan. Periksa alamat dan model di pengaturan
+The AI says: %s | Kata AI: %s
 The free limit is reached. Try again later | Batas gratis sudah habis. Coba lagi nanti
 Not used: the AI wrote something else. Try again | Tidak dipakai: AI menulis hal lain. Coba lagi
 Paste tidy | Tempel rapi
@@ -260,7 +261,7 @@ Your wishes, if you have any | Keinginan Anda, kalau ada
 For example: keep my style, not too formal | Misalnya: pertahankan gaya saya, jangan terlalu formal
 Remove the key | Hapus kunci
 Free models there may learn from what you send. | Model gratis di sana mungkin belajar dari yang Anda kirim.
-Get a free key | Dapatkan kunci gratis
+Get a key | Dapatkan kunci
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Teks Anda hanya dikirim ke alamat ini, dan hanya saat Anda mengetuk Perbaiki atau Lebih jelas. Tidak pernah dari kolom sandi atau dalam mode privat. Kunci tetap di ponsel ini dan tidak ada di cadangan mana pun.
 Saved. Type a new one to change it | Tersimpan. Ketik yang baru untuk menggantinya
 The address has to begin with https:// | Alamat harus diawali https://

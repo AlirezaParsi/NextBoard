@@ -225,7 +225,8 @@ No internet | 没有网络
 Too long for the AI. Select a part of it | 对 AI 来说太长了。请选中一部分
 The AI does not answer. Try again later | AI 没有回应。请稍后再试
 The key is not accepted | 密钥无效
-This model is not there any more | 这个模型已经不存在
+Not found. Check the address and the model in the settings | 未找到。请在设置中检查地址和模型
+The AI says: %s | AI 说：%s
 The free limit is reached. Try again later | 免费额度已用完。请稍后再试
 Not used: the AI wrote something else. Try again | 未采用：AI 写了别的内容。请再试一次
 Paste tidy | 整理后粘贴
@@ -260,7 +261,7 @@ Your wishes, if you have any | 您的要求（可不填）
 For example: keep my style, not too formal | 例如：保留我的风格，不要太正式
 Remove the key | 删除密钥
 Free models there may learn from what you send. | 那里的免费模型可能会用您发送的内容学习。
-Get a free key | 获取免费密钥
+Get a key | 获取密钥
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | 您的文字只会发送到这个地址，而且只在您点“修正”或“更清楚”时发送。密码框和隐私模式中绝不发送。密钥留在这部手机上，不在任何备份里。
 Saved. Type a new one to change it | 已保存。输入新的即可更换
 The address has to begin with https:// | 地址必须以 https:// 开头

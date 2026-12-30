@@ -252,8 +252,14 @@ pick('dates', 'chips', [[0, say('Off', 'خاموش')], [1, say('Auto', 'خودک
 note('typing', say('Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one.', '۹ دی ۱۴۰۵ یا ۵:۳۰ عصر را بنویسید تا بالای حروف به زبان دیگر کیبوردتان بیاید، تاریخ با تقویم همان زبان. روی آن بزنید تا نوشته شود. اگر اینجا زبانی انتخاب کنید، همیشه به همان زبان می‌آید.'));
 head('typing', say('Fix it', 'اصلاح متن'));
 note('typing', say('A page in the keyboard that puts your text right. Tidy only takes out stray spaces and broken lines and needs nothing. Fix and Cleaner ask an AI, with a key of your own.', 'صفحه‌ای در کیبورد که متن شما را درست می‌کند. «مرتب» فقط فاصله‌ها و خط‌های شکسته را درست می‌کند و چیزی نمی‌خواهد. «اصلاح» و «روان‌تر» با کلید خودتان از یک هوش مصنوعی می‌پرسند.'));
-// whom it asks: address, a model that is free there, where the key is from
-const ASKED = [['Groq', 'https://api.groq.com/openai/v1', 'openai/gpt-oss-120b', 'https://console.groq.com/keys'], ['OpenRouter', 'https://openrouter.ai/api/v1', 'openrouter/free', 'https://openrouter.ai/keys'], [say('Other', 'دیگر'), '', '', '']];
+// whom it asks: address, a model to begin with, where the key is from, whether it may learn from what is sent there for free
+const ASKED = [
+  ['Groq', 'https://api.groq.com/openai/v1', 'openai/gpt-oss-120b', 'https://console.groq.com/keys'],
+  ['Gemini', 'https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-flash-latest', 'https://aistudio.google.com/apikey', 1],
+  ['OpenRouter', 'https://openrouter.ai/api/v1', 'openrouter/free', 'https://openrouter.ai/keys', 1],
+  ['OpenAI', 'https://api.openai.com/v1', 'gpt-6-luna', 'https://platform.openai.com/api-keys'],
+  ['Claude', 'https://api.anthropic.com/v1', 'claude-haiku-5-5', 'https://platform.claude.com/settings/keys'],
+  [say('Other', 'دیگر'), '', '', '']];
 const ai = { url: '', model: '', say: '', key: '' };
 const field = (kind, text, hint = '') => { const i = make(kind); i.autocomplete = 'off'; i.spellcheck = false; i.placeholder = hint; i.maxLength = 2000; i.dir = 'auto'; return [i, make('label', '', text, i)]; };
 const who = card('typing'), chips = make('div', 'chips'), get_ = make('div');
@@ -269,22 +275,22 @@ ASKED.forEach(([name, url, model, keys], i) => {
   b.setAttribute('role', 'radio');
   b.onclick = () => { asked = i; aiUrl.value = url; aiModel.value = model; aiShow(); };
   chips.append(b);
-  if (keys) link(get_, say('Get a free key', 'گرفتن کلید رایگان'), keys.slice(8), keys);
+  if (keys) link(get_, say('Get a key', 'گرفتن کلید'), keys.slice(8), keys);
 });
 who.append(chips, get_, make('div', 'form', learns, aiKeyBox, aiUrlBox, aiModelBox, aiSayBox, make('div', 'two', aiSave, aiDrop)));
 note('typing', say('Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup.', 'متن شما فقط به همین نشانی می‌رود، فقط وقتی «اصلاح» یا «روان‌تر» را بزنید. هیچ‌وقت از کادر رمز یا در حالت خصوصی. کلید روی همین گوشی می‌ماند و در پشتیبان نیست.'));
 function aiShow() {
   [...chips.children].forEach((b, i) => mark(b, i === asked));
   [...get_.children].forEach((b, i) => { b.hidden = i !== asked; });
-  aiUrlBox.hidden = asked < 2;
-  learns.hidden = asked !== 1;
+  aiUrlBox.hidden = !!ASKED[asked][1];
+  learns.hidden = !ASKED[asked][4];
   aiKey.placeholder = ai.key && aiUrl.value === ai.url ? say('Saved. Type a new one to change it', 'ذخیره شده. برای تغییر، کلید تازه بنویسید') : '';
   aiDrop.hidden = !ai.key;
 }
 // what is saved, into the fields
 function aiFill() {
   asked = ai.url ? ASKED.findIndex(a => a[1] === ai.url) : 0;
-  if (asked < 0) asked = 2;
+  if (asked < 0) asked = ASKED.length - 1;
   aiUrl.value = ai.url || ASKED[0][1]; aiModel.value = ai.model || ASKED[0][2]; aiSay.value = ai.say; aiKey.value = '';
   aiShow();
 }
