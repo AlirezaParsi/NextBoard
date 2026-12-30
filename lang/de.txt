@@ -248,7 +248,7 @@ This does not work in this field | Das geht in diesem Feld nicht
 Nothing written here yet | Hier steht noch nichts
 Nothing to tidy here | Hier gibt es nichts aufzuräumen
 In private mode nothing is sent | Im privaten Modus wird nichts gesendet
-Fix and Cleaner need a key: in your root app NextBoard, Typing | Korrektur und Klarer brauchen einen Schlüssel: in deiner Root-App NextBoard, Tippen
+Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing | Korrektur und Klarer brauchen eine KI und ihren Schlüssel. Füge sie in deiner Root-App hinzu: NextBoard, Tippen
 It was fine already | Es war schon in Ordnung
 Look again: %s is missing | Sieh noch einmal nach: %s fehlt
 Your text changed meanwhile. The answer is the last version | Dein Text hat sich inzwischen geändert. Die Antwort ist die letzte Version
@@ -259,11 +259,15 @@ Address | Adresse
 Model | Modell
 Your wishes, if you have any | Deine Wünsche, wenn du welche hast
 For example: keep my style, not too formal | Zum Beispiel: Behalte meinen Stil, nicht zu förmlich
-Remove the key | Schlüssel entfernen
 Free models there may learn from what you send. | Kostenlose Modelle dort lernen vielleicht aus dem, was du sendest.
 Get a key | Schlüssel holen
-AI for Fix and Cleaner | KI für Korrektur und Klarer
-No key yet | Noch kein Schlüssel
+Add an AI | KI hinzufügen
+Groq, Gemini, OpenRouter, OpenAI, Claude, or any other by its address | Groq, Gemini, OpenRouter, OpenAI, Claude oder jede andere über ihre Adresse
+Edit %s | %s bearbeiten
+Name | Name
+Remove | Entfernen
+Tap again to remove | Zum Entfernen nochmal tippen
+It needs a key and a model | Schlüssel und Modell fehlen noch
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Dein Text geht an diese Adresse und sonst nirgendwohin, nur wenn du auf Korrektur oder Klarer tippst. Nie aus Passwortfeldern oder im privaten Modus. Der Schlüssel bleibt auf diesem Handy und ist in keiner Sicherung.
 Saved. Type a new one to change it | Gespeichert. Tippe einen neuen ein, um ihn zu ändern
 The address has to begin with https:// | Die Adresse muss mit https:// beginnen

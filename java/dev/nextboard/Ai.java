@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.crypto.Cipher;
@@ -64,13 +65,34 @@ final class Ai {
         wishes = set.getOrDefault("say", "");
         this.key = key;
     }
-    /** Null as long as the user gave no key. */
+    /** The one that is asked now. Null as long as the user saved none with a key. */
     static Ai of(Context c) {
-        String key = key(c);
-        if (key == null) return null;
-        Map<String, String> set = new HashMap<>();
-        try { for (String l : Files.readAllLines(new File(c.getFilesDir(), "nextboard.ai").toPath())) { int i = l.indexOf('='); if (i > 0) set.put(l.substring(0, i), lines(l.substring(i + 1))); } } catch (IOException e) { return null; }
-        return safe(set.get("url")) && set.containsKey("model") ? new Ai(set, key) : null;
+        TreeMap<Integer, Map<String, String>> all = all(c);
+        int n = used(c, all);
+        Map<String, String> set = all.get(n);
+        if (set == null || !safe(set.get("url")) || !set.containsKey("model")) return null;
+        String key = key(c, n);
+        return key == null ? null : new Ai(set, key);
+    }
+    /** All that the user saved in the settings page, by their number. */
+    static TreeMap<Integer, Map<String, String>> all(Context c) {
+        TreeMap<Integer, Map<String, String>> all = new TreeMap<>();
+        String[] files = c.getFilesDir().list();
+        if (files != null) for (String f : files) if (f.matches("nextboard\\.ai\\.[0-9]{1,6}")) {
+            Map<String, String> set = new HashMap<>();
+            try { for (String l : Files.readAllLines(new File(c.getFilesDir(), f).toPath())) { int i = l.indexOf('='); if (i > 0) set.put(l.substring(0, i), lines(l.substring(i + 1))); } } catch (IOException e) { continue; }
+            all.put(Integer.parseInt(f.substring(f.lastIndexOf('.') + 1)), set);
+        }
+        return all;
+    }
+    /** The number of the one that is asked: the one the user chose, or the first. */
+    static int used(Context c, TreeMap<Integer, ?> all) {
+        try { int n = Integer.parseInt(new String(Files.readAllBytes(new File(c.getFilesDir(), "nextboard.ai").toPath()), StandardCharsets.UTF_8).trim()); if (all.containsKey(n)) return n; }
+        catch (IOException | NumberFormatException e) { } // none chosen yet, or that one is gone
+        return all.isEmpty() ? 0 : all.firstKey();
+    }
+    static void use(Context c, int n) {
+        try { Files.write(new File(c.getFilesDir(), "nextboard.ai").toPath(), (n + "\n").getBytes(StandardCharsets.UTF_8)); } catch (IOException e) { Log.e(Start.TAG, "use", e); }
     }
     /** The key goes over the net only closed, or to this phone itself. */
     static boolean safe(String url) { return url != null && url.matches("https://[^/@\\s]+(/\\S*)?|http://127\\.0\\.0\\.1(:\\d+)?(/\\S*)?"); }
@@ -88,8 +110,8 @@ final class Ai {
     // ---- the key
 
     /** The settings page leaves it as it is, and here it is sealed with one that never leaves this phone. */
-    private static synchronized String key(Context c) {
-        File open = new File(c.getFilesDir(), "nextboard.key.new"), sealed = new File(c.getFilesDir(), "nextboard.key");
+    private static synchronized String key(Context c, int n) {
+        File open = new File(c.getFilesDir(), "nextboard.key." + n + ".new"), sealed = new File(c.getFilesDir(), "nextboard.key." + n);
         try {
             if (open.exists()) {
                 String key = new String(Files.readAllBytes(open.toPath()), StandardCharsets.UTF_8).trim();

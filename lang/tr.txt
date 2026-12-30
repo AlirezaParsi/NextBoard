@@ -248,7 +248,7 @@ This does not work in this field | Bu alanda çalışmıyor
 Nothing written here yet | Burada henüz bir şey yazılı değil
 Nothing to tidy here | Burada toplanacak bir şey yok
 In private mode nothing is sent | Gizli modda hiçbir şey gönderilmez
-Fix and Cleaner need a key: in your root app NextBoard, Typing | Düzelt ve Daha açık için anahtar gerekir: root uygulamanızda NextBoard, Yazma
+Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing | Düzelt ve Daha açık için bir yapay zekâ ve anahtarı gerekir. Root uygulamanızda ekleyin: NextBoard, Yazma
 It was fine already | Zaten doğruydu
 Look again: %s is missing | Yeniden bakın: %s eksik
 Your text changed meanwhile. The answer is the last version | Metniniz bu arada değişti. Yanıt son sürüm oldu
@@ -259,11 +259,15 @@ Address | Adres
 Model | Model
 Your wishes, if you have any | İstekleriniz, varsa
 For example: keep my style, not too formal | Örneğin: tarzım kalsın, çok resmî olmasın
-Remove the key | Anahtarı kaldır
 Free models there may learn from what you send. | Oradaki ücretsiz modeller gönderdiklerinizden öğrenebilir.
 Get a key | Anahtar al
-AI for Fix and Cleaner | Düzelt ve Daha açık için yapay zekâ
-No key yet | Henüz anahtar yok
+Add an AI | Yapay zekâ ekle
+Groq, Gemini, OpenRouter, OpenAI, Claude, or any other by its address | Groq, Gemini, OpenRouter, OpenAI, Claude veya adresiyle başka biri
+Edit %s | %s düzenle
+Name | Ad
+Remove | Kaldır
+Tap again to remove | Kaldırmak için tekrar dokunun
+It needs a key and a model | Bir anahtar ve bir model gerekir
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Metniniz yalnızca bu adrese gider, o da Düzelt ya da Daha açık düğmesine dokunduğunuzda. Parola alanlarından ve gizli modda asla. Anahtar bu telefonda kalır ve hiçbir yedekte yer almaz.
 Saved. Type a new one to change it | Kayıtlı. Değiştirmek için yenisini yazın
 The address has to begin with https:// | Adres https:// ile başlamalı

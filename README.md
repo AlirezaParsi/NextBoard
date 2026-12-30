@@ -194,7 +194,8 @@ You should not have to believe me, so here is the whole source, and GitHub build
 [where everyone can watch](../../actions/workflows/release.yml).
 
 * No server, no account, no ads. NextBoard sends nothing anywhere, with one exception that you switch on yourself: Fix and Cleaner on the Fix it
-  page. They need a key from an AI provider that you enter in the settings. Without a key they do nothing.
+  page. They need a key from an AI provider that you enter in the settings. Without a key they do nothing. You can save several, and
+  only the one you chose is asked.
 * With a key, the text in the field, or the part you selected, goes to that provider and nowhere else, and only when you tap Fix or Cleaner. In an
   empty field, a game or a terminal it can be your last clip, and you see it before. Never from password fields or in private mode, and in Termux
   a single word is not sent, because it could be a password. What the provider does with it is up to its own terms.

@@ -21,10 +21,17 @@ web --es lang en --es page backup --es js "r=document.querySelectorAll('#page-ba
 # whom Fix it asks. The key belongs to one address and goes with no other
 # not echo, it would break the lines
 put() { printf %s "[...document.querySelectorAll('#page-typing label')].find(x=>x.innerText.startsWith('$1')).querySelector('input,textarea').value=$2;"; }
-web --es lang en --es page typing --es js "$(tap Other)$(put Address "'http://ai.example.com/v1'")$(put Model "'m 1'")$(put Key "'sk 1'")$(tap Save)$(put Address "'https://ai.example.com/v1/'")$(put Key "''")$(tap Save)$(put Key "'sk 2'")$(put 'Your wishes' "'it\\'s\\\\n\\nme'")$(tap Save)"
-web --es lang en --es page typing --es js "$(tap 'AI for Fix')document.querySelector('#page-typing textarea').scrollIntoView({block:'center'});$(tap 'Remove the key')$(seen key "document.querySelector('#page-typing textarea').parentNode.nextSibling")"; sleep 0.6; $K shot $O/en-ai.png
-web --es lang en --es page typing --es js "$(tap Gemini)$(put Key "'sk 3'")$(tap Save)"
-web --es lang fa --es page typing --es js "document.querySelectorAll('#page-typing [aria-expanded]')[1].click();$(tap OpenRouter)document.querySelector('#page-typing textarea').scrollIntoView({block:'center'})"; $K shot $O/fa-ai.png
+web --es lang en --es page typing --es js "$(tap 'Add an AI')$(tap Other)$(put Address "'http://ai.example.com/v1'")$(put Model "'m 1'")$(put Key "'sk 1'")$(tap Save)$(put Address "'https://ai.example.com/v1/'")$(put Key "''")$(tap Save)$(put Key "'sk 2'")$(put Name "'it\\'s mine'")$(put 'Your wishes' "'it\\'s\\\\n\\nme'")$(tap Save)"
+web --es lang en --es page typing --es js "$(tap 'Add an AI')$(tap Gemini)$(put Key "'sk 3'")$(tap Save)"
+# another model for one that is saved: its key stays, and with another address it does not
+more() { echo "document.querySelectorAll('#page-typing .more')[$1].click();"; }
+web --es lang en --es page typing --es js "$(more 0)$(put Model "'m 2'")$(tap Save)$(seen ai aiCard)"; sleep 0.6; $K shot $O/en-ais.png
+web --es lang en --es page typing --es js "$(more 1)$(put Address "'https://evil.example.com/v1'")$(tap Save)who.scrollIntoView({block:'end'})"; $K shot $O/en-ai.png
+drop="who.querySelector('.two').lastChild.click();"
+web --es lang en --es page typing --es js "$(tap 'My own')$(more 0)$drop$(more 0)$(more 0)$drop$(more 1)$drop$drop"
+web --es lang fa --es page typing --es js "document.querySelectorAll('#page-typing .more')[1].click();aiCard.scrollIntoView()"; $K shot $O/fa-ai.png
+web --es lang fa --es page typing --ez none true --es js "aiAdd.click();chips.children[2].click();aiCard.scrollIntoView()"; $K shot $O/fa-ai-new.png
+web --es lang en --es page typing --ez none true --ez light true --es js "aiAdd.scrollIntoView({block:'center'})"; $K shot $O/en-ai-none.png
 web --es lang en --es page typing --es js "document.querySelectorAll('#page-typing [aria-expanded]').forEach(x=>x.click());scrollTo(0,300)"; $K shot $O/en-dates.png
 web --es lang en --es page typing --es js "scrollTo(0,500)"; $K shot $O/en-typing2.png
 web --es lang en --es page look --es js "document.querySelector('#about').click();$(tap Channel)"
@@ -35,11 +42,13 @@ asked "tabs that were off stay off" "greek=0"
 asked "a password with quotes" "save 'it'\\''s \$x'"
 asked "bring one back with a password" "load '/data/media/0/Download/NextBoard backup 2026-12-28 18.30.locked' 0 'wrong'"
 asked "bring one back with the settings" "load '/data/media/0/Download/NextBoard backup 2026-12-22 01.10.zip' 1"
-asked "an AI of one's own, wishes with quotes and lines" "ai 'https://ai.example.com/v1' 'm 1' 'it'\\''s\\\\n\\nme' 'sk 2'"
-asked "without its key" "ai 'https://api.groq.com/openai/v1' 'openai/gpt-oss-120b' 'keep my style\\nno formal words' '-'"
-asked "Gemini with one tap" "ai 'https://generativelanguage.googleapis.com/v1beta/openai' 'gemini-flash-latest' 'keep my style\\nno formal words' 'sk 3'"
+asked "an AI by its address, a name and wishes with quotes and lines" "ai 'new' 'https://ai.example.com/v1' 'm 1' 'it'\\''s\\\\n\\nme' 'it'\\''s mine' 'sk 2'"
+asked "one more with a tap, the wishes of the one in use" "ai 'new' 'https://generativelanguage.googleapis.com/v1beta/openai' 'gemini-flash-latest' 'keep my style\\nno formal words' 'Gemini' 'sk 3'"
+asked "another model, the key stays" "ai '2' 'https://api.groq.com/openai/v1' 'm 2' 'keep my style\\nno formal words' 'Groq'"
 [ $(grep -c "root:.* ai '" $O/asked.txt) = 3 ] && echo "good no key goes to a plain or another address" || { echo "BAD  asked for more"; grep "root:.* ai '" $O/asked.txt; }
-asked "what came of it is in view, below the buttons" "seen key true"
+grep -qE "root: *use 10$" $O/asked.txt && echo "good the other one is used" || echo "BAD  the other one is used"
+[ "$(grep -E "root: *drop " $O/asked.txt | tr -s ' ')" = "root: drop 10" ] && echo "good only the second tap in a row removes" || { echo "BAD  only the second tap in a row removes"; grep "drop" $O/asked.txt; }
+asked "what came of it is in view, below the card" "seen ai true"
 asked "a link, from the sign on top" "open 'https://t.me/NextBoard_Module'"
 asked "the report's name is in view, below the button" "seen report true"
 grep -qE "root: *report$" $O/asked.txt && echo "good a report" || echo "BAD  a report"

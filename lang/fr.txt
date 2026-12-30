@@ -248,7 +248,7 @@ This does not work in this field | Cela ne marche pas dans ce champ
 Nothing written here yet | Rien n'est encore écrit ici
 Nothing to tidy here | Rien à ranger ici
 In private mode nothing is sent | En mode privé, rien n'est envoyé
-Fix and Cleaner need a key: in your root app NextBoard, Typing | Corriger et Plus clair ont besoin d'une clé : dans votre appli root, NextBoard, Frappe
+Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing | Corriger et Plus clair ont besoin d'une IA et de sa clé. Ajoutez-la dans votre appli root : NextBoard, Frappe
 It was fine already | C'était déjà bon
 Look again: %s is missing | Vérifiez : il manque %s
 Your text changed meanwhile. The answer is the last version | Votre texte a changé entre-temps. La réponse est la dernière version
@@ -259,11 +259,15 @@ Address | Adresse
 Model | Modèle
 Your wishes, if you have any | Vos souhaits, si vous en avez
 For example: keep my style, not too formal | Par exemple : gardez mon style, pas trop formel
-Remove the key | Supprimer la clé
 Free models there may learn from what you send. | Les modèles gratuits y apprennent peut-être de ce que vous envoyez.
 Get a key | Obtenir une clé
-AI for Fix and Cleaner | IA pour Corriger et Plus clair
-No key yet | Pas encore de clé
+Add an AI | Ajouter une IA
+Groq, Gemini, OpenRouter, OpenAI, Claude, or any other by its address | Groq, Gemini, OpenRouter, OpenAI, Claude ou toute autre par son adresse
+Edit %s | Modifier %s
+Name | Nom
+Remove | Retirer
+Tap again to remove | Touchez encore pour retirer
+It needs a key and a model | Il faut une clé et un modèle
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Votre texte va à cette adresse et nulle part ailleurs, seulement quand vous touchez Corriger ou Plus clair. Jamais depuis un champ de mot de passe ni en mode privé. La clé reste sur ce téléphone et n'est dans aucune sauvegarde.
 Saved. Type a new one to change it | Enregistrée. Saisissez-en une nouvelle pour la changer
 The address has to begin with https:// | L'adresse doit commencer par https://

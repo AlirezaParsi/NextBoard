@@ -2,17 +2,21 @@ package dev.nextboard;
 
 import android.os.SystemClock;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.io.File;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 
 /** The page that puts a text right: Tidy on the phone, Fix and Cleaner by the AI the user chose, and the way through all versions. Of a selected part, of the whole field, or of the line typed in a terminal.
  *  A field that is empty or does not tell what stands in it: then it is the text copied last. That one is shown here, and goes into the field only by Paste. */
@@ -110,6 +114,8 @@ final class Fix {
         add(s, all, 8); add(s, paste, 2.8f);
         p.addView(shelf = s, new LinearLayout.LayoutParams(-1, 0, 2.4f));
         shelf.setVisibility(View.GONE);
+        View ais = ais();
+        if (ais != null) p.addView(ais, new LinearLayout.LayoutParams(-1, 0, 1.5f));
         add(big, tool(Versions.TIDY, Deck.say("Spaces and lines", "فاصله‌ها و خط‌ها"), this::tidy), 1);
         add(big, tool(Versions.FIX, Deck.say("Mistakes only", "فقط غلط‌ها"), () -> ask(Versions.FIX)), 1);
         add(big, tool(Versions.CLEANER, Deck.say("Clearer, ready to send", "واضح‌تر، آمادهٔ ارسال"), () -> ask(Versions.CLEANER)), 1);
@@ -123,6 +129,43 @@ final class Fix {
         away = false; late = null;
         if (answer != null) deck.post(answer);
         return p;
+    }
+    /** Whom it asks, when the user saved more than one. Null: there is nothing to choose. */
+    private View ais() {
+        TreeMap<Integer, Map<String, String>> all = Ai.all(deck.ime);
+        if (all.size() < 2) return null;
+        LinearLayout r = new LinearLayout(deck.getContext());
+        for (int n : all.keySet()) {
+            TextView t = button(all.get(n).getOrDefault("name", "" + n), () -> {
+                Ai.use(deck.ime, n);
+                choose(r, n);
+                if (ai != null) { ask(asked); ask(asked); } // the first stops it, the second asks this one the same
+            });
+            t.setTag(n);
+            t.setPadding(deck.dp(16), 0, deck.dp(16), 0);
+            t.setMaxWidth(deck.dp(200));
+            t.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -1);
+            p.setMargins(deck.dp(3), deck.dp(3), deck.dp(3), deck.dp(3));
+            r.addView(t, p);
+        }
+        int now = Ai.used(deck.ime, all);
+        choose(r, now);
+        HorizontalScrollView s = new HorizontalScrollView(deck.getContext());
+        s.setHorizontalScrollBarEnabled(false);
+        s.addView(r);
+        View chosen = r.findViewWithTag(now);
+        s.post(() -> s.requestChildFocus(r, chosen));
+        return s;
+    }
+    private void choose(LinearLayout r, int n) {
+        for (int i = 0; i < r.getChildCount(); i++) {
+            TextView t = (TextView) r.getChildAt(i);
+            boolean b = t.getTag().equals(n);
+            t.setSelected(b);
+            t.setBackground(deck.face(b ? deck.accent : deck.side, 12));
+            t.setTextColor(b ? deck.onAccent : deck.text);
+        }
     }
     /** Which text it is, and how far we are with it. */
     private void look() {
@@ -249,7 +292,7 @@ final class Fix {
         if (hidden()) { tell(Deck.say("In private mode nothing is sent", "در حالت خصوصی چیزی فرستاده نمی‌شود")); return; }
         now((to, f) -> {
             Ai a = Ai.of(deck.ime);
-            String no = word(to, f) ? Deck.say("One word alone is not sent from a terminal, it could be a password", "یک کلمهٔ تنها از ترمینال فرستاده نمی‌شود، شاید رمز باشد") : a == null ? Deck.say("Fix and Cleaner need a key: in your root app NextBoard, Typing", "اصلاح و روان‌تر کلید می‌خواهند: در برنامهٔ روت، نکست‌بورد، تایپ") : f.some().length() > Ai.MOST ? Ai.long_().getMessage() : null;
+            String no = word(to, f) ? Deck.say("One word alone is not sent from a terminal, it could be a password", "یک کلمهٔ تنها از ترمینال فرستاده نمی‌شود، شاید رمز باشد") : a == null ? Deck.say("Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing", "اصلاح و روان‌تر یک هوش مصنوعی و کلیدش را می‌خواهند. در برنامهٔ روت اضافه کنید: نکست‌بورد، تایپ") : f.some().length() > Ai.MOST ? Ai.long_().getMessage() : null;
             if (no != null) { deck.post(() -> tell(no)); return; }
             Versions.Text t = versions().of(f.all, true);
             versions().save();

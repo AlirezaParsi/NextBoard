@@ -248,7 +248,7 @@ This does not work in this field | 在这个输入框中不能用
 Nothing written here yet | 这里还没有文字
 Nothing to tidy here | 这里没有要整理的
 In private mode nothing is sent | 隐私模式下不会发送任何内容
-Fix and Cleaner need a key: in your root app NextBoard, Typing | “修正”和“更清楚”需要密钥：在 root 应用中打开 NextBoard，输入
+Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing | “修正”和“更清楚”需要一个 AI 及其密钥。请在 root 应用中添加：NextBoard，输入
 It was fine already | 本来就没有问题
 Look again: %s is missing | 请再看一下：缺少 %s
 Your text changed meanwhile. The answer is the last version | 您的文字在此期间变了。回答是最后一个版本
@@ -259,11 +259,15 @@ Address | 地址
 Model | 模型
 Your wishes, if you have any | 您的要求（可不填）
 For example: keep my style, not too formal | 例如：保留我的风格，不要太正式
-Remove the key | 删除密钥
 Free models there may learn from what you send. | 那里的免费模型可能会用您发送的内容学习。
 Get a key | 获取密钥
-AI for Fix and Cleaner | “修正”和“更清楚”用的 AI
-No key yet | 还没有密钥
+Add an AI | 添加 AI
+Groq, Gemini, OpenRouter, OpenAI, Claude, or any other by its address | Groq、Gemini、OpenRouter、OpenAI、Claude，或用地址添加其他 AI
+Edit %s | 编辑 %s
+Name | 名称
+Remove | 移除
+Tap again to remove | 再点一次即可移除
+It needs a key and a model | 需要密钥和模型
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | 您的文字只会发送到这个地址，而且只在您点“修正”或“更清楚”时发送。密码框和隐私模式中绝不发送。密钥留在这部手机上，不在任何备份里。
 Saved. Type a new one to change it | 已保存。输入新的即可更换
 The address has to begin with https:// | 地址必须以 https:// 开头

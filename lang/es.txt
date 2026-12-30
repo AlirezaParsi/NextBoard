@@ -248,7 +248,7 @@ This does not work in this field | Esto no funciona en este campo
 Nothing written here yet | Aquí todavía no hay nada escrito
 Nothing to tidy here | No hay nada que ordenar
 In private mode nothing is sent | En modo privado no se envía nada
-Fix and Cleaner need a key: in your root app NextBoard, Typing | Corregir y Más claro necesitan una clave: en tu app de root, NextBoard, Escribir
+Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing | Corregir y Más claro necesitan una IA y su clave. Añádela en tu app de root: NextBoard, Escribir
 It was fine already | Ya estaba bien
 Look again: %s is missing | Míralo otra vez: falta %s
 Your text changed meanwhile. The answer is the last version | Tu texto cambió mientras tanto. La respuesta es la última versión
@@ -259,11 +259,15 @@ Address | Dirección
 Model | Modelo
 Your wishes, if you have any | Tus deseos, si tienes alguno
 For example: keep my style, not too formal | Por ejemplo: mantén mi estilo, no muy formal
-Remove the key | Quitar la clave
 Free models there may learn from what you send. | Los modelos gratuitos de allí pueden aprender de lo que envías.
 Get a key | Conseguir una clave
-AI for Fix and Cleaner | IA para Corregir y Más claro
-No key yet | Aún sin clave
+Add an AI | Añadir una IA
+Groq, Gemini, OpenRouter, OpenAI, Claude, or any other by its address | Groq, Gemini, OpenRouter, OpenAI, Claude o cualquier otra por su dirección
+Edit %s | Editar %s
+Name | Nombre
+Remove | Quitar
+Tap again to remove | Toca otra vez para quitar
+It needs a key and a model | Necesita una clave y un modelo
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Tu texto va a esta dirección y a ningún otro sitio, solo cuando tocas Corregir o Más claro. Nunca desde campos de contraseña ni en modo privado. La clave se queda en este teléfono y no está en ninguna copia de seguridad.
 Saved. Type a new one to change it | Guardada. Escribe una nueva para cambiarla
 The address has to begin with https:// | La dirección tiene que empezar por https://

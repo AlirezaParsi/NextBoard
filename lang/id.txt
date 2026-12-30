@@ -248,7 +248,7 @@ This does not work in this field | Ini tidak bisa di kolom ini
 Nothing written here yet | Belum ada tulisan di sini
 Nothing to tidy here | Tidak ada yang perlu dirapikan
 In private mode nothing is sent | Dalam mode privat tidak ada yang dikirim
-Fix and Cleaner need a key: in your root app NextBoard, Typing | Perbaiki dan Lebih jelas perlu kunci: di aplikasi root Anda, NextBoard, Mengetik
+Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing | Perbaiki dan Lebih jelas perlu AI dan kuncinya. Tambahkan di aplikasi root Anda: NextBoard, Mengetik
 It was fine already | Sudah benar dari awal
 Look again: %s is missing | Periksa lagi: %s hilang
 Your text changed meanwhile. The answer is the last version | Teks Anda berubah sementara itu. Jawabannya menjadi versi terakhir
@@ -259,11 +259,15 @@ Address | Alamat
 Model | Model
 Your wishes, if you have any | Keinginan Anda, kalau ada
 For example: keep my style, not too formal | Misalnya: pertahankan gaya saya, jangan terlalu formal
-Remove the key | Hapus kunci
 Free models there may learn from what you send. | Model gratis di sana mungkin belajar dari yang Anda kirim.
 Get a key | Dapatkan kunci
-AI for Fix and Cleaner | AI untuk Perbaiki dan Lebih jelas
-No key yet | Belum ada kunci
+Add an AI | Tambah AI
+Groq, Gemini, OpenRouter, OpenAI, Claude, or any other by its address | Groq, Gemini, OpenRouter, OpenAI, Claude, atau yang lain lewat alamatnya
+Edit %s | Ubah %s
+Name | Nama
+Remove | Hapus
+Tap again to remove | Ketuk lagi untuk menghapus
+It needs a key and a model | Perlu kunci dan model
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Teks Anda hanya dikirim ke alamat ini, dan hanya saat Anda mengetuk Perbaiki atau Lebih jelas. Tidak pernah dari kolom sandi atau dalam mode privat. Kunci tetap di ponsel ini dan tidak ada di cadangan mana pun.
 Saved. Type a new one to change it | Tersimpan. Ketik yang baru untuk menggantinya
 The address has to begin with https:// | Alamat harus diawali https://

@@ -467,6 +467,7 @@ public class Stand extends Activity {
             build.setAccessible(true);
             java.util.Locale was = java.util.Locale.getDefault();
             String mine = "XYZ 5512";
+            for (int i = 1; i < 4; i++) write("nextboard.ai." + i, "name=" + mine + " " + i + "\nurl=https://example.com\nmodel=m\n");
             for (String s : new String[] { mine + " https://example.com/a", mine + " to me@example.com", mine }) { deck.clips.update(-1, s); SystemClock.sleep(20); }
             settle();
             try {
@@ -478,7 +479,7 @@ public class Stand extends Activity {
                         on(() -> { deck.show(-1); deck.show(page); return 0; }); SystemClock.sleep(page == Deck.SYMBOLS ? 500 : 280);
                         on(() -> { tight(deck, mine, bad); return 0; });
                         // the longest things it can say
-                        if (page == Deck.FIX) for (String s : new String[] { Deck.say("Your text changed meanwhile. The answer is the last version", "متن شما در این میان عوض شد. جواب آخرین نسخه است"), Deck.say("Not used: the AI wrote something else. Try again", "استفاده نشد: هوش مصنوعی چیز دیگری نوشت. دوباره امتحان کنید"), Deck.say("Fix and Cleaner need a key: in your root app NextBoard, Typing", "اصلاح و روان‌تر کلید می‌خواهند: در برنامهٔ روت، نکست‌بورد، تایپ"), Deck.say("Your last clip. For what you type here, turn on suggestions in Termux in the settings", "آخرین کلیپ شما. برای متنی که اینجا تایپ می‌کنید، پیشنهاد کلمه در ترموکس را در تنظیمات روشن کنید"), Deck.say("One word alone is not sent from a terminal, it could be a password", "یک کلمهٔ تنها از ترمینال فرستاده نمی‌شود، شاید رمز باشد"), Deck.say("Pasted. Empty the line yourself before you paste another version", "چسبانده شد. قبل از چسباندن نسخهٔ دیگر، خودتان خط را خالی کنید"), Deck.say("The limit of this model is reached. Try again later, or choose another one in the settings", "سهم این مدل تمام شده. بعداً دوباره امتحان کنید یا در تنظیمات مدل دیگری انتخاب کنید") }) {
+                        if (page == Deck.FIX) for (String s : new String[] { Deck.say("Your text changed meanwhile. The answer is the last version", "متن شما در این میان عوض شد. جواب آخرین نسخه است"), Deck.say("Not used: the AI wrote something else. Try again", "استفاده نشد: هوش مصنوعی چیز دیگری نوشت. دوباره امتحان کنید"), Deck.say("Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing", "اصلاح و روان‌تر یک هوش مصنوعی و کلیدش را می‌خواهند. در برنامهٔ روت اضافه کنید: نکست‌بورد، تایپ"), Deck.say("Your last clip. For what you type here, turn on suggestions in Termux in the settings", "آخرین کلیپ شما. برای متنی که اینجا تایپ می‌کنید، پیشنهاد کلمه در ترموکس را در تنظیمات روشن کنید"), Deck.say("One word alone is not sent from a terminal, it could be a password", "یک کلمهٔ تنها از ترمینال فرستاده نمی‌شود، شاید رمز باشد"), Deck.say("Pasted. Empty the line yourself before you paste another version", "چسبانده شد. قبل از چسباندن نسخهٔ دیگر، خودتان خط را خالی کنید"), Deck.say("The limit of this model is reached. Try again later, or choose another one in the settings", "سهم این مدل تمام شده. بعداً دوباره امتحان کنید یا در تنظیمات مدل دیگری انتخاب کنید") }) {
                             on(() -> { deck.fix.where.setText(s); return 0; }); SystemClock.sleep(80); on(() -> { tight(deck, mine, bad); return 0; }); }
                         if (page == 1 || page == Deck.FIX || page == Deck.ALL) picture("words-" + l + "-" + page);
                     }
@@ -876,7 +877,7 @@ public class Stand extends Activity {
         private void fixes() throws Exception {
             Deck d = open();
             File dir = getTargetContext().getFilesDir();
-            for (String s : new String[] { "nextboard.ai", "nextboard.key", "nextboard.key.new", "nextboard.versions" }) new File(dir, s).delete();
+            for (File f : dir.listFiles()) if (f.getName().matches("nextboard\\.(ai|key|versions).*")) f.delete();
             sql("DELETE FROM clips");
             EditText app = on(() -> new EditText(me));
             EditorInfo e = new EditorInfo();
@@ -891,12 +892,12 @@ public class Stand extends Activity {
             tap("One version back"); settle(); check("the way back is the same letter for letter", app.getText().toString().equals(torn) && there("1 / 2  ·  Original"));
             tap("One version on"); settle(); check("and on again", app.getText().toString().equals(whole));
             tap("Tidy"); settle(); check("nothing more to do", there("Nothing to tidy here") && app.getText().toString().equals(whole));
-            tap("Fix"); settle(); check("without a key it says so", there("Fix and Cleaner need a key: in your root app NextBoard, Typing")); picture("fix-key");
+            tap("Fix"); settle(); check("without any AI it says so", there("Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing")); picture("fix-key");
             on(() -> { app.setText("Buy bread   \n\n\n\nand milk, please. Rest"); app.setSelection(0, 24); return 0; });
             tap("Tidy"); settle(); check("only what is selected: " + app.getText().toString().replace("\n", "|"), app.getText().toString().equals("Buy bread\n\nand milk, please. Rest"));
 
             try (Fake_ ai = new Fake_()) {
-                write("nextboard.ai", "url=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1\nmodel=openai/gpt-oss-120b\nsay=no \\\\ or \\n formal words\n"); write("nextboard.key.new", "sk-test-123\n");
+                write("nextboard.ai.1", "name=First\nurl=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1\nmodel=openai/gpt-oss-120b\nsay=no \\\\ or \\n formal words\n"); write("nextboard.key.1.new", "sk-test-123\n");
                 String was = "i has two file in /sdcard/Download", right = "I have two files in /sdcard/Download.";
                 on(() -> { app.setText(was); app.setSelection(3); d.show(-1); d.show(Deck.FIX); return 0; }); settle();
                 ai.says = "<text>\n" + right + "\n</text>"; ai.wait = 700;
@@ -905,7 +906,7 @@ public class Stand extends Activity {
                 check("Fix: " + app.getText(), app.getText().toString().equals(right)); picture("fix-done");
                 String q = ai.asked.get(0);
                 check("asked with the key, the model and the wishes", q.startsWith("POST /v1/chat/completions") && q.contains("Authorization: Bearer sk-test-123") && q.contains("openai\\/gpt-oss-120b") && q.contains(was.replace("/", "\\/")) && q.contains("no \\\\ or \\n formal words"));
-                check("the key is sealed now", !new File(dir, "nextboard.key.new").exists() && !new String(java.nio.file.Files.readAllBytes(new File(dir, "nextboard.key").toPath())).contains("sk-test"));
+                check("the key is sealed now", !new File(dir, "nextboard.key.1.new").exists() && !new String(java.nio.file.Files.readAllBytes(new File(dir, "nextboard.key.1").toPath())).contains("sk-test"));
                 int before = ai.asked.size();
                 tap("One version back"); settle(); boolean first = app.getText().toString().equals(was);
                 tap("One version on"); settle(); check("back and on without asking again", first && app.getText().toString().equals(right) && ai.asked.size() == before);
@@ -928,9 +929,9 @@ public class Stand extends Activity {
                 ai.code = 402; ai.fails = "{\"error\":{\"message\":\"Insufficient\\ncredits\"}}"; tap("Fix"); wait("The AI says: \u2068Insufficient credits\u2069"); check("in its own words", there("The AI says: \u2068Insufficient credits\u2069"));
                 ai.code = 200; ai.fails = "{}"; ai.busy = 1; ai.says = now; before = ai.asked.size(); tap("Fix"); wait("The AI is busy. Trying again…"); boolean told = there("The AI is busy. Trying again…"); wait("It was fine already"); check("busy for a moment: says so and asks again by itself", told && there("It was fine already") && ai.asked.size() == before + 2);
                 // Claude's way, by its address
-                write("nextboard.ai", "url=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1/messages\nmodel=claude-haiku-5-5\nsay=\n"); before = ai.asked.size(); tap("Fix"); wait("Stop"); wait("It was fine already"); String to = ai.asked.get(before);
+                write("nextboard.ai.1", "name=First\nurl=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1/messages\nmodel=claude-haiku-5-5\nsay=\n"); before = ai.asked.size(); tap("Fix"); wait("Stop"); wait("It was fine already"); String to = ai.asked.get(before);
                 check("Claude: " + to.substring(0, to.indexOf('\n')), there("It was fine already") && to.startsWith("POST /v1/messages ") && to.contains("x-api-key: sk-test-123") && !to.contains("Bearer") && to.contains("\"system\"") && to.contains("max_tokens") && !to.contains("temperature"));
-                write("nextboard.ai", "url=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1/chat/completions/\nmodel=gemini-flash-latest\nsay=\n"); before = ai.asked.size(); tap("Fix"); wait("Stop"); wait("It was fine already"); to = ai.asked.get(before);
+                write("nextboard.ai.1", "name=First\nurl=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1/chat/completions/\nmodel=gemini-flash-latest\nsay=\n"); before = ai.asked.size(); tap("Fix"); wait("Stop"); wait("It was fine already"); to = ai.asked.get(before);
                 check("Gemini: " + to.substring(0, to.indexOf('\n')), there("It was fine already") && to.startsWith("POST /v1/chat/completions ") && to.contains("Bearer sk-test-123") && to.contains("reasoning_effort") && !to.contains("temperature"));
                 ai.code = 200; ai.wait = 900; ai.says = "Something."; before = ai.asked.size();
                 tap("Fix"); wait("Stop"); tap("Stop"); SystemClock.sleep(1100); check("stopped: nothing changes", app.getText().toString().equals(now) && there("Fix") && !there("Stop"));
@@ -951,6 +952,18 @@ public class Stand extends Activity {
                 on(() -> { app.setText(was); return 0; }); ai.wait = 500; tap("Fix"); wait("Stop"); on(() -> { d.onWindowVisibilityChanged(View.GONE); e.packageName = "another.app"; return 0; }); SystemClock.sleep(900); on(() -> { d.onWindowVisibilityChanged(View.VISIBLE); return 0; }); SystemClock.sleep(900);
                 check("another app: just the letters", !d.isOpen(Deck.FIX) && app.getText().toString().equals(was)); on(() -> { d.show(Deck.FIX); return 0; }); settle(); ai.wait = 0;
                 check("opened by hand the answer is there: " + app.getText(), app.getText().toString().equals(right));
+                // two are saved: a tap asks the other, each with its own key
+                check("one alone: nothing to choose", !there("First"));
+                write("nextboard.ai.2", "name=Second\nurl=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1\nmodel=another/model\nsay=\n"); write("nextboard.key.2.new", "sk-second-456\n");
+                on(() -> { app.setText(was); d.show(-1); d.show(Deck.FIX); return 0; }); settle(); before = ai.asked.size(); picture("fix-two");
+                tap("Second"); tap("Fix"); wait("Fix  "); settle(); to = ai.asked.size() > before ? ai.asked.get(before) : "";
+                check("the second is asked, with its key", to.contains("Bearer sk-second-456") && to.contains("another\\/model"));
+                on(() -> { app.setText(was); d.show(-1); d.show(Deck.FIX); return 0; }); settle(); check("it stays chosen", on(() -> find(d, "Second").isSelected() && !find(d, "First").isSelected()));
+                before = ai.asked.size(); ai.wait = 1500; tap("Fix"); wait("Stop"); SystemClock.sleep(300); ai.wait = 0; tap("First"); for (int i = 0; i < 60 && !app.getText().toString().equals(right); i++) SystemClock.sleep(50);
+                check("a tap in the middle asks the first instead, whose key is still there: " + app.getText(), ai.asked.size() == before + 2 && ai.asked.get(before).contains("Bearer sk-second-456") && ai.asked.get(before + 1).contains("Bearer sk-test-123") && app.getText().toString().equals(right));
+                tap("Second"); settle(); for (String s : new String[] { "nextboard.ai.2", "nextboard.key.2" }) new File(dir, s).delete();
+                on(() -> { app.setText(was); d.show(-1); d.show(Deck.FIX); return 0; }); settle(); before = ai.asked.size(); tap("Fix"); for (int i = 0; i < 60 && ai.asked.size() == before; i++) SystemClock.sleep(50); settle();
+                check("the chosen one was removed: the first is asked", ai.asked.size() == before + 1 && ai.asked.get(before).contains("Bearer sk-test-123"));
                 // where nothing may go out
                 before = ai.asked.size();
                 on(() -> { e.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD; d.show(-1); d.show(Deck.FIX); return 0; }); settle(); tap("Fix"); settle(); tap("Tidy"); settle();
@@ -1164,6 +1177,14 @@ public class Stand extends Activity {
             for (int i = 0; i < 100 && (me == null || !on(() -> me.deck.isShown() && me.deck.place() != null)); i++) SystemClock.sleep(50);
             android.content.ClipboardManager board = me.getSystemService(android.content.ClipboardManager.class);
             before = on(board::getPrimaryClip);
+            // what the user copies while this runs does not come into the test, and is what goes back in the end
+            java.lang.reflect.Field own = Clips.class.getDeclaredField("copied"); own.setAccessible(true);
+            android.content.ClipboardManager theirs = (android.content.ClipboardManager) Reflect.get(Clips.class, "board", me.deck.clips);
+            on(() -> {
+                theirs.removePrimaryClipChangedListener((android.content.ClipboardManager.OnPrimaryClipChangedListener) own.get(me.deck.clips));
+                board.addPrimaryClipChangedListener(() -> { android.content.ClipData x = board.getPrimaryClip(); if (x != null && !"NextBoard".contentEquals(String.valueOf(x.getDescription().getLabel()))) before = x; });
+                return 0;
+            });
             Keys.label = "NextBoard"; // the real keyboard would keep it among the user's clips
             // stand.sh ends a run after 80 seconds, then nobody would put it back
             main.postDelayed(() -> { if (before != null) board.setPrimaryClip(before); }, 72_000);

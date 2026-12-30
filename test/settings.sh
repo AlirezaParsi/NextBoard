@@ -16,10 +16,13 @@ run font "$F"; is "a font with a hard name" "$? $(run get | tail -1) $(cmp "$F" 
 run font "$W/sd/Download/x.otf"; is "no font is refused, the old one stays" "$? $(run get | tail -1)" "2 font=it's \$HOME [a].ttf"
 run emoji "$W/sd/Download/e.ttf"; run font; is "back to the phone's, emoji stay" "$(run get | tr '\n' ' ')$(ls "$W/own" | tr '\n' ' ')" "greek=0 clips=100 shots=1 emoji=e.ttf nextboard.conf nextboard.emoji nextboard.emoji.name "
 # whom Fix it asks. The key is never shown, not in a report either, and is in no backup
-run ai https://a.example/v1 'm/1' 'it'\''s \\n $x \\\\' 'sk-1'; is "an AI and its key" "$? $(cat "$W/own/nextboard.key.new") $(run get | grep ^ai | tr '\n' ' ')" '0 sk-1 aiurl=https://a.example/v1 aimodel=m/1 aisay=it'\''s \\n $x \\\\ aikey=1 '
-echo sealed > "$W/own/nextboard.key"; run ai https://a.example/v1 m2 ''; is "without a key the old one stays" "$(cat "$W/own/nextboard.key" "$W/own/nextboard.key.new" | tr '\n' ' ') $(run get | grep -c -e sk-1 -e sealed)" "sealed sk-1 0"
-r=; for u in http://a.example/v1 '' https:// ; do run ai "$u" m '' k; r="$r$?"; done; run ai https://a.example/v1 '' '' k; is "nothing but https, and a model" "$r$? $(cat "$W/own/nextboard.key.new")" "2222 sk-1"
-run ai https://a.example/v1 m '' -; is "the key taken away" "$? $(run get | grep -c aikey) $(ls "$W/own" | grep -c key)" "0 0 0"; rm "$W/own/nextboard.ai"
+is "an AI and its key" "$(run ai new https://a.example/v1 'm/1' 'it'\''s \\n $x \\\\' "my 'own'" 'sk-1') $(cat "$W/own/nextboard.key.1.new") $(run get | grep ^ai | tr '\n' ' ')" '1 sk-1 ai.1.name=my '\''own'\'' ai.1.url=https://a.example/v1 ai.1.model=m/1 ai.1.say=it'\''s \\n $x \\\\ ai.1.key=1 ai=1 '
+is "one more is the one in use, and both keep their keys" "$(run ai new https://b.example/v1 m '' b 'sk-2') $(cat "$W/own"/nextboard.key.[12].new | tr '\n' ' ') $(run get | grep ^ai=)" "2 sk-1sk-2 ai=2"
+run use 1; r=$?; for u in 7 '' x '../1'; do run use "$u"; r="$r$?"; done; is "back to the first, and to none that is not there" "$r $(run get | grep ^ai=)" "02222 ai=1"
+echo sealed > "$W/own/nextboard.key.1"; run ai 1 https://a.example/v1 m2 '' a >/dev/null; is "without a key the old one stays" "$(cat "$W/own/nextboard.key.1" "$W/own/nextboard.key.1.new" | tr '\n' ' ') $(run get | grep -c -e sk- -e sealed)" "sealed sk-1 0"
+run ai 1 https://a.example/v1 m2 '' a sk-3 >/dev/null; is "a new key takes the place of the old one" "$(cat "$W/own"/nextboard.key.1*)" "sk-3"
+r=; for u in http://a.example/v1 '' https:// ; do run ai 1 "$u" m '' a k; r="$r$?"; done; run ai 1 https://a.example/v1 '' '' a k; r=$r$?; run ai 1x https://a.example/v1 m '' a k; is "nothing but https, a model, and a number" "$r$? $(cat "$W/own/nextboard.key.1.new")" "22222 sk-3"
+run drop 1; r=$?; run drop '*'; is "one goes with its key, the other stays" "$r$? $(ls "$W/own" | grep -e key -e 'ai\.' | tr '\n' ' ')" "02 nextboard.ai.2 nextboard.key.2.new "; rm "$W/own"/nextboard.ai* "$W/own"/nextboard.key*
 # a backup, and what comes back from it on another phone. The clips are made here, no real ones
 Y=/data/data/com.termux/files/usr/bin/python3; export NEXTBOARD_DEX=$PWD/out/deck.dex TMPDIR=$W
 phone() { rm -rf "$W/$1"; mkdir -p "$W/$1/files/nextboard.pictures" "$W/$1/databases"; export NEXTBOARD_DIR=$W/$1/files; $Y -I - "$W/$1" "${@:2}" <<'P'

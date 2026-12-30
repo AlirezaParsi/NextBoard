@@ -248,7 +248,7 @@ This does not work in this field | В этом поле не работает
 Nothing written here yet | Здесь ещё ничего не написано
 Nothing to tidy here | Здесь нечего причёсывать
 In private mode nothing is sent | В приватном режиме ничего не отправляется
-Fix and Cleaner need a key: in your root app NextBoard, Typing | Для «Исправить» и «Яснее» нужен ключ: в root-приложении, NextBoard, «Набор»
+Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing | Для «Исправить» и «Яснее» нужен ИИ и его ключ. Добавьте его в root-приложении: NextBoard, «Набор»
 It was fine already | Всё и так было верно
 Look again: %s is missing | Проверьте: не хватает %s
 Your text changed meanwhile. The answer is the last version | Текст за это время изменился. Ответ стал последней версией
@@ -259,11 +259,15 @@ Address | Адрес
 Model | Модель
 Your wishes, if you have any | Ваши пожелания, если есть
 For example: keep my style, not too formal | Например: сохраняй мой стиль, не слишком официально
-Remove the key | Удалить ключ
 Free models there may learn from what you send. | Бесплатные модели там могут учиться на том, что вы отправляете.
 Get a key | Получить ключ
-AI for Fix and Cleaner | ИИ для «Исправить» и «Яснее»
-No key yet | Ключа пока нет
+Add an AI | Добавить ИИ
+Groq, Gemini, OpenRouter, OpenAI, Claude, or any other by its address | Groq, Gemini, OpenRouter, OpenAI, Claude или любой другой по адресу
+Edit %s | Изменить %s
+Name | Имя
+Remove | Удалить
+Tap again to remove | Нажмите ещё раз, чтобы удалить
+It needs a key and a model | Нужны ключ и модель
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Текст уходит только по этому адресу и только когда вы нажимаете «Исправить» или «Яснее». Никогда из полей пароля и в приватном режиме. Ключ остаётся на этом телефоне и не попадает в резервные копии.
 Saved. Type a new one to change it | Сохранён. Введите новый, чтобы заменить
 The address has to begin with https:// | Адрес должен начинаться с https://

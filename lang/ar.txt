@@ -248,7 +248,7 @@ This does not work in this field | هذا لا يعمل في هذا الحقل
 Nothing written here yet | لم يُكتب شيء هنا بعد
 Nothing to tidy here | لا شيء هنا يحتاج إلى ترتيب
 In private mode nothing is sent | في الوضع الخاص لا يُرسل شيء
-Fix and Cleaner need a key: in your root app NextBoard, Typing | «تصحيح» و«أوضح» يحتاجان إلى مفتاح: في تطبيق الروت، NextBoard، الكتابة
+Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing | «تصحيح» و«أوضح» يحتاجان إلى ذكاء اصطناعي ومفتاحه. أضفه في تطبيق الروت: NextBoard، الكتابة
 It was fine already | كان صحيحًا من البداية
 Look again: %s is missing | انظر مرة أخرى: %s غير موجود
 Your text changed meanwhile. The answer is the last version | تغيّر نصك في هذه الأثناء. الجواب هو آخر نسخة
@@ -259,11 +259,15 @@ Address | العنوان
 Model | النموذج
 Your wishes, if you have any | رغباتك، إن وُجدت
 For example: keep my style, not too formal | مثلًا: حافظ على أسلوبي، دون رسمية زائدة
-Remove the key | إزالة المفتاح
 Free models there may learn from what you send. | قد تتعلم النماذج المجانية هناك مما ترسله.
 Get a key | احصل على مفتاح
-AI for Fix and Cleaner | الذكاء الاصطناعي لـ«تصحيح» و«أوضح»
-No key yet | لا مفتاح بعد
+Add an AI | إضافة ذكاء اصطناعي
+Groq, Gemini, OpenRouter, OpenAI, Claude, or any other by its address | Groq وGemini وOpenRouter وOpenAI وClaude، أو أي ذكاء اصطناعي آخر بعنوانه
+Edit %s | تعديل %s
+Name | الاسم
+Remove | إزالة
+Tap again to remove | اضغط مرة أخرى للإزالة
+It needs a key and a model | يحتاج إلى مفتاح ونموذج
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | يذهب نصك إلى هذا العنوان فقط، وفقط عندما تضغط «تصحيح» أو «أوضح». لا يحدث ذلك أبدًا من حقول كلمات المرور أو في الوضع الخاص. يبقى المفتاح على هذا الهاتف ولا يوجد في أي نسخة احتياطية.
 Saved. Type a new one to change it | محفوظ. اكتب مفتاحًا جديدًا لتغييره
 The address has to begin with https:// | يجب أن يبدأ العنوان بـ https://
