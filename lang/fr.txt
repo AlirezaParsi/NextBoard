@@ -266,3 +266,7 @@ Saved. Type a new one to change it | Enregistrée. Saisissez-en une nouvelle pou
 The address has to begin with https:// | L'adresse doit commencer par https://
 Saved | Enregistré
 Refused. Maybe this AI is not offered in your country | Refusé. Cette IA n'est peut-être pas proposée dans votre pays
+Your last clip | Votre dernière copie
+Your last clip. For what you type here, turn on suggestions in Termux in the settings | Votre dernière copie. Pour ce que vous tapez ici, activez les suggestions dans Termux dans les réglages
+One word alone is not sent from a terminal, it could be a password | Un mot seul n'est pas envoyé depuis un terminal, ce pourrait être un mot de passe
+Pasted. Empty the line yourself before you paste another version | Collé. Videz la ligne vous-même avant de coller une autre version

@@ -266,3 +266,7 @@ Saved. Type a new one to change it | محفوظ. اكتب مفتاحًا جدي�
 The address has to begin with https:// | يجب أن يبدأ العنوان بـ https://
 Saved | تم الحفظ
 Refused. Maybe this AI is not offered in your country | رُفض الطلب. ربما لا يتوفر هذا الذكاء الاصطناعي في بلدك
+Your last clip | آخر ما نسخته
+Your last clip. For what you type here, turn on suggestions in Termux in the settings | آخر ما نسخته. لما تكتبه هنا، شغّل الاقتراحات في Termux من الإعدادات
+One word alone is not sent from a terminal, it could be a password | لا تُرسل كلمة وحيدة من الطرفية، فقد تكون كلمة مرور
+Pasted. Empty the line yourself before you paste another version | تم اللصق. أفرغ السطر بنفسك قبل لصق نسخة أخرى

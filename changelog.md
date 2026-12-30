@@ -5,6 +5,8 @@
 * **Tidy:** copied a command from Termux and it came with extra spaces and broken lines? One tap and it is whole again. No AI, nothing leaves your phone, and no letter is changed. For a copied text hold its clip and tap Paste tidy
 * **Fix:** an AI corrects the mistakes in what you wrote and adds nothing of its own
 * **Cleaner:** it writes your text clearer, ready to send
+* **In Termux too:** it works on the line you are typing, your prompt for an AI in the terminal for example. For that, turn on suggestions in Termux
+* **In every other field:** when a field is empty or does not tell what is in it, like in games, the page takes your last clip and pastes it for you
 * **Nothing gets lost:** go back and forth between all versions, or to the original with one tap
 * Fix and Cleaner need a key of your own, a free one is enough. Add it in the settings under Typing. Your text goes only to the AI you chose, and only when you tap one of the two
 

@@ -478,7 +478,7 @@ public class Stand extends Activity {
                         on(() -> { deck.show(-1); deck.show(page); return 0; }); SystemClock.sleep(page == Deck.SYMBOLS ? 500 : 280);
                         on(() -> { tight(deck, mine, bad); return 0; });
                         // the longest things it can say
-                        if (page == Deck.FIX) for (String s : new String[] { Deck.say("Your text changed meanwhile. The answer is the last version", "متن شما در این میان عوض شد. جواب آخرین نسخه است"), Deck.say("Not used: the AI wrote something else. Try again", "استفاده نشد: هوش مصنوعی چیز دیگری نوشت. دوباره امتحان کنید"), Deck.say("Fix and Cleaner need a key: in your root app NextBoard, Typing", "اصلاح و روان‌تر کلید می‌خواهند: در برنامهٔ روت، نکست‌بورد، تایپ") }) {
+                        if (page == Deck.FIX) for (String s : new String[] { Deck.say("Your text changed meanwhile. The answer is the last version", "متن شما در این میان عوض شد. جواب آخرین نسخه است"), Deck.say("Not used: the AI wrote something else. Try again", "استفاده نشد: هوش مصنوعی چیز دیگری نوشت. دوباره امتحان کنید"), Deck.say("Fix and Cleaner need a key: in your root app NextBoard, Typing", "اصلاح و روان‌تر کلید می‌خواهند: در برنامهٔ روت، نکست‌بورد، تایپ"), Deck.say("Your last clip. For what you type here, turn on suggestions in Termux in the settings", "آخرین کلیپ شما. برای متنی که اینجا تایپ می‌کنید، پیشنهاد کلمه در ترموکس را در تنظیمات روشن کنید"), Deck.say("One word alone is not sent from a terminal, it could be a password", "یک کلمهٔ تنها از ترمینال فرستاده نمی‌شود، شاید رمز باشد"), Deck.say("Pasted. Empty the line yourself before you paste another version", "چسبانده شد. قبل از چسباندن نسخهٔ دیگر، خودتان خط را خالی کنید") }) {
                             on(() -> { deck.fix.where.setText(s); return 0; }); SystemClock.sleep(80); on(() -> { tight(deck, mine, bad); return 0; }); }
                         if (page == 1 || page == Deck.FIX || page == Deck.ALL) picture("words-" + l + "-" + page);
                     }
@@ -873,6 +873,7 @@ public class Stand extends Activity {
             Deck d = open();
             File dir = getTargetContext().getFilesDir();
             for (String s : new String[] { "nextboard.ai", "nextboard.key", "nextboard.key.new", "nextboard.versions" }) new File(dir, s).delete();
+            sql("DELETE FROM clips");
             EditText app = on(() -> new EditText(me));
             EditorInfo e = new EditorInfo();
             on(() -> { app.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE); InputConnection c = app.onCreateInputConnection(e); Keys.start(me.ime, c, e, false); d.show(Deck.FIX); return 0; });
@@ -934,6 +935,8 @@ public class Stand extends Activity {
                 check("Tidy works there, and is not kept", app.getText().toString().equals("a quiet word") && !new String(java.nio.file.Files.readAllBytes(new File(dir, "nextboard.versions").toPath())).contains("quiet"));
                 on(() -> { e.imeOptions &= ~EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING; app.setText("word ".repeat(3000)); return 0; }); tap("Fix"); wait("Too long for the AI. Select a part of it");
                 check("too long", there("Too long for the AI. Select a part of it") && ai.asked.size() == before);
+                shells(d, ai);
+                on(() -> { InputConnection c = app.onCreateInputConnection(e); Keys.start(me.ime, c, e, false); d.show(-1); d.show(Deck.FIX); return 0; });
             }
             on(() -> { app.setText("no net"); return 0; }); tap("Fix"); wait("No internet"); check("no net", there("No internet"));
 
@@ -945,6 +948,46 @@ public class Stand extends Activity {
             on(() -> { d.show(Deck.ALL); return 0; }); settle(); picture("fix-first");
             // what happened today is there after a new start too
             check("kept: " + new File(dir, "nextboard.versions").length(), new Versions(new File(dir, "nextboard.versions")).find("i has two file in /sdcard/Download") != null);
+        }
+        /** In a terminal, and in a field that does not tell what stands in it. */
+        private void shells(Deck d, Fake_ ai) throws Exception {
+            dev.nextboard.test.Term.Shell shell = on(() -> new dev.nextboard.test.Term.Shell(d));
+            Callable<String> has = () -> { on(() -> 0); return on(shell::toString); };
+            Terminal.Line l = on(() -> new Terminal.Line(d, far(shell), () -> { }));
+            on(() -> { EditorInfo e = new EditorInfo(); e.inputType = InputType.TYPE_CLASS_TEXT; e.imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING; Keys.start(me.ime, l, e, false); d.show(-1); return 0; });
+            String typed = "gti status && gti log";
+            l.commitText("\n", 1); l.commitText(typed, 1); on(() -> { d.show(Deck.FIX); return 0; }); settle();
+            ai.code = 200; ai.wait = 0; ai.says = "git status && git log";
+            tap("Fix"); wait("2 / 2  ·  Fix"); settle(); check("the line typed in a terminal: " + has.call(), has.call().equals("git status && git log|"));
+            tap("One version back"); settle(); String back = has.call(); tap("One version on"); settle(); check("back and on there: " + back, back.equals(typed + "|") && has.call().equals("git status && git log|"));
+            ai.says = "1. git status\n2. git log"; tap("Cleaner"); wait("3 / 3  ·  Cleaner"); settle(); SystemClock.sleep(400);
+            check("several lines go in as one paste: " + has.call().replace("\n", "/"), has.call().equals(ai.says + "|") && !there("Paste"));
+            l.commitText(" ok", 1); tap("One version back"); settle(); tap("One version back"); settle(); check("and can be taken back: " + has.call().replace("\n", "/"), has.call().equals(ai.says + "|") || has.call().equals("git status && git log|"));
+            // something stands before ours, nobody knows what
+            l.commitText("\n", 1); l.commitText("sudo ", 1); l.forget(); l.commitText("gti lgo now", 1); has.call();
+            ai.says = "git log now"; tap("Fix"); wait("2 / 2  ·  Fix"); settle(); check("only what we know is changed: " + has.call(), has.call().equals("sudo git log now|"));
+            ai.says = "git log\nnow"; tap("Fix"); String hint = "Pasted. Empty the line yourself before you paste another version"; wait(hint); settle(); SystemClock.sleep(400);
+            check("lines after something else: " + has.call().replace("\n", "/"), has.call().equals("sudo git log\nnow|") && there(hint) && there("Paste")); picture("fix-shell");
+            tap("One version back"); settle(); check("then it only shows the versions", there("git log now") && has.call().equals("sudo git log\nnow|"));
+            // a password
+            l.commitText("\n", 1); l.commitText("hunter22", 1); has.call(); int before = ai.asked.size();
+            tap("Fix"); wait("One word alone is not sent from a terminal, it could be a password"); check("one word is not sent", there("One word alone is not sent from a terminal, it could be a password") && ai.asked.size() == before);
+            tap("Tidy"); settle(); tap("One version back"); settle(); SystemClock.sleep(400);
+            check("and not kept", !new String(java.nio.file.Files.readAllBytes(new File(getTargetContext().getFilesDir(), "nextboard.versions").toPath())).contains("hunter22"));
+            // nothing typed: the clip copied last, not a locked one
+            String torn = "  cat /data/adb/modules/one/module.prop | grep version;\n  ls /data/adb/modules\n", whole = "cat /data/adb/modules/one/module.prop | grep version; ls /data/adb/modules";
+            d.clips.update(-1, torn); SystemClock.sleep(30); d.clips.update(-1, "my locked one"); settle(); sql("UPDATE clips SET lock=1 WHERE text='my locked one'");
+            l.commitText("\n", 1); on(() -> { d.show(-1); d.show(Deck.FIX); return 0; }); settle();
+            check("the last clip", there("Your last clip") && there("Paste") && there(torn)); picture("fix-clips");
+            tap("Tidy"); settle(); check("put right here, the terminal does not see it yet", there(whole) && has.call().equals("|"));
+            tap("Paste"); SystemClock.sleep(500); check("Paste: " + has.call(), has.call().equals(whole + "|"));
+            settle(); check("from now on it is the line itself", !there("Paste") && there("2 / 2  ·  Tidy"));
+            // a terminal without suggestions, and a game
+            InputConnection quiet = new InputConnectionWrapper(shell, false) { @Override public CharSequence getTextBeforeCursor(int n, int f) { return "not for us"; } };
+            on(() -> { shell.clear(); Keys.start(me.ime, quiet, new EditorInfo(), false); d.show(-1); d.show(Deck.FIX); return 0; }); settle();
+            picture("fix-quiet"); check("a field that says nothing: " + on(() -> d.fix.where.getText()), there("1 / 2  ·  Original") && there(torn) && there("Paste"));
+            tap("Tidy"); settle(); tap("Paste"); SystemClock.sleep(400); check("takes it too: " + has.call(), has.call().equals(whole + "|"));
+            sql("DELETE FROM clips");
         }
         private void finds() throws Exception {
             Deck d = open();
@@ -1101,16 +1144,19 @@ public class Stand extends Activity {
             return me.deck;
         }
 
-        /** Whatever a keyboard does, the terminal has to show what the keyboard believes, by letters, backspaces and arrows only. */
-        private void terminal(Deck deck) throws Exception {
-            dev.nextboard.test.Term.Shell shell = on(() -> new dev.nextboard.test.Term.Shell(deck));
-            // as from one app to another: what is said waits in the other one's queue, only a question waits for its answer
-            InputConnection far = new InputConnectionWrapper(shell, false) {
+        /** As from one app to another: what is said waits in the other one's queue, only a question waits for its answer. */
+        private InputConnection far(dev.nextboard.test.Term.Shell shell) {
+            return new InputConnectionWrapper(shell, false) {
                 @Override public boolean commitText(CharSequence s, int n) { return main.post(() -> shell.commitText(s, n)); }
                 @Override public boolean deleteSurroundingText(int a, int b) { return main.post(() -> shell.deleteSurroundingText(a, b)); }
                 @Override public boolean sendKeyEvent(android.view.KeyEvent e) { return main.post(() -> shell.sendKeyEvent(e)); }
                 @Override public int getCursorCapsMode(int m) { try { return android.os.Looper.getMainLooper().isCurrentThread() ? 0 : on(() -> shell.getCursorCapsMode(m)); } catch (Exception e) { throw new RuntimeException(e); } }
             };
+        }
+        /** Whatever a keyboard does, the terminal has to show what the keyboard believes, by letters, backspaces and arrows only. */
+        private void terminal(Deck deck) throws Exception {
+            dev.nextboard.test.Term.Shell shell = on(() -> new dev.nextboard.test.Term.Shell(deck));
+            InputConnection far = far(shell);
             Callable<String> has = () -> { on(() -> 0); return on(shell::toString); }; // the keys too
             Terminal.Line l = on(() -> new Terminal.Line(deck, far, () -> { }));
             java.util.function.Supplier<String> says = () -> { int[] p = l.places(); String s = l.getEditable().toString(); return s.substring(0, p[1]) + "|" + s.substring(p[1]); };

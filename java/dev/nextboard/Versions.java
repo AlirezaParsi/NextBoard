@@ -65,7 +65,7 @@ final class Versions {
     synchronized Text of(String s, boolean keep) {
         Text t = find(s);
         if (t != null) return t;
-        for (Text x : texts) if (like(x.now().shown, s)) { add(x, s, YOURS); return x; }
+        for (Text x : texts) if (x.keep == keep && like(x.now().shown, s)) { add(x, s, YOURS); return x; }
         t = new Text();
         t.keep = keep;
         t.all.add(new Version(s, FIRST));

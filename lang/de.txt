@@ -266,3 +266,7 @@ Saved. Type a new one to change it | Gespeichert. Tippe einen neuen ein, um ihn 
 The address has to begin with https:// | Die Adresse muss mit https:// beginnen
 Saved | Gespeichert
 Refused. Maybe this AI is not offered in your country | Abgelehnt. Vielleicht gibt es diese KI in deinem Land nicht
+Your last clip | Dein letzter Clip
+Your last clip. For what you type here, turn on suggestions in Termux in the settings | Dein letzter Clip. Für das, was du hier tippst, schalte in den Einstellungen die Vorschläge in Termux ein
+One word alone is not sent from a terminal, it could be a password | Ein einzelnes Wort wird aus einem Terminal nicht gesendet, es könnte ein Passwort sein
+Pasted. Empty the line yourself before you paste another version | Eingefügt. Leere die Zeile selbst, bevor du eine andere Version einfügst

@@ -123,7 +123,7 @@ powers, π and sin too.
 | A short word for a long text | In its personal dictionary | Yes, for any clip |
 | Clips behind your fingerprint | No | Yes |
 | 30 Dec 2026 as ۹ دی ۱۴۰۵, and back | No | One tap, also times and other languages |
-| A copied command with broken lines and spaces | Repair it by hand | One tap |
+| A copied command with broken lines and spaces | Repair it by hand | One tap, also right before you paste it into Termux |
 | Mistakes in a whole text | One word at a time | One tap, with an AI and a free key of your own |
 | Words typed in the wrong language | Delete and type again | One tap types them again |
 | Ctrl, Alt, Esc, Tab, F1 to F12 | No | One tap away |
@@ -195,8 +195,9 @@ You should not have to believe me, so here is the whole source, and GitHub build
 
 * No server, no account, no ads. NextBoard sends nothing anywhere, with one exception that you switch on yourself: Fix and Cleaner on the Fix it
   page. They need a key from an AI provider that you enter in the settings. Without a key they do nothing.
-* With a key, the text in the field, or the part you selected, goes to that provider and nowhere else, and only when you tap Fix or Cleaner. Never
-  from password fields, from Termux or in private mode. What the provider does with it is up to its own terms.
+* With a key, the text in the field, or the part you selected, goes to that provider and nowhere else, and only when you tap Fix or Cleaner. In an
+  empty field, a game or a terminal it can be your last clip, and you see it before. Never from password fields or in private mode, and in Termux
+  a single word is not sent, because it could be a password. What the provider does with it is up to its own terms.
 * The key is locked with the key store of your phone. It is in no backup and in no report. The versions of your text are kept for one day.
 * What you copy is kept on your phone only, in Gboard's own folder. Other apps cannot open it, unless you gave them root.
 * Passwords that an app marks as such are not kept, and password fields are left alone.

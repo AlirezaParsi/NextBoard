@@ -119,6 +119,8 @@ final class Terminal {
         private int at, depth;
         /** What stood in the line before ours: nothing after an Enter, null when we can not know. */
         private String older;
+        /** Several lines that went in as one paste, when nothing stood before them. What is typed after them is in [sent]. */
+        private String pasted;
         /** A key is on its way to the terminal. */
         private boolean pressed;
 
@@ -177,7 +179,7 @@ final class Terminal {
             t.clear();
             sent = "";
             at = 0;
-            older = null;
+            older = pasted = null;
             told.run();
         }
         /** After Enter the line is empty, but not after a backslash: that one goes on. */
@@ -190,6 +192,10 @@ final class Terminal {
             if (end) older = s;
             return s;
         }
+        synchronized boolean empty() { return "".equals(older) && sent.isEmpty(); }
+        synchronized void pasted(String s) { pasted = s; }
+        /** The paste and what was typed after it, null when there was none. */
+        synchronized String whole() { return pasted == null ? null : pasted + sent; }
         synchronized void wipe() { forget(); write(WIPE); older = ""; }
         synchronized int[] places() {
             Editable t = getEditable();
@@ -203,7 +209,7 @@ final class Terminal {
             int more = before - Math.max(0, Selection.getSelectionStart(getEditable()));
             beginBatchEdit(); super.deleteSurroundingText(before, after); endBatchEdit();
             // what was there before us
-            if (more > 0) { write(rubOut(more)); if (!"".equals(older)) older = null; }
+            if (more > 0) { write(rubOut(more)); if (!"".equals(older)) older = pasted = null; }
             return true;
         }
         @Override public synchronized boolean sendKeyEvent(KeyEvent e) {

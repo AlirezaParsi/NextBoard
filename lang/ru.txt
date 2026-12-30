@@ -266,3 +266,7 @@ Saved. Type a new one to change it | Сохранён. Введите новый
 The address has to begin with https:// | Адрес должен начинаться с https://
 Saved | Сохранено
 Refused. Maybe this AI is not offered in your country | Отказано. Возможно, этот ИИ недоступен в вашей стране
+Your last clip | Последнее скопированное
+Your last clip. For what you type here, turn on suggestions in Termux in the settings | Последнее скопированное. Чтобы исправлять то, что вы здесь набираете, включите подсказки в Termux в настройках
+One word alone is not sent from a terminal, it could be a password | Одно слово из терминала не отправляется, это может быть пароль
+Pasted. Empty the line yourself before you paste another version | Вставлено. Очистите строку сами, прежде чем вставлять другую версию

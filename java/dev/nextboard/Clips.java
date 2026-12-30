@@ -375,6 +375,21 @@ final class Clips {
         }
     }
 
+    /** The text copied last, null when there is none. Not one that is locked, and not on the main thread. */
+    String newest() {
+        try (Cursor c = db.rawQuery("SELECT _id FROM clips WHERE lock=0 AND off=0 AND size BETWEEN 1 AND 100000 ORDER BY time DESC LIMIT 1", null)) { return c.moveToFirst() ? read(c.getLong(0)) : null; }
+    }
+    /** A text that was put right. In a terminal several lines go in as one paste, typed they would run one by one. */
+    void put(String text) {
+        InputConnection to = deck.keys.app();
+        if (to == null) return;
+        if (text.indexOf('\n') < 0 || !deck.keys.terminal(to)) { write(text); return; }
+        deck.keys.over();
+        boolean alone = to instanceof Terminal.Line && ((Terminal.Line) to).empty();
+        paste(to, ClipData.newPlainText(OURS, text));
+        if (alone) ((Terminal.Line) to).pasted(text);
+    }
+
     /** Typed, or the way Android's own Paste does it, as the user wants. [picture]: its file, null for a text. */
     private void paste(long id, String picture) {
         deck.editor.found();
@@ -1036,7 +1051,7 @@ final class Clips {
             button(buttons, Deck.say("Select", "انتخاب"), () -> { chosen = -1; picked = new LinkedHashSet<>(); pick(id); });
             // a locked one is not offered above the letters, so a word would do nothing
             if (picture == null && !locked) button(more, Deck.say("Short word", "کلمهٔ کوتاه"), () -> { long one = id; deck.show(-1); deck.editor.name(one, name == null ? "" : name); });
-            if (picture == null && s != null && (s.length() > 60 || s.indexOf('\n') >= 0)) button(more, Deck.say("Paste tidy", "چسباندن مرتب"), () -> { long one = id; chosen = -1; list.notifyDataSetChanged(); deck.work.execute(() -> { String now = Tidy.of(read(one)); deck.post(() -> write(now)); }); });
+            if (picture == null && s != null && (s.length() > 60 || s.indexOf('\n') >= 0)) button(more, Deck.say("Paste tidy", "چسباندن مرتب"), () -> { long one = id; chosen = -1; list.notifyDataSetChanged(); deck.work.execute(() -> { String now = Tidy.of(read(one)); deck.post(() -> put(now)); }); });
             button(more, locked ? Deck.say("Unlock", "باز کردن قفل") : Deck.say("Lock", "قفل"), () -> lock(id, !locked));
         }
         /** A link or a number of this clip, a tap writes only that. */
