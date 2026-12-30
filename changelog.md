@@ -1,30 +1,22 @@
 # NextBoard changelog
 
 ## v1.0.8
-### Fix it, a new page
-* **Tidy:** copied a command from Termux and it came with extra spaces and broken lines? One tap and it is whole again. No AI, nothing leaves your phone, and no letter is changed. For a copied text hold its clip and tap Paste tidy
-* **Fix:** an AI corrects the mistakes in what you wrote and adds nothing of its own
-* **Cleaner:** it writes your text clearer, ready to send
-* **In Termux too:** it works on the line you are typing, your prompt for an AI in the terminal for example. For that, turn on suggestions in Termux
-* **In every other field:** when a field is empty or does not tell what is in it, like in games, the page takes your last clip and pastes it for you
-* **Nothing gets lost:** go back and forth between all versions, or to the original with one tap
-* **Your own key:** Fix and Cleaner need one, a free one is enough. Add it in the settings under Typing. Groq, Gemini, OpenRouter, OpenAI and Claude are one tap away, any other AI works by its address
-* **Several AIs:** save as many as you like, each with its own key and model. One tap changes to another, in the settings or right on the page
-* Your text goes only to the AI you chose, and only when you tap Fix or Cleaner
+### New page: Fix it
+* **Tidy** repairs copied commands with broken lines
+* **Fix** corrects your mistakes and adds nothing
+* **Cleaner** makes your text ready to send
+* Works in every app. In Termux, turn on suggestions first
 
-### Typing
-* **Dates and times in your other language:** type 30 Dec 2026 and ‏۹ دی ۱۴۰۵ stands above the letters, one tap writes it. The other way round too, and 5:30 PM is ‏۵:۳۰ عصر. It takes the languages of your keyboard, or always the one you choose in the settings
+Tidy needs no AI. Fix and Cleaner send your text to the AI you choose, only when you tap them. You need your own key, a free one works.
 
-### Clipboard
-* **Short words are safe:** clean up All as you like, clips with a short word stay behind the tag. Delete them there when you no longer need them
-* **Remove doubles:** when two clips differ only in spaces or empty lines, the older one goes. Turn it on in the settings
-
-### Scan
-* **Copy:** every code and text that was found has a copy button, so you can use it in any app
-* **Only the number:** a link, a number or an email inside a longer text gets a line of its own, to type or to copy
+### Also new
+* **Dates:** type a date and tap it in your other language
+* **Scan:** copy any code, link or number it finds
+* **Clipboard:** doubles can go by themselves
+* **Short words:** their clips stay when you clean up
 
 ### Fixed
-* Undo could not bring back the newest clip when something else was copied right after it was deleted
+* Undo always brings back the newest clip
 
 ## v1.0.7
 ### Clipboard
