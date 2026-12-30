@@ -58,6 +58,7 @@ is "the right one does" "$(run load "$L" 0 'pass "w` $x' >/dev/null; echo $?) $(
 cp "$L" "$W/cut"; truncate -s -9 "$W/cut"; head -c 5000 "$Z" > "$W/half"; phone bad x; r=; for f in "$W/cut" "$W/half" "$W/sd/Download/e.ttf" "$W/none"; do run load "$f" 1 'pass "w` $x' >/dev/null; r="$r$?"; done
 is "damaged ones and other files are refused" "$r $(has)" "3222 x | ok |"
 o=$(run report); R="$W/sd/Download/$o"; is "a report, without what is in clips" "$? $(grep -cE '^(NextBoard|Android) ' "$R") $(grep -cE 'evil|big big' "$R") $(grep -c '^log:' "$R")" "0 2 0 1"
+for n in 2 3; do echo "x $n" > "$NEXTBOARD_DIR/nextboard.tries"; o=$(run report); is "a report after $n starts that went wrong" "$(grep -c "tries: x $n" "$W/sd/Download/$o") $(ls "$NEXTBOARD_DIR" | grep -c tries)" "1 $((n-2))"; done
 # short words and locks, which clips have since 1.0.7
 more() { $Y -I - "$NEXTBOARD_DIR" "$@" <<'P'
 import sqlite3, sys
