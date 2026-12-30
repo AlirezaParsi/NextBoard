@@ -278,3 +278,4 @@ Your last clip | Dein letzter Clip
 Your last clip. For what you type here, turn on suggestions in Termux in the settings | Dein letzter Clip. Für das, was du hier tippst, schalte in den Einstellungen die Vorschläge in Termux ein
 One word alone is not sent from a terminal, it could be a password | Ein einzelnes Wort wird aus einem Terminal nicht gesendet, es könnte ein Passwort sein
 Pasted. Empty the line yourself before you paste another version | Eingefügt. Leere die Zeile selbst, bevor du eine andere Version einfügst
+Unlock the phone first | Entsperre zuerst das Handy

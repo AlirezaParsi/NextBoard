@@ -278,3 +278,4 @@ Your last clip | Son kopyaladığınız
 Your last clip. For what you type here, turn on suggestions in Termux in the settings | Son kopyaladığınız. Burada yazdıklarınız için ayarlardan Termux önerilerini açın
 One word alone is not sent from a terminal, it could be a password | Terminalden tek bir sözcük gönderilmez, parola olabilir
 Pasted. Empty the line yourself before you paste another version | Yapıştırıldı. Başka bir sürüm yapıştırmadan önce satırı kendiniz boşaltın
+Unlock the phone first | Önce telefonun kilidini açın

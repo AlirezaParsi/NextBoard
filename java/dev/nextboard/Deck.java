@@ -86,6 +86,8 @@ final class Deck extends FrameLayout {
     /** Below Gboard's emoji. */
     private TextView more;
     private int open = -1;
+    /** The phone is locked, and this page would show what is the user's own: clips, pictures, the app before. */
+    private boolean closed;
     /** The page before this one. */
     int used = 2;
     private Rect place = new Rect();
@@ -477,6 +479,7 @@ final class Deck extends FrameLayout {
         if (n == open) return;
         Log.i(Start.TAG, "page " + n);
         open = n;
+        closed = (n == 0 || n == SCAN || n == FIX) && clips.lock.closed.getAsBoolean();
         choosing = false;
         twice = null;
         if (n == ALL) inBar();
@@ -484,7 +487,7 @@ final class Deck extends FrameLayout {
         if (page.getChildCount() > 1) page.removeViewAt(1);
         panel.setVisibility(n < 0 ? GONE : VISIBLE);
         tabs.setVisibility(n == SYMBOLS ? GONE : VISIBLE); // it has its own
-        if (n >= 0) page.addView(n == 0 ? clips.page() : n == 1 ? keys.editPage() : n == 2 ? keys.keysPage() : n == SCAN ? scan.page() : n == CALC ? calc.page() : n == FIX ? fix.page() : n == ALL ? allPages() : symbols.page(), new LinearLayout.LayoutParams(-1, 0, 1));
+        if (n >= 0) page.addView(closed ? label(say("Unlock the phone first", "اول قفل گوشی را باز کنید"), 15, dim) : n == 0 ? clips.page() : n == 1 ? keys.editPage() : n == 2 ? keys.keysPage() : n == SCAN ? scan.page() : n == CALC ? calc.page() : n == FIX ? fix.page() : n == ALL ? allPages() : symbols.page(), new LinearLayout.LayoutParams(-1, 0, 1));
         refreshBar();
         changed();
     }
@@ -515,7 +518,7 @@ final class Deck extends FrameLayout {
             t.setSelected(on);
             t.setOnClickListener(v -> { tick(v); bar(FIRST); });
             all.addView(t, p);
-        } else if (high) {
+        } else if (high && !clips.lock.closed.getAsBoolean()) {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(56));
             p.setMargins(-dp(5), 0, -dp(5), 0); // the row has room at its ends, and is to begin where the tiles do
             all.addView(clips.results(), p);
@@ -580,7 +583,7 @@ final class Deck extends FrameLayout {
         page.addView(allPages(), new LinearLayout.LayoutParams(-1, 0, 1));
         refreshBar();
     }
-    boolean isOpen(int n) { return open == n; }
+    boolean isOpen(int n) { return open == n && !closed; }
     /** Where our page begins on the screen. */
     int top() { int[] p = new int[2]; panel.getLocationOnScreen(p); return p[1]; }
     /** A page of ours or a text above the keyboard came or went. */

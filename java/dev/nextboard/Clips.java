@@ -690,7 +690,7 @@ final class Clips {
     /** [before]: the text left of the cursor. Its last word may be the name of a clip. Not on the main thread. */
     Named named(String word) {
         if (word.length() < 2 || word.length() > NAME) return null;
-        try (Cursor c = db.rawQuery("SELECT _id, head FROM clips WHERE name=? AND lock=0", new String[] { name(word) })) { return c.moveToFirst() ? new Named(c.getLong(0), c.getString(1)) : null; }
+        try (Cursor c = db.rawQuery("SELECT _id, head FROM clips WHERE name=? AND lock=0", new String[] { name(word) })) { return c.moveToFirst() && !lock.closed.getAsBoolean() ? new Named(c.getLong(0), c.getString(1)) : null; }
         catch (Throwable e) { Log.e(Start.TAG, "named", e); return null; }
     }
     static final int NAME = 24;

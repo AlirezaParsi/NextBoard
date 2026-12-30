@@ -278,3 +278,4 @@ Your last clip | 您最近复制的内容
 Your last clip. For what you type here, turn on suggestions in Termux in the settings | 您最近复制的内容。要处理在这里输入的文字，请在设置中打开 Termux 的联想
 One word alone is not sent from a terminal, it could be a password | 终端里单独的一个词不会发送，它可能是密码
 Pasted. Empty the line yourself before you paste another version | 已粘贴。粘贴其他版本前，请自行清空这一行
+Unlock the phone first | 请先解锁手机

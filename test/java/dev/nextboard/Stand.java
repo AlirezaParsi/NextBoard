@@ -67,6 +67,7 @@ public class Stand extends Activity {
             java.lang.reflect.Constructor<Deck> c = Deck.class.getDeclaredConstructor(InputMethodService.class);
             c.setAccessible(true);
             deck = c.newInstance(ime);
+            deck.clips.lock.closed = () -> false; // the phone this runs on may be locked meanwhile
             behind.setBackgroundColor(deck.base);
             f.addView(deck, new FrameLayout.LayoutParams(-1, -1));
             setContentView(f);
@@ -1173,12 +1174,24 @@ public class Stand extends Activity {
             d.clips.update(-1, "my secret 7788"); settle(); check("copied again it stays locked", !shown().contains("secret") && "1".equals(one("SELECT count(*) FROM clips WHERE text='my secret 7788' AND lock=1")));
             user[0] = true; tab("Locked"); settle(); press("my secret 7788", "Unlock"); check("unlocked it is with the others: " + kinds(), shown().contains("secret") && !kinds().contains("Locked"));
 
+            // the phone is locked: whoever holds it sees the keys, but nothing of the user's own
+            String name = one("SELECT ifnull(max(name), 'none') FROM clips WHERE lock=0");
+            d.clips.lock.closed = () -> true;
+            for (int n : new int[] { 0, Deck.SCAN, Deck.FIX }) { on(() -> { d.show(-1); d.show(n); return 0; }); settle(); check("page " + n + " is closed on a locked phone", there("Unlock the phone first") && !there("open 5566") && !there("my secret 7788")); }
+            picture("finds-closed");
+            d.clips.update(-1, "copied while locked"); settle(); check("also what comes in now", !there("copied while locked"));
+            on(() -> { d.show(Deck.ALL); return 0; }); settle(); check("no clips on the first page then", there("Calculator") && !there("open 5566") && !there("copied while locked"));
+            on(() -> { d.show(2); return 0; }); settle(); check("the keys are there", there("Ctrl") && !there("Unlock the phone first"));
+            check("a short word gives nothing", !"none".equals(name) && d.work.submit(() -> d.clips.named(name)).get() == null);
+            d.clips.lock.closed = () -> false;
+            on(() -> { d.show(0); return 0; }); settle(); check("unlocked all is back: " + shown(), shown().contains("copied while locked") && shown().contains("open 5566") && d.work.submit(() -> d.clips.named(name)).get() != null);
+
             // what an older version saved
             check("the lists need no table", !one("SELECT group_concat(detail) FROM (SELECT 1)", "EXPLAIN QUERY PLAN SELECT _id, head, size, time, pin, name FROM clips WHERE lock=0 AND off=0 ORDER BY pin DESC, time DESC").contains("TEMP B-TREE"));
             // the real one, without the finger: it may only say no or, right after the phone was unlocked, yes
             Lock real = new Lock(me.ime);
             long t = SystemClock.uptimeMillis(); boolean yes = d.work.submit(() -> real.proved.getAsBoolean()).get();
-            check("the phone's own answer: " + real.possible.getAsBoolean() + " " + yes + ", " + (SystemClock.uptimeMillis() - t) + " ms", true);
+            check("the phone's own answer: " + real.possible.getAsBoolean() + " " + real.closed.getAsBoolean() + " " + yes + ", " + (SystemClock.uptimeMillis() - t) + " ms", true);
         }
         private static EditorInfo field() { EditorInfo e = new EditorInfo(); e.inputType = android.text.InputType.TYPE_CLASS_TEXT; e.packageName = "dev.nextboard.test"; return e; }
         String one(String none, String q) throws Exception {
