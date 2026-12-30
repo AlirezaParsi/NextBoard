@@ -431,6 +431,12 @@ public class Stand extends Activity {
                 on(() -> { deck.scan.may = p -> p.equals(android.Manifest.permission.CAMERA) ? real.test(p) : true; deck.show(Deck.SCAN); return 0; }); find("Picture 1"); SystemClock.sleep(500); picture("scan");
                 tap("Picture 1"); done.test(5000); List<String> p = on(rows); picture("scan-picture");
                 check("a picture: " + p, p.containsAll(List.of("https://example.org/سلام?a=1", "4006381333931", "Table 12 is ready", "Call 0912 345 6789")));
+                // copied for other apps; here it goes no further, the clipboard is the user's
+                String[] copied = { "" }; java.util.function.Consumer<String> theirs = deck.editor.copied; deck.editor.copied = s -> copied[0] = s;
+                tap("Copy https://example.org/سلام?a=1"); SystemClock.sleep(150); check("the code is copied: " + copied[0], copied[0].equals("https://example.org/سلام?a=1") && find(deck, "Copied") != null); picture("scan-copied");
+                on(() -> { app.setText(""); return 0; }); tap("Copy 0912 345 6789"); SystemClock.sleep(150); check("only the number of a text: " + copied[0], copied[0].equals("0912 345 6789") && on(() -> app.getText().length()) == 0);
+                tap("0912 345 6789"); SystemClock.sleep(200); check("and written: " + app.getText(), app.getText().toString().equals("0912 345 6789"));
+                SystemClock.sleep(1500); check("it says again what a tap does", on(() -> find(deck, "Tap to write")) != null); deck.editor.copied = theirs;
                 on(() -> deck.goBack());
             } finally { r.delete(u, null, null); }
 

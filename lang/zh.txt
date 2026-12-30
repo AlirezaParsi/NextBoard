@@ -89,6 +89,7 @@ That did not work | 没有成功
 There is no picture of the app before. It was closed, or it allows none | 没有上一个应用的画面。它已关闭，或者不允许截取
 No code and no text found. In pictures only Latin letters can be read | 没有找到码或文字。图片中只能识别拉丁字母
 Tap to write | 点一下写入
+Copied | 已复制
 Code | 码
 Recent | 最近
 Type a name, like heart or arrow | 输入英文名称，比如 heart 或 arrow

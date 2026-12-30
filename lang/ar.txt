@@ -89,6 +89,7 @@ That did not work | لم ينجح ذلك
 There is no picture of the app before. It was closed, or it allows none | لا صورة للتطبيق السابق. إما أنه أُغلق أو أنه لا يسمح بذلك
 No code and no text found. In pictures only Latin letters can be read | لم يُعثر على رمز ولا نص. في الصور تُقرأ الحروف اللاتينية فقط
 Tap to write | اضغط للكتابة
+Copied | تم النسخ
 Code | رمز
 Recent | الأخيرة
 Type a name, like heart or arrow | اكتب اسمًا بالإنجليزية، مثل heart أو arrow

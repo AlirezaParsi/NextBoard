@@ -89,6 +89,7 @@ That did not work | Olmadı
 There is no picture of the app before. It was closed, or it allows none | Önceki uygulamanın görüntüsü yok. Kapatılmış ya da izin vermiyor
 No code and no text found. In pictures only Latin letters can be read | Kod da metin de bulunamadı. Resimlerde yalnızca Latin harfleri okunur
 Tap to write | Yazmak için dokunun
+Copied | Kopyalandı
 Code | Kod
 Recent | Son kullanılan
 Type a name, like heart or arrow | İngilizce bir ad yazın, heart veya arrow gibi

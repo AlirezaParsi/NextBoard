@@ -89,6 +89,7 @@ That did not work | No funcionó
 There is no picture of the app before. It was closed, or it allows none | No hay imagen de la app anterior. Se cerró o no lo permite
 No code and no text found. In pictures only Latin letters can be read | No hay código ni texto. En las imágenes solo se leen letras latinas
 Tap to write | Toca para escribir
+Copied | Copiado
 Code | Código
 Recent | Recientes
 Type a name, like heart or arrow | Escribe un nombre en inglés, como heart o arrow

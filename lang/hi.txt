@@ -89,6 +89,7 @@ That did not work | यह नहीं हो पाया
 There is no picture of the app before. It was closed, or it allows none | पिछले ऐप की कोई तस्वीर नहीं है। वह बंद हो चुका है या इजाज़त नहीं देता
 No code and no text found. In pictures only Latin letters can be read | न कोड मिला न टेक्स्ट। तस्वीरों में सिर्फ़ लैटिन अक्षर पढ़े जा सकते हैं
 Tap to write | लिखने के लिए छुएँ
+Copied | कॉपी हो गया
 Code | कोड
 Recent | हाल के
 Type a name, like heart or arrow | अंग्रेज़ी में नाम लिखें, जैसे heart या arrow

@@ -16,6 +16,11 @@
 ### Clipboard
 * **Short words are safe:** clean up All as you like, clips with a short word stay behind the tag. Delete them there when you no longer need them
 * **Remove doubles:** when two clips differ only in spaces or empty lines, the older one goes. Turn it on in the settings
+
+### Scan
+* **Copy:** every code and text that was found has a copy button, so you can use it in any app
+* **Only the number:** a link, a number or an email inside a longer text gets a line of its own, to type or to copy
+
 ### Fixed
 * Undo could not bring back the newest clip when something else was copied right after it was deleted
 
