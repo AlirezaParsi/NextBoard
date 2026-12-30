@@ -140,7 +140,6 @@ Always | دائمًا
 7 days | 7 أيام
 30 days | 30 يومًا
 Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | الأقدم من ذلك تُحذف عند فتح الحافظة في المرة التالية. المقاطع المثبّتة والمقفلة والتي لها كلمة مختصرة تبقى دائمًا.
-Screenshots | لقطات الشاشة
 Keep screenshots too | احفظ لقطات الشاشة أيضًا
 Each new one, right away. Gboard needs to see your pictures for it | كل لقطة جديدة فورًا. يحتاج Gboard إلى رؤية صورك لذلك
 When you tap a clip | عند الضغط على مقطع
@@ -213,7 +212,7 @@ What is new | الجديد
 Source | الكود المصدري
 Free and open source | مجاني ومفتوح المصدر
 Report a problem | الإبلاغ عن مشكلة
-Write a report under Backup first, and add it | اكتب أولًا تقريرًا في صفحة «احتياطي» وأرفقه
+On GitHub. Add the file to it | على GitHub. أرفق الملف
 Deleted. Short words are kept | تم الحذف. الكلمات المختصرة باقية
 Remove doubles | حذف المكرر
 When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | عندما لا يختلف نصان إلا بالمسافات أو الأسطر الفارغة يُحذف الأقدم. تبقى المثبتة والمقفلة وذات الكلمة المختصرة
@@ -262,6 +261,8 @@ For example: keep my style, not too formal | مثلًا: حافظ على أسل�
 Remove the key | إزالة المفتاح
 Free models there may learn from what you send. | قد تتعلم النماذج المجانية هناك مما ترسله.
 Get a key | احصل على مفتاح
+AI for Fix and Cleaner | الذكاء الاصطناعي لـ«تصحيح» و«أوضح»
+No key yet | لا مفتاح بعد
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | يذهب نصك إلى هذا العنوان فقط، وفقط عندما تضغط «تصحيح» أو «أوضح». لا يحدث ذلك أبدًا من حقول كلمات المرور أو في الوضع الخاص. يبقى المفتاح على هذا الهاتف ولا يوجد في أي نسخة احتياطية.
 Saved. Type a new one to change it | محفوظ. اكتب مفتاحًا جديدًا لتغييره
 The address has to begin with https:// | يجب أن يبدأ العنوان بـ https://

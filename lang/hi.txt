@@ -140,7 +140,6 @@ Always | हमेशा
 7 days | 7 दिन
 30 days | 30 दिन
 Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | इससे पुरानी अगली बार क्लिपबोर्ड खोलने पर हट जाती हैं। पिन की हुई, ताले वाली और छोटे शब्द वाली क्लिप हमेशा रहती हैं।
-Screenshots | स्क्रीनशॉट
 Keep screenshots too | स्क्रीनशॉट भी रखें
 Each new one, right away. Gboard needs to see your pictures for it | हर नया, तुरंत। इसके लिए Gboard को आपकी तस्वीरें देखनी होंगी
 When you tap a clip | क्लिप को छूने पर
@@ -213,7 +212,7 @@ What is new | नया क्या है
 Source | सोर्स कोड
 Free and open source | मुफ़्त और ओपन सोर्स
 Report a problem | समस्या बताएँ
-Write a report under Backup first, and add it | पहले बैकअप में रिपोर्ट लिखें और उसे साथ लगाएँ
+On GitHub. Add the file to it | GitHub पर। फ़ाइल साथ लगाएँ
 Deleted. Short words are kept | मिटा दिया। छोटे शब्द बने रहेंगे
 Remove doubles | दोहराव हटाएँ
 When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | जब दो क्लिप में सिर्फ़ ख़ाली जगह या ख़ाली पंक्तियों का फ़र्क़ हो, तो पुराना हट जाता है। पिन किए, लॉक किए और छोटे शब्द वाले क्लिप बने रहते हैं
@@ -262,6 +261,8 @@ For example: keep my style, not too formal | जैसे: मेरा अं�
 Remove the key | कुंजी हटाएँ
 Free models there may learn from what you send. | वहाँ के मुफ़्त मॉडल आपके भेजे टेक्स्ट से सीख सकते हैं।
 Get a key | कुंजी लें
+AI for Fix and Cleaner | «सुधारें» और «साफ़ लिखें» का AI
+No key yet | अभी कोई कुंजी नहीं
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | आपका टेक्स्ट सिर्फ़ इसी पते पर जाता है, और तभी जब आप «सुधारें» या «साफ़ लिखें» दबाते हैं। पासवर्ड वाली जगह से या निजी मोड में कभी नहीं। कुंजी इसी फ़ोन पर रहती है और किसी बैकअप में नहीं होती।
 Saved. Type a new one to change it | सहेजी हुई है। बदलने के लिए नई लिखें
 The address has to begin with https:// | पता https:// से शुरू होना चाहिए

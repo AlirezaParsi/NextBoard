@@ -140,7 +140,6 @@ Always | Siempre
 7 days | 7 días
 30 days | 30 días
 Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | Los más antiguos desaparecen la próxima vez que abras el portapapeles. Los fijados, los que tienen llave y los que tienen palabra corta se quedan siempre.
-Screenshots | Capturas de pantalla
 Keep screenshots too | Guardar también las capturas
 Each new one, right away. Gboard needs to see your pictures for it | Cada una nueva, al momento. Para eso Gboard tiene que ver tus imágenes
 When you tap a clip | Cuando tocas un recorte
@@ -213,7 +212,7 @@ What is new | Novedades
 Source | Código fuente
 Free and open source | Gratis y de código abierto
 Report a problem | Informar de un problema
-Write a report under Backup first, and add it | Primero escribe un informe en Copia y adjúntalo
+On GitHub. Add the file to it | En GitHub. Adjunta el archivo
 Deleted. Short words are kept | Borrado. Las palabras cortas se quedan
 Remove doubles | Quitar duplicados
 When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | Si dos clips solo se diferencian en espacios o líneas vacías, se va el más antiguo. Los fijados, los bloqueados y los que tienen palabra corta se quedan
@@ -262,6 +261,8 @@ For example: keep my style, not too formal | Por ejemplo: mantén mi estilo, no 
 Remove the key | Quitar la clave
 Free models there may learn from what you send. | Los modelos gratuitos de allí pueden aprender de lo que envías.
 Get a key | Conseguir una clave
+AI for Fix and Cleaner | IA para Corregir y Más claro
+No key yet | Aún sin clave
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Tu texto va a esta dirección y a ningún otro sitio, solo cuando tocas Corregir o Más claro. Nunca desde campos de contraseña ni en modo privado. La clave se queda en este teléfono y no está en ninguna copia de seguridad.
 Saved. Type a new one to change it | Guardada. Escribe una nueva para cambiarla
 The address has to begin with https:// | La dirección tiene que empezar por https://

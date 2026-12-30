@@ -140,7 +140,6 @@ Always | Всегда
 7 days | 7 дней
 30 days | 30 дней
 Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | Более старые исчезнут, когда вы снова откроете буфер. Закреплённые, запертые и записи с коротким словом остаются всегда.
-Screenshots | Снимки экрана
 Keep screenshots too | Хранить и снимки экрана
 Each new one, right away. Gboard needs to see your pictures for it | Каждый новый, сразу. Для этого Gboard должен видеть ваши картинки
 When you tap a clip | Когда вы нажимаете на запись
@@ -213,7 +212,7 @@ What is new | Что нового
 Source | Исходный код
 Free and open source | Бесплатно и с открытым кодом
 Report a problem | Сообщить о проблеме
-Write a report under Backup first, and add it | Сначала запишите отчёт в разделе «Копия» и приложите его
+On GitHub. Add the file to it | На GitHub. Приложите файл
 Deleted. Short words are kept | Удалено. Короткие слова остаются
 Remove doubles | Убирать повторы
 When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | Если два клипа отличаются только пробелами или пустыми строками, старый удаляется. Закреплённые, закрытые и с коротким словом остаются
@@ -262,6 +261,8 @@ For example: keep my style, not too formal | Например: сохраняй 
 Remove the key | Удалить ключ
 Free models there may learn from what you send. | Бесплатные модели там могут учиться на том, что вы отправляете.
 Get a key | Получить ключ
+AI for Fix and Cleaner | ИИ для «Исправить» и «Яснее»
+No key yet | Ключа пока нет
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Текст уходит только по этому адресу и только когда вы нажимаете «Исправить» или «Яснее». Никогда из полей пароля и в приватном режиме. Ключ остаётся на этом телефоне и не попадает в резервные копии.
 Saved. Type a new one to change it | Сохранён. Введите новый, чтобы заменить
 The address has to begin with https:// | Адрес должен начинаться с https://

@@ -140,7 +140,6 @@ Always | Toujours
 7 days | 7 jours
 30 days | 30 jours
 Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | Les plus anciens auront disparu à la prochaine ouverture. Les épinglés, les verrouillés et ceux qui ont un mot court restent toujours.
-Screenshots | Captures d'écran
 Keep screenshots too | Garder aussi les captures d'écran
 Each new one, right away. Gboard needs to see your pictures for it | Chaque nouvelle, tout de suite. Pour cela, Gboard doit voir vos images
 When you tap a clip | Quand vous touchez un texte
@@ -213,7 +212,7 @@ What is new | Nouveautés
 Source | Code source
 Free and open source | Gratuit et open source
 Report a problem | Signaler un problème
-Write a report under Backup first, and add it | Écrivez d'abord un rapport dans Sauvegarde et joignez-le
+On GitHub. Add the file to it | Sur GitHub. Joignez-y le fichier
 Deleted. Short words are kept | Supprimé. Les mots courts restent
 Remove doubles | Retirer les doublons
 When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | Quand deux clips ne diffèrent que par des espaces ou des lignes vides, le plus ancien part. Les clips épinglés, verrouillés ou avec un mot court restent
@@ -262,6 +261,8 @@ For example: keep my style, not too formal | Par exemple : gardez mon style, pas
 Remove the key | Supprimer la clé
 Free models there may learn from what you send. | Les modèles gratuits y apprennent peut-être de ce que vous envoyez.
 Get a key | Obtenir une clé
+AI for Fix and Cleaner | IA pour Corriger et Plus clair
+No key yet | Pas encore de clé
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Votre texte va à cette adresse et nulle part ailleurs, seulement quand vous touchez Corriger ou Plus clair. Jamais depuis un champ de mot de passe ni en mode privé. La clé reste sur ce téléphone et n'est dans aucune sauvegarde.
 Saved. Type a new one to change it | Enregistrée. Saisissez-en une nouvelle pour la changer
 The address has to begin with https:// | L'adresse doit commencer par https://

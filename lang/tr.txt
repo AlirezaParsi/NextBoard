@@ -140,7 +140,6 @@ Always | Her zaman
 7 days | 7 gün
 30 days | 30 gün
 Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | Daha eskiler panoyu bir sonraki açışınızda silinir. Sabitlenen, kilitli ve kısa sözcüğü olan metinler hep kalır.
-Screenshots | Ekran görüntüleri
 Keep screenshots too | Ekran görüntülerini de sakla
 Each new one, right away. Gboard needs to see your pictures for it | Her yenisi, hemen. Bunun için Gboard'un resimlerinizi görmesi gerekir
 When you tap a clip | Bir metne dokununca
@@ -213,7 +212,7 @@ What is new | Yenilikler
 Source | Kaynak kod
 Free and open source | Ücretsiz ve açık kaynak
 Report a problem | Sorun bildir
-Write a report under Backup first, and add it | Önce Yedek bölümünde rapor yazın ve ekleyin
+On GitHub. Add the file to it | GitHub'da. Dosyayı ekleyin
 Deleted. Short words are kept | Silindi. Kısa sözcükler kalır
 Remove doubles | Yinelenenleri kaldır
 When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | İki klip yalnızca boşluklarda veya boş satırlarda farklıysa eski olan gider. Sabitlenen, kilitli ve kısa sözcüğü olan klipler kalır
@@ -262,6 +261,8 @@ For example: keep my style, not too formal | Örneğin: tarzım kalsın, çok re
 Remove the key | Anahtarı kaldır
 Free models there may learn from what you send. | Oradaki ücretsiz modeller gönderdiklerinizden öğrenebilir.
 Get a key | Anahtar al
+AI for Fix and Cleaner | Düzelt ve Daha açık için yapay zekâ
+No key yet | Henüz anahtar yok
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Metniniz yalnızca bu adrese gider, o da Düzelt ya da Daha açık düğmesine dokunduğunuzda. Parola alanlarından ve gizli modda asla. Anahtar bu telefonda kalır ve hiçbir yedekte yer almaz.
 Saved. Type a new one to change it | Kayıtlı. Değiştirmek için yenisini yazın
 The address has to begin with https:// | Adres https:// ile başlamalı

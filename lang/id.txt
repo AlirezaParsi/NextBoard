@@ -140,7 +140,6 @@ Always | Selalu
 7 days | 7 hari
 30 days | 30 hari
 Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | Yang lebih lama hilang saat papan klip dibuka berikutnya. Klip yang disematkan, terkunci, dan yang punya kata singkat selalu tetap ada.
-Screenshots | Tangkapan layar
 Keep screenshots too | Simpan tangkapan layar juga
 Each new one, right away. Gboard needs to see your pictures for it | Setiap yang baru, langsung. Untuk itu Gboard perlu melihat gambarmu
 When you tap a clip | Saat kamu mengetuk klip
@@ -213,7 +212,7 @@ What is new | Yang baru
 Source | Kode sumber
 Free and open source | Gratis dan sumber terbuka
 Report a problem | Laporkan masalah
-Write a report under Backup first, and add it | Buat dulu laporan di Cadangan, lalu lampirkan
+On GitHub. Add the file to it | Di GitHub. Lampirkan berkasnya
 Deleted. Short words are kept | Dihapus. Kata singkat tetap ada
 Remove doubles | Hapus yang ganda
 When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | Bila dua klip hanya berbeda spasi atau baris kosong, yang lama dihapus. Klip yang disematkan, dikunci, atau punya kata singkat tetap ada
@@ -262,6 +261,8 @@ For example: keep my style, not too formal | Misalnya: pertahankan gaya saya, ja
 Remove the key | Hapus kunci
 Free models there may learn from what you send. | Model gratis di sana mungkin belajar dari yang Anda kirim.
 Get a key | Dapatkan kunci
+AI for Fix and Cleaner | AI untuk Perbaiki dan Lebih jelas
+No key yet | Belum ada kunci
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Teks Anda hanya dikirim ke alamat ini, dan hanya saat Anda mengetuk Perbaiki atau Lebih jelas. Tidak pernah dari kolom sandi atau dalam mode privat. Kunci tetap di ponsel ini dan tidak ada di cadangan mana pun.
 Saved. Type a new one to change it | Tersimpan. Ketik yang baru untuk menggantinya
 The address has to begin with https:// | Alamat harus diawali https://

@@ -179,7 +179,7 @@ a password can be read by anyone who gets the file.
 * Zygisk is on, and NextBoard is on in the list of modules.
 * Gboard is the keyboard you are using right now.
 * Gboard is not on the DenyList of Magisk or of your Zygisk module.
-* Still nothing? Write a report on the settings page, under Backup, and add it to a [new issue](../../issues/new/choose).
+* Still nothing? Write a report on the settings page, behind the ⓘ on top, and add it to a [new issue](../../issues/new/choose).
 
 ### Update and remove
 
@@ -228,7 +228,7 @@ letters, like English, Spanish or German. Codes work with all of them.
 
 **Can I build or change it myself?** Yes, [here is how](CONTRIBUTING.md).
 
-**Something does not work.** On the settings page, under Backup, NextBoard writes a report into Download. Look through it, then open a
+**Something does not work.** On the settings page, behind the ⓘ on top, NextBoard writes a report into Download. Look through it, then open a
 [new issue](../../issues/new/choose) and add it.
 
 **Where do I ask, and where are the news?** Every new version is posted in the [Telegram channel](https://t.me/NextBoard_Module), and in the

@@ -140,7 +140,6 @@ Always | Sempre
 7 days | 7 dias
 30 days | 30 dias
 Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | Os mais antigos somem na próxima vez que você abrir os copiados. Os fixados, os trancados e os que têm palavra curta ficam sempre.
-Screenshots | Capturas de tela
 Keep screenshots too | Guardar também as capturas
 Each new one, right away. Gboard needs to see your pictures for it | Cada uma nova, na hora. Para isso o Gboard precisa ver suas imagens
 When you tap a clip | Quando você toca em um texto
@@ -213,7 +212,7 @@ What is new | Novidades
 Source | Código-fonte
 Free and open source | Gratuito e de código aberto
 Report a problem | Relatar um problema
-Write a report under Backup first, and add it | Primeiro escreva um relatório em Backup e anexe
+On GitHub. Add the file to it | No GitHub. Anexe o arquivo
 Deleted. Short words are kept | Apagado. As palavras curtas ficam
 Remove doubles | Remover repetidos
 When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | Quando dois clipes só diferem em espaços ou linhas vazias, o mais antigo sai. Os fixados, os bloqueados e os que têm palavra curta ficam
@@ -262,6 +261,8 @@ For example: keep my style, not too formal | Por exemplo: mantenha meu estilo, n
 Remove the key | Remover a chave
 Free models there may learn from what you send. | Os modelos grátis de lá podem aprender com o que você envia.
 Get a key | Pegar uma chave
+AI for Fix and Cleaner | IA para Corrigir e Mais claro
+No key yet | Ainda sem chave
 Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Seu texto vai para este endereço e para nenhum outro lugar, só quando você toca em Corrigir ou Mais claro. Nunca de campos de senha nem no modo privado. A chave fica neste telefone e não entra em nenhum backup.
 Saved. Type a new one to change it | Salva. Digite uma nova para trocar
 The address has to begin with https:// | O endereço precisa começar com https://
