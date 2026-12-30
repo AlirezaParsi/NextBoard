@@ -221,3 +221,48 @@ Dates and times in another language | Datum und Uhrzeit in anderer Sprache
 Off | Aus
 Auto | Auto
 Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | Tippe 30 Dec 2026 oder 5:30 PM, und es steht über den Buchstaben in der anderen Sprache deiner Tastatur, ein Datum auch in deren Kalender. Tippe darauf, um es zu schreiben. Ist hier eine Sprache gewählt, ist es immer diese.
+No internet | Kein Internet
+Too long for the AI. Select a part of it | Zu lang für die KI. Wähle einen Teil aus
+The AI does not answer. Try again later | Die KI antwortet nicht. Versuche es später noch einmal
+The key is not accepted | Der Schlüssel wird nicht angenommen
+This model is not there any more | Dieses Modell gibt es nicht mehr
+The free limit is reached. Try again later | Das kostenlose Limit ist erreicht. Versuche es später noch einmal
+Not used: the AI wrote something else. Try again | Nicht verwendet: Die KI hat etwas anderes geschrieben. Versuche es noch einmal
+Paste tidy | Aufgeräumt einfügen
+Fix it | Korrigieren
+Original | Original
+One version back | Eine Version zurück
+One version on | Eine Version vor
+Spaces and lines | Leerzeichen und Zeilen
+Mistakes only | Nur Fehler
+Clearer, ready to send | Klarer, fertig zum Senden
+Yours | Deine
+Tidy | Aufräumen
+Fix | Korrektur
+Cleaner | Klarer
+Stop | Stopp
+The AI is writing… | Die KI schreibt…
+The whole text, or what you selected | Der ganze Text oder deine Auswahl
+This does not work in this field | Das geht in diesem Feld nicht
+Nothing written here yet | Hier steht noch nichts
+Nothing to tidy here | Hier gibt es nichts aufzuräumen
+In private mode nothing is sent | Im privaten Modus wird nichts gesendet
+Fix and Cleaner need a key: in your root app NextBoard, Typing | Korrektur und Klarer brauchen einen Schlüssel: in deiner Root-App NextBoard, Tippen
+It was fine already | Es war schon in Ordnung
+Look again: %s is missing | Sieh noch einmal nach: %s fehlt
+Your text changed meanwhile. The answer is the last version | Dein Text hat sich inzwischen geändert. Die Antwort ist die letzte Version
+A page in the keyboard that puts your text right. Tidy only takes out stray spaces and broken lines and needs nothing. Fix and Cleaner ask an AI, with a key of your own. | Eine Seite in der Tastatur, die deinen Text in Ordnung bringt. Aufräumen entfernt nur überflüssige Leerzeichen und kaputte Zeilen und braucht nichts. Korrektur und Klarer fragen eine KI, mit deinem eigenen Schlüssel.
+Other | Andere
+Key | Schlüssel
+Address | Adresse
+Model | Modell
+Your wishes, if you have any | Deine Wünsche, wenn du welche hast
+For example: keep my style, not too formal | Zum Beispiel: Behalte meinen Stil, nicht zu förmlich
+Remove the key | Schlüssel entfernen
+Free models there may learn from what you send. | Kostenlose Modelle dort lernen vielleicht aus dem, was du sendest.
+Get a free key | Kostenlosen Schlüssel holen
+Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Dein Text geht an diese Adresse und sonst nirgendwohin, nur wenn du auf Korrektur oder Klarer tippst. Nie aus Passwortfeldern oder im privaten Modus. Der Schlüssel bleibt auf diesem Handy und ist in keiner Sicherung.
+Saved. Type a new one to change it | Gespeichert. Tippe einen neuen ein, um ihn zu ändern
+The address has to begin with https:// | Die Adresse muss mit https:// beginnen
+Saved | Gespeichert
+Refused. Maybe this AI is not offered in your country | Abgelehnt. Vielleicht gibt es diese KI in deinem Land nicht

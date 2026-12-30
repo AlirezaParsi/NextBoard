@@ -98,7 +98,7 @@ final class Keys {
     // ---- Select all in a terminal
 
     boolean all() { return all != null; }
-    private boolean terminal(InputConnection c) { return c instanceof Terminal.Line || Terminal.is(ime.getCurrentInputEditorInfo()); }
+    boolean terminal(InputConnection c) { return c instanceof Terminal.Line || Terminal.is(ime.getCurrentInputEditorInfo()); }
     private void selectAll(InputConnection c) {
         once = stay = 0;
         line = c instanceof Terminal.Line ? ((Terminal.Line) c).take() : null;

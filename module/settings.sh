@@ -3,6 +3,7 @@
 #   get                  what is set, and which version this is
 #   open <address>       in the app for it
 #   set greek=0 clips=100 ...   all of it anew; shots=1 lets Gboard see pictures too
+#   ai <address> <model> <wishes> [key]   whom Fix it asks; without a key the one from before stays, "-" takes it away. The keyboard seals it
 #   files                the font files on the storage, "font" or "emoji" before each
 #   font | emoji [file]  use this one in the keyboard, or without a file the phone's; Gboard starts again
 #   save [password]      clips, pictures and settings into one file in Download; says its name and how many clips and pictures
@@ -25,6 +26,7 @@ backup() {
 }
 case $1 in
 get) cat $F 2>/dev/null; for k in font emoji; do [ -f $D/nextboard.$k ] && echo "$k=$(cat $D/nextboard.$k.name)"; done
+  [ -f $D/nextboard.ai ] && sed 's/^/ai/' $D/nextboard.ai; { [ -f $D/nextboard.key ] || [ -f $D/nextboard.key.new ]; } && echo aikey=1
   # may it see pictures: without that there are no screenshots
   [ -n "$NEXTBOARD_DIR" ] || { dumpsys package $G 2>/dev/null | grep -qE "$P: granted=true" && echo photos=1; sed -n "/^version=/p" "${0%/*}/module.prop"; }; exit 0;;
 open) case $2 in https://*) ;; *) exit 2;; esac
@@ -33,6 +35,11 @@ set) shift
   for l in "$@"; do echo "$l"; done > $F.new && own $F.new && mv $F.new $F || exit 1
   # wanting screenshots means that Gboard may see pictures
   case " $* " in *" shots=1 "*) [ -n "$NEXTBOARD_DIR" ] || pm grant $G $P;; esac;;
+ai) case $2 in https://?*) ;; *) exit 2;; esac; [ -n "$3" ] || exit 2
+  A=$D/nextboard.ai; K=$D/nextboard.key
+  # not echo: it would make something else of a backslash
+  printf 'url=%s\nmodel=%s\nsay=%s\n' "$2" "$3" "$4" > $A.new && own $A.new && mv $A.new $A || exit 1
+  case $5 in '') ;; -) rm -f $K $K.new;; *) printf %s "$5" > $K.open && own $K.open && mv $K.open $K.new || exit 1;; esac;;
 files)
   find $S -maxdepth 6 -path $S/Android -prune -o -type f \( -iname '*.ttf' -o -iname '*.otf' \) -print 2>/dev/null | head -n 200 | while read -r f; do
     # by the names of the tables in it: emoji are pictures or have colors

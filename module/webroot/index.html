@@ -19,7 +19,7 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 body { margin: 0 auto; max-width: 640px; background: var(--base); color: var(--text); font: 16px/1.5 system-ui, sans-serif; padding: calc(var(--top) + 16px) 16px calc(var(--bottom) + 104px); }
-button, input { font: inherit; color: inherit; border: 0; }
+button, input, textarea { font: inherit; color: inherit; border: 0; }
 button { background: none; text-align: start; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 16px 4px; }
@@ -34,7 +34,7 @@ header + .say { margin: 0 0 16px; }
 .say svg { flex: none; color: var(--accent); }
 .say small { display: block; font-size: 14px; line-height: 20px; color: var(--second); }
 #bad svg { color: var(--bad); }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; overflow: clip; }
 .card + .card { margin-top: 12px; }
 .long { max-height: 344px; overflow-y: auto; }
 .row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 12px 16px; border-top: 1px solid var(--line); }
@@ -63,6 +63,7 @@ header + .say { margin: 0 0 16px; }
 .form p { margin: 0; font-size: 14px; line-height: 20px; color: var(--second); }
 .form label { display: grid; gap: 4px; font-size: 14px; line-height: 20px; color: var(--second); }
 .form input { width: 100%; height: 48px; padding: 0 16px; border-radius: 12px; background: var(--key); font-size: 16px; color: var(--text); }
+.form textarea { width: 100%; height: 96px; padding: 12px 16px; border-radius: 12px; background: var(--key); font-size: 16px; line-height: 24px; color: var(--text); resize: none; }
 .form .row { padding: 0; border: 0; min-height: 48px; }
 .wait { opacity: .5; pointer-events: none; }
 #about { flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin: -8px 0; border-radius: 24px; color: var(--second); }
@@ -178,6 +179,15 @@ const card = (page, name = '') => { const c = make('div', 'card ' + name); pages
 const note = (page, text) => pages[page].append(make('p', 'note', text));
 const row = (role, name, more, end) => { const w = make('span', 'words', name), b = make('button', 'row', w, make('span', end)); if (more) w.append(more.nodeType ? more : make('small', '', more)); b.setAttribute('role', role); return b; };
 
+const link = (box, name, more, url) => {
+  const b = row('link', name, more, 'out');
+  b.lastChild.append(icon('out'));
+  // the address, when no app opens it
+  b.onclick = () => run('open ' + quote(url)).then(() => tell('bad', ''), () => tell('bad', url));
+  box.append(b);
+  return b;
+};
+
 // ---- what is set, all of it in one file
 const v = { clips: 0, days: 0, paste: 0, term: 0, mic: 0, ctrla: 0, enter: 0, left: 0, shots: 0, calc: 1, again: 1, twins: 0, dates: 1 };
 const on = Object.fromEntries(GROUPS.map(g => [g.id, true]));
@@ -240,6 +250,56 @@ head('typing', say('Dates and times in another language', 'تاریخ و ساع�
 // from 2 on as in Moment.java
 pick('dates', 'chips', [[0, say('Off', 'خاموش')], [1, say('Auto', 'خودکار')], ...'English,فارسی,العربية,Deutsch,Español,Français,हिन्दी,Indonesia,Português,Русский,Türkçe,中文'.split(',').map((l, i) => [i + 2, l])], 'typing');
 note('typing', say('Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one.', '۹ دی ۱۴۰۵ یا ۵:۳۰ عصر را بنویسید تا بالای حروف به زبان دیگر کیبوردتان بیاید، تاریخ با تقویم همان زبان. روی آن بزنید تا نوشته شود. اگر اینجا زبانی انتخاب کنید، همیشه به همان زبان می‌آید.'));
+head('typing', say('Fix it', 'اصلاح متن'));
+note('typing', say('A page in the keyboard that puts your text right. Tidy only takes out stray spaces and broken lines and needs nothing. Fix and Cleaner ask an AI, with a key of your own.', 'صفحه‌ای در کیبورد که متن شما را درست می‌کند. «مرتب» فقط فاصله‌ها و خط‌های شکسته را درست می‌کند و چیزی نمی‌خواهد. «اصلاح» و «روان‌تر» با کلید خودتان از یک هوش مصنوعی می‌پرسند.'));
+// whom it asks: address, a model that is free there, where the key is from
+const ASKED = [['Groq', 'https://api.groq.com/openai/v1', 'openai/gpt-oss-120b', 'https://console.groq.com/keys'], ['OpenRouter', 'https://openrouter.ai/api/v1', 'openrouter/free', 'https://openrouter.ai/keys'], [say('Other', 'دیگر'), '', '', '']];
+const ai = { url: '', model: '', say: '', key: '' };
+const field = (kind, text, hint = '') => { const i = make(kind); i.autocomplete = 'off'; i.spellcheck = false; i.placeholder = hint; i.maxLength = 2000; i.dir = 'auto'; return [i, make('label', '', text, i)]; };
+const who = card('typing'), chips = make('div', 'chips'), get_ = make('div');
+const [aiKey, aiKeyBox] = field('input', say('Key', 'کلید')), [aiUrl, aiUrlBox] = field('input', say('Address', 'نشانی'), 'https://…/v1'), [aiModel, aiModelBox] = field('input', say('Model', 'مدل'));
+const [aiSay, aiSayBox] = field('textarea', say('Your wishes, if you have any', 'خواسته‌های شما، اگر دارید'), say('For example: keep my style, not too formal', 'مثلاً: سبک من بماند، زیاد رسمی نشود'));
+aiKey.type = 'password';
+let asked = 0;
+const aiSave = make('button', 'key main', say('Save', 'ذخیره')), aiDrop = make('button', 'key', say('Remove the key', 'حذف کلید'));
+const learns = make('p', '', say('Free models there may learn from what you send.', 'مدل‌های رایگان آنجا ممکن است از متن شما یاد بگیرند.'));
+chips.setAttribute('role', 'radiogroup');
+ASKED.forEach(([name, url, model, keys], i) => {
+  const b = make('button', 'chip', name);
+  b.setAttribute('role', 'radio');
+  b.onclick = () => { asked = i; aiUrl.value = url; aiModel.value = model; aiShow(); };
+  chips.append(b);
+  if (keys) link(get_, say('Get a free key', 'گرفتن کلید رایگان'), keys.slice(8), keys);
+});
+who.append(chips, get_, make('div', 'form', learns, aiKeyBox, aiUrlBox, aiModelBox, aiSayBox, make('div', 'two', aiSave, aiDrop)));
+note('typing', say('Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup.', 'متن شما فقط به همین نشانی می‌رود، فقط وقتی «اصلاح» یا «روان‌تر» را بزنید. هیچ‌وقت از کادر رمز یا در حالت خصوصی. کلید روی همین گوشی می‌ماند و در پشتیبان نیست.'));
+function aiShow() {
+  [...chips.children].forEach((b, i) => mark(b, i === asked));
+  [...get_.children].forEach((b, i) => { b.hidden = i !== asked; });
+  aiUrlBox.hidden = asked < 2;
+  learns.hidden = asked !== 1;
+  aiKey.placeholder = ai.key && aiUrl.value === ai.url ? say('Saved. Type a new one to change it', 'ذخیره شده. برای تغییر، کلید تازه بنویسید') : '';
+  aiDrop.hidden = !ai.key;
+}
+// what is saved, into the fields
+function aiFill() {
+  asked = ai.url ? ASKED.findIndex(a => a[1] === ai.url) : 0;
+  if (asked < 0) asked = 2;
+  aiUrl.value = ai.url || ASKED[0][1]; aiModel.value = ai.model || ASKED[0][2]; aiSay.value = ai.say; aiKey.value = '';
+  aiShow();
+}
+const aiKeep = key => {
+  const url = aiUrl.value.trim().replace(/\/+$/, ''), model = aiModel.value.trim();
+  if (!/^https:\/\/[^\/@\s]+(\/\S*)?$/.test(url)) { tell('bad', say('The address has to begin with https://', 'نشانی باید با https:// شروع شود')); return; }
+  if (!model) { aiModel.focus(); return; }
+  // a key is for one address, never for the next
+  if (!key && !(ai.key && url === ai.url)) { aiKey.focus(); return; }
+  who.classList.add('wait');
+  run('ai ' + [url, model, aiSay.value.trim().replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n'), ...key ? [key] : []].map(quote).join(' ')).then(() => { ai.key = ''; return get(); }).then(() => tell('good', say('Saved', 'ذخیره شد')), lost).then(() => who.classList.remove('wait'));
+};
+aiSave.onclick = () => aiKeep(aiKey.value.trim());
+aiDrop.onclick = () => aiKeep('-');
+aiFill();
 head('typing', say('In Termux', 'در ترموکس'));
 choose(card('typing'), 'term', [
   [say('Only letters', 'فقط حروف'), say('As Gboard does it by itself', 'همان‌طور که خود جی‌بورد هست')],
@@ -357,14 +417,6 @@ const list = () => run('saved').then(out => {
 });
 
 // ---- about
-const link = (box, name, more, url) => {
-  const b = row('link', name, more, 'out');
-  b.lastChild.append(icon('out'));
-  // the address, when no app opens it
-  b.onclick = () => run('open ' + quote(url)).then(() => tell('bad', ''), () => tell('bad', url));
-  box.append(b);
-  return b;
-};
 const home = 'https://github.com/AlirezaParsi/NextBoard';
 head('about', say('Telegram', 'تلگرام'));
 const chats = card('about');
@@ -384,11 +436,11 @@ const get = () => run('get').then(out => {
   v.shots = 1;
   for (const l of out.split('\n')) {
     const i = l.indexOf('='), id = l.slice(0, i), x = l.slice(i + 1).trim();
-    if (id === 'version') news.textContent = 'NextBoard ' + digits(x); else if (id in v) v[id] = +x || 0; else if (id in used) used[id] = x; else if (id in on) on[id] = x === '1';
+    if (id === 'version') news.textContent = 'NextBoard ' + digits(x); else if (id in v) v[id] = +x || 0; else if (id in used) used[id] = x; else if (id.startsWith('ai') && id.slice(2) in ai) ai[id.slice(2)] = x.replace(/\\(.)/g, (_, c) => c === 'n' ? '\n' : c); else if (id in on) on[id] = x === '1';
   }
   if (!photos) v.shots = 0;
   ready = true;
-  show(); fonts('font'); fonts('emoji');
+  aiFill(); show(); fonts('font'); fonts('emoji');
 });
 open(); show(); fonts('font'); fonts('emoji');
 get().then(() => { list().catch(() => {}); return run('files'); }).then(out => {

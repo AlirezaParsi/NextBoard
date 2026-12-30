@@ -81,7 +81,7 @@ public class Stand extends Activity {
         @Override public void onStart() {
             Bundle out = new Bundle();
             android.content.ClipboardManager board = getTargetContext().getSystemService(android.content.ClipboardManager.class);
-            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("words")) words(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("finds")) { finds(); blind(); alone(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
+            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("words")) words(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("fix")) fixes(); else if (args.containsKey("finds")) { finds(); blind(); alone(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
             // only now: what the user had copied belongs in no picture of a test
             if (before != null) try { on(() -> { board.setPrimaryClip(before); return 0; }); } catch (Exception e) { say("BAD the clipboard is not as before"); }
             say(good + " good, " + bad + " bad");
@@ -453,7 +453,7 @@ public class Stand extends Activity {
                 String s = t.getText().toString();
                 if (l == null || s.isEmpty() || s.contains(mine) || to.indexOf("[" + s + "]") >= 0) return;
                 float w = 0; boolean cut = false;
-                for (int i = 0; i < l.getLineCount(); i++) { w = Math.max(w, l.getLineWidth(i)); cut |= l.getEllipsisCount(i) > 0; }
+                for (int i = 0; i < l.getLineCount(); i++) { w = Math.max(w, l.getLineMax(i)); cut |= l.getEllipsisCount(i) > 0; }
                 int has = t.getWidth() - t.getCompoundPaddingLeft() - t.getCompoundPaddingRight(), high = t.getHeight() - t.getCompoundPaddingTop() - t.getCompoundPaddingBottom();
                 cut |= t.getMaxLines() == 1 && l.getLineCount() > 1 || l.getLineEnd(l.getLineCount() - 1) < s.length();
                 if (cut || w > has + 1 || l.getHeight() > high + 1 && l.getLineCount() > 1) to.append(" [").append(s).append("] ").append((int) w).append(" in ").append(has).append(l.getLineCount() > 1 ? ", " + l.getHeight() + " in " + high + " high" : "");
@@ -474,10 +474,13 @@ public class Stand extends Activity {
                     java.util.Locale.setDefault(new java.util.Locale(l));
                     StringBuilder bad = new StringBuilder();
                     on(() -> { me.getWindow().getDecorView().setLayoutDirection(android.text.TextUtils.getLayoutDirectionFromLocale(java.util.Locale.getDefault())); return build.invoke(deck); });
-                    for (int page : new int[] { 1, 2, Deck.SYMBOLS, Deck.CALC, Deck.ALL, 0 }) {
+                    for (int page : new int[] { 1, 2, Deck.SYMBOLS, Deck.CALC, Deck.FIX, Deck.ALL, 0 }) {
                         on(() -> { deck.show(-1); deck.show(page); return 0; }); SystemClock.sleep(page == Deck.SYMBOLS ? 500 : 280);
                         on(() -> { tight(deck, mine, bad); return 0; });
-                        if (page == 1 || page == Deck.ALL) picture("words-" + l + "-" + page);
+                        // the longest things it can say
+                        if (page == Deck.FIX) for (String s : new String[] { Deck.say("Your text changed meanwhile. The answer is the last version", "متن شما در این میان عوض شد. جواب آخرین نسخه است"), Deck.say("Not used: the AI wrote something else. Try again", "استفاده نشد: هوش مصنوعی چیز دیگری نوشت. دوباره امتحان کنید"), Deck.say("Fix and Cleaner need a key: in your root app NextBoard, Typing", "اصلاح و روان‌تر کلید می‌خواهند: در برنامهٔ روت، نکست‌بورد، تایپ") }) {
+                            on(() -> { deck.fix.where.setText(s); return 0; }); SystemClock.sleep(80); on(() -> { tight(deck, mine, bad); return 0; }); }
+                        if (page == 1 || page == Deck.FIX || page == Deck.ALL) picture("words-" + l + "-" + page);
                     }
                     settle();
                     tap(find(mine), 600); settle();
@@ -840,6 +843,109 @@ public class Stand extends Activity {
             check("with two of them it opens the clip: " + app.getText(), d.isOpen(0) && app.getText().length() == 0 && alone(d).contains("0912 345 6789"));
         }
         /** Links, numbers and the like out of clips, what was deleted by mistake, clips by a word, and locked ones. */
+        /** An AI that answers what it is told to, on this phone. [asked]: what came, head and all. */
+        private static final class Fake_ implements AutoCloseable {
+            final java.net.ServerSocket at = new java.net.ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1"));
+            final List<String> asked = java.util.Collections.synchronizedList(new ArrayList<>());
+            volatile int code = 200, wait;
+            volatile String says = "";
+            Fake_() throws java.io.IOException {
+                Thread t = new Thread(() -> { while (!at.isClosed()) try { java.net.Socket s = at.accept(); new Thread(() -> { try (s) { one(s); } catch (Exception e) { } }).start(); } catch (java.io.IOException e) { return; } });
+                t.setDaemon(true); t.start();
+            }
+            private void one(java.net.Socket s) throws Exception {
+                java.io.DataInputStream in = new java.io.DataInputStream(s.getInputStream());
+                StringBuilder head = new StringBuilder(); int n = 0;
+                for (String l; !(l = in.readLine()).isEmpty(); ) { head.append(l).append('\n'); if (l.toLowerCase().startsWith("content-length:")) n = Integer.parseInt(l.substring(15).trim()); }
+                byte[] b = new byte[n]; in.readFully(b);
+                asked.add(head + "\n" + new String(b, "UTF-8"));
+                SystemClock.sleep(wait);
+                String body = new org.json.JSONObject().put("choices", new org.json.JSONArray().put(new org.json.JSONObject().put("finish_reason", "stop").put("message", new org.json.JSONObject().put("content", says)))).toString();
+                byte[] out = (code == 200 ? body : "{}").getBytes("UTF-8");
+                s.getOutputStream().write(("HTTP/1.1 " + code + " x\r\nContent-Length: " + out.length + "\r\nConnection: close\r\n\r\n").getBytes()); s.getOutputStream().write(out); s.getOutputStream().flush();
+            }
+            @Override public void close() throws java.io.IOException { at.close(); }
+        }
+        private void write(String file, String s) throws Exception { java.nio.file.Files.write(new File(getTargetContext().getFilesDir(), file).toPath(), s.getBytes("UTF-8")); }
+        private boolean there(String s) throws Exception { return on(() -> { for (View r : roots()) if (find(r, s) != null) return true; return false; }); }
+        private void wait(String s) throws Exception { for (int i = 0; i < 40 && !there(s); i++) SystemClock.sleep(50); }
+        private void fixes() throws Exception {
+            Deck d = open();
+            File dir = getTargetContext().getFilesDir();
+            for (String s : new String[] { "nextboard.ai", "nextboard.key", "nextboard.key.new", "nextboard.versions" }) new File(dir, s).delete();
+            EditText app = on(() -> new EditText(me));
+            EditorInfo e = new EditorInfo();
+            on(() -> { app.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE); InputConnection c = app.onCreateInputConnection(e); Keys.start(me.ime, c, e, false); d.show(Deck.FIX); return 0; });
+            settle(); picture("fix-empty");
+            tap("Tidy"); settle(); check("an empty field", there("Nothing written here yet"));
+            String torn = "  su -c 'cat /data/adb/modules/one/module.prop | grep version;\n  ls /data/adb/modules | head -n 20'\n", whole = "su -c 'cat /data/adb/modules/one/module.prop | grep version; ls /data/adb/modules | head -n 20'";
+            on(() -> { app.setText(torn); app.setSelection(5); return 0; });
+            tap("Tidy"); settle();
+            check("Tidy: " + app.getText(), app.getText().toString().equals(whole)); picture("fix-tidy");
+            check("the second of two", there("2 / 2  ·  Tidy"));
+            tap("One version back"); settle(); check("the way back is the same letter for letter", app.getText().toString().equals(torn) && there("1 / 2  ·  Original"));
+            tap("One version on"); settle(); check("and on again", app.getText().toString().equals(whole));
+            tap("Tidy"); settle(); check("nothing more to do", there("Nothing to tidy here") && app.getText().toString().equals(whole));
+            tap("Fix"); settle(); check("without a key it says so", there("Fix and Cleaner need a key: in your root app NextBoard, Typing")); picture("fix-key");
+            on(() -> { app.setText("Buy bread   \n\n\n\nand milk, please. Rest"); app.setSelection(0, 24); return 0; });
+            tap("Tidy"); settle(); check("only what is selected: " + app.getText().toString().replace("\n", "|"), app.getText().toString().equals("Buy bread\n\nand milk, please. Rest"));
+
+            try (Fake_ ai = new Fake_()) {
+                write("nextboard.ai", "url=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1\nmodel=openai/gpt-oss-120b\nsay=no \\\\ or \\n formal words\n"); write("nextboard.key.new", "sk-test-123\n");
+                String was = "i has two file in /sdcard/Download", right = "I have two files in /sdcard/Download.";
+                on(() -> { app.setText(was); app.setSelection(3); d.show(-1); d.show(Deck.FIX); return 0; }); settle();
+                ai.says = "<text>\n" + right + "\n</text>"; ai.wait = 700;
+                tap("Fix"); wait("Stop"); check("it says that it works", there("Stop") && there("The AI is writing…")); picture("fix-works");
+                wait("2 / 2  ·  Fix"); settle();
+                check("Fix: " + app.getText(), app.getText().toString().equals(right)); picture("fix-done");
+                String q = ai.asked.get(0);
+                check("asked with the key, the model and the wishes", q.startsWith("POST /v1/chat/completions") && q.contains("Authorization: Bearer sk-test-123") && q.contains("openai\\/gpt-oss-120b") && q.contains(was.replace("/", "\\/")) && q.contains("no \\\\ or \\n formal words"));
+                check("the key is sealed now", !new File(dir, "nextboard.key.new").exists() && !new String(java.nio.file.Files.readAllBytes(new File(dir, "nextboard.key").toPath())).contains("sk-test"));
+                int before = ai.asked.size();
+                tap("One version back"); settle(); boolean first = app.getText().toString().equals(was);
+                tap("One version on"); settle(); check("back and on without asking again", first && app.getText().toString().equals(right) && ai.asked.size() == before);
+                ai.wait = 0; ai.says = "There are two files in /sdcard/Download.";
+                tap("Cleaner"); wait("3 / 3  ·  Cleaner"); settle(); check("Cleaner: " + app.getText(), app.getText().toString().equals(ai.says) && ai.asked.get(before).contains("cleaner"));
+                tap("Original"); settle(); check("the original with one tap", app.getText().toString().equals(was) && there("1 / 3  ·  Original"));
+                ai.says = "I have two files in Download."; tap("Fix"); wait("Look again: \u2068/sdcard/Download\u2069 is missing");
+                settle(); check("a path that is gone is said", there("Look again: \u2068/sdcard/Download\u2069 is missing")); picture("fix-gone");
+                check("a new one goes to the end, none is lost", new String(java.nio.file.Files.readAllBytes(new File(dir, "nextboard.versions").toPath())).split("\"how\"").length >= 5);
+                // what goes wrong leaves the text alone
+                String now = app.getText().toString();
+                ai.says = "Sure! Here is your corrected text, I hope that it helps you. ".repeat(5); tap("Fix"); wait("Not used: the AI wrote something else. Try again");
+                check("a talk is not used", there("Not used: the AI wrote something else. Try again") && app.getText().toString().equals(now));
+                for (Object[] w : new Object[][] { { 401, "The key is not accepted" }, { 403, "Refused. Maybe this AI is not offered in your country" }, { 404, "This model is not there any more" }, { 429, "The free limit is reached. Try again later" }, { 500, "The AI does not answer. Try again later" } }) {
+                    ai.code = (int) w[0]; tap("Fix"); wait((String) w[1]); check(w[0] + ": " + w[1], there((String) w[1]) && app.getText().toString().equals(now)); }
+                before = ai.asked.size(); ai.code = 400; tap("Fix"); wait("The AI does not answer. Try again later"); check("asked once more, plainly", ai.asked.size() == before + 2 && !ai.asked.get(before + 1).contains("temperature"));
+                ai.code = 200; ai.wait = 900; ai.says = "Something."; before = ai.asked.size();
+                tap("Fix"); wait("Stop"); tap("Stop"); SystemClock.sleep(1100); check("stopped: nothing changes", app.getText().toString().equals(now) && there("Fix") && !there("Stop"));
+                // the user goes on writing meanwhile
+                ai.says = "I have two files in the Download folder."; tap("Fix"); wait("Stop"); on(() -> { app.append(" Bye"); return 0; });
+                wait("Your text changed meanwhile. The answer is the last version"); check("what the user wrote meanwhile stays: " + app.getText(), app.getText().toString().equals(now + " Bye"));
+                for (int i = 0; i < 2 && !app.getText().toString().equals(ai.says); i++) { tap("One version on"); settle(); }
+                check("and the answer waits: " + app.getText(), app.getText().toString().equals(ai.says));
+                // where nothing may go out
+                before = ai.asked.size();
+                on(() -> { e.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD; d.show(-1); d.show(Deck.FIX); return 0; }); settle(); tap("Fix"); settle(); tap("Tidy"); settle();
+                check("not from a password field", there("This does not work in this field") && ai.asked.size() == before);
+                on(() -> { e.inputType = InputType.TYPE_CLASS_TEXT; e.imeOptions |= EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING; d.show(-1); d.show(Deck.FIX); return 0; }); settle(); tap("Fix"); settle();
+                check("not in private mode", there("In private mode nothing is sent") && ai.asked.size() == before);
+                on(() -> { app.setText("a quiet word   "); app.setSelection(0); return 0; }); tap("Tidy"); SystemClock.sleep(500); settle();
+                check("Tidy works there, and is not kept", app.getText().toString().equals("a quiet word") && !new String(java.nio.file.Files.readAllBytes(new File(dir, "nextboard.versions").toPath())).contains("quiet"));
+                on(() -> { e.imeOptions &= ~EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING; app.setText("word ".repeat(3000)); return 0; }); tap("Fix"); wait("Too long for the AI. Select a part of it");
+                check("too long", there("Too long for the AI. Select a part of it") && ai.asked.size() == before);
+            }
+            on(() -> { app.setText("no net"); return 0; }); tap("Fix"); wait("No internet"); check("no net", there("No internet"));
+
+            // out of the clips, without the mess, and the clip stays as it is
+            d.clips.update(-1, torn); settle(); on(() -> { app.setText(""); d.show(0); return 0; }); settle();
+            picture("fix-clip"); String card = shown(); say("the clip: " + card.replace("\n", "|"));
+            press(card, "Paste tidy"); settle();
+            check("a clip is pasted tidy: " + app.getText(), app.getText().toString().equals(whole) && torn.equals(one("SELECT text FROM clips WHERE text LIKE '%module.prop%'")));
+            on(() -> { d.show(Deck.ALL); return 0; }); settle(); picture("fix-first");
+            // what happened today is there after a new start too
+            check("kept: " + new File(dir, "nextboard.versions").length(), new Versions(new File(dir, "nextboard.versions")).find("i has two file in /sdcard/Download") != null);
+        }
         private void finds() throws Exception {
             Deck d = open();
             EditText app = on(() -> new EditText(me));

@@ -221,3 +221,48 @@ Dates and times in another language | Başka dilde tarih ve saat
 Off | Kapalı
 Auto | Otomatik
 Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | 30 Dec 2026 veya 5:30 PM yazın, harflerin üstünde klavyenizin öteki dilinde görünür, tarih o dilin takviminde de. Yazmak için dokunun. Burada bir dil seçilirse hep o dil olur.
+No internet | İnternet yok
+Too long for the AI. Select a part of it | Yapay zekâ için çok uzun. Bir bölümünü seçin
+The AI does not answer. Try again later | Yapay zekâ yanıt vermiyor. Sonra tekrar deneyin
+The key is not accepted | Anahtar kabul edilmedi
+This model is not there any more | Bu model artık yok
+The free limit is reached. Try again later | Ücretsiz sınıra ulaşıldı. Sonra tekrar deneyin
+Not used: the AI wrote something else. Try again | Kullanılmadı: yapay zekâ başka bir şey yazdı. Tekrar deneyin
+Paste tidy | Düzenli yapıştır
+Fix it | Metni düzelt
+Original | Özgün
+One version back | Bir sürüm geri
+One version on | Bir sürüm ileri
+Spaces and lines | Boşluklar ve satırlar
+Mistakes only | Yalnızca yanlışlar
+Clearer, ready to send | Daha açık, göndermeye hazır
+Yours | Sizinki
+Tidy | Topla
+Fix | Düzelt
+Cleaner | Daha açık
+Stop | Durdur
+The AI is writing… | Yapay zekâ yazıyor…
+The whole text, or what you selected | Metnin tamamı ya da seçtiğiniz yer
+This does not work in this field | Bu alanda çalışmıyor
+Nothing written here yet | Burada henüz bir şey yazılı değil
+Nothing to tidy here | Burada toplanacak bir şey yok
+In private mode nothing is sent | Gizli modda hiçbir şey gönderilmez
+Fix and Cleaner need a key: in your root app NextBoard, Typing | Düzelt ve Daha açık için anahtar gerekir: root uygulamanızda NextBoard, Yazma
+It was fine already | Zaten doğruydu
+Look again: %s is missing | Yeniden bakın: %s eksik
+Your text changed meanwhile. The answer is the last version | Metniniz bu arada değişti. Yanıt son sürüm oldu
+A page in the keyboard that puts your text right. Tidy only takes out stray spaces and broken lines and needs nothing. Fix and Cleaner ask an AI, with a key of your own. | Klavyede metninizi düzelten bir sayfa. Topla yalnızca fazla boşlukları ve kırık satırları giderir, hiçbir şey istemez. Düzelt ve Daha açık, kendi anahtarınızla bir yapay zekâya sorar.
+Other | Başka
+Key | Anahtar
+Address | Adres
+Model | Model
+Your wishes, if you have any | İstekleriniz, varsa
+For example: keep my style, not too formal | Örneğin: tarzım kalsın, çok resmî olmasın
+Remove the key | Anahtarı kaldır
+Free models there may learn from what you send. | Oradaki ücretsiz modeller gönderdiklerinizden öğrenebilir.
+Get a free key | Ücretsiz anahtar al
+Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Metniniz yalnızca bu adrese gider, o da Düzelt ya da Daha açık düğmesine dokunduğunuzda. Parola alanlarından ve gizli modda asla. Anahtar bu telefonda kalır ve hiçbir yedekte yer almaz.
+Saved. Type a new one to change it | Kayıtlı. Değiştirmek için yenisini yazın
+The address has to begin with https:// | Adres https:// ile başlamalı
+Saved | Kaydedildi
+Refused. Maybe this AI is not offered in your country | Reddedildi. Bu yapay zekâ ülkenizde sunulmuyor olabilir

@@ -221,3 +221,48 @@ Dates and times in another language | 用另一种语言写日期和时间
 Off | 关闭
 Auto | 自动
 Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | 输入 30 Dec 2026 或 5:30 PM，字母上方会显示键盘另一种语言的写法，日期也会换成该语言的历法。点一下即可写入。在这里选了语言，就总是用那一种。
+No internet | 没有网络
+Too long for the AI. Select a part of it | 对 AI 来说太长了。请选中一部分
+The AI does not answer. Try again later | AI 没有回应。请稍后再试
+The key is not accepted | 密钥无效
+This model is not there any more | 这个模型已经不存在
+The free limit is reached. Try again later | 免费额度已用完。请稍后再试
+Not used: the AI wrote something else. Try again | 未采用：AI 写了别的内容。请再试一次
+Paste tidy | 整理后粘贴
+Fix it | 修正文字
+Original | 原文
+One version back | 上一个版本
+One version on | 下一个版本
+Spaces and lines | 空格和换行
+Mistakes only | 只改错误
+Clearer, ready to send | 更清楚，可直接发送
+Yours | 您的
+Tidy | 整理
+Fix | 修正
+Cleaner | 更清楚
+Stop | 停止
+The AI is writing… | AI 正在写…
+The whole text, or what you selected | 整段文字，或您选中的部分
+This does not work in this field | 在这个输入框中不能用
+Nothing written here yet | 这里还没有文字
+Nothing to tidy here | 这里没有要整理的
+In private mode nothing is sent | 隐私模式下不会发送任何内容
+Fix and Cleaner need a key: in your root app NextBoard, Typing | “修正”和“更清楚”需要密钥：在 root 应用中打开 NextBoard，输入
+It was fine already | 本来就没有问题
+Look again: %s is missing | 请再看一下：缺少 %s
+Your text changed meanwhile. The answer is the last version | 您的文字在此期间变了。回答是最后一个版本
+A page in the keyboard that puts your text right. Tidy only takes out stray spaces and broken lines and needs nothing. Fix and Cleaner ask an AI, with a key of your own. | 键盘里的一个页面，帮您把文字弄好。“整理”只去掉多余的空格和断开的行，不需要任何东西。“修正”和“更清楚”用您自己的密钥询问 AI。
+Other | 其他
+Key | 密钥
+Address | 地址
+Model | 模型
+Your wishes, if you have any | 您的要求（可不填）
+For example: keep my style, not too formal | 例如：保留我的风格，不要太正式
+Remove the key | 删除密钥
+Free models there may learn from what you send. | 那里的免费模型可能会用您发送的内容学习。
+Get a free key | 获取免费密钥
+Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | 您的文字只会发送到这个地址，而且只在您点“修正”或“更清楚”时发送。密码框和隐私模式中绝不发送。密钥留在这部手机上，不在任何备份里。
+Saved. Type a new one to change it | 已保存。输入新的即可更换
+The address has to begin with https:// | 地址必须以 https:// 开头
+Saved | 已保存
+Refused. Maybe this AI is not offered in your country | 被拒绝。这个 AI 可能不在您所在的国家提供服务

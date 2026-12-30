@@ -1036,6 +1036,7 @@ final class Clips {
             button(buttons, Deck.say("Select", "انتخاب"), () -> { chosen = -1; picked = new LinkedHashSet<>(); pick(id); });
             // a locked one is not offered above the letters, so a word would do nothing
             if (picture == null && !locked) button(more, Deck.say("Short word", "کلمهٔ کوتاه"), () -> { long one = id; deck.show(-1); deck.editor.name(one, name == null ? "" : name); });
+            if (picture == null && s != null && (s.length() > 60 || s.indexOf('\n') >= 0)) button(more, Deck.say("Paste tidy", "چسباندن مرتب"), () -> { long one = id; chosen = -1; list.notifyDataSetChanged(); deck.work.execute(() -> { String now = Tidy.of(read(one)); deck.post(() -> write(now)); }); });
             button(more, locked ? Deck.say("Unlock", "باز کردن قفل") : Deck.say("Lock", "قفل"), () -> lock(id, !locked));
         }
         /** A link or a number of this clip, a tap writes only that. */

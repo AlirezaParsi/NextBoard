@@ -15,6 +15,11 @@ echo x > "$W/own/nextboard.tries"
 run font "$F"; is "a font with a hard name" "$? $(run get | tail -1) $(cmp "$F" "$W/own/nextboard.font" && echo same) $(ls "$W/own" | grep -c tries)" "0 font=it's \$HOME [a].ttf same 0"
 run font "$W/sd/Download/x.otf"; is "no font is refused, the old one stays" "$? $(run get | tail -1)" "2 font=it's \$HOME [a].ttf"
 run emoji "$W/sd/Download/e.ttf"; run font; is "back to the phone's, emoji stay" "$(run get | tr '\n' ' ')$(ls "$W/own" | tr '\n' ' ')" "greek=0 clips=100 shots=1 emoji=e.ttf nextboard.conf nextboard.emoji nextboard.emoji.name "
+# whom Fix it asks. The key is never shown, not in a report either, and is in no backup
+run ai https://a.example/v1 'm/1' 'it'\''s \\n $x \\\\' 'sk-1'; is "an AI and its key" "$? $(cat "$W/own/nextboard.key.new") $(run get | grep ^ai | tr '\n' ' ')" '0 sk-1 aiurl=https://a.example/v1 aimodel=m/1 aisay=it'\''s \\n $x \\\\ aikey=1 '
+echo sealed > "$W/own/nextboard.key"; run ai https://a.example/v1 m2 ''; is "without a key the old one stays" "$(cat "$W/own/nextboard.key" "$W/own/nextboard.key.new" | tr '\n' ' ') $(run get | grep -c -e sk-1 -e sealed)" "sealed sk-1 0"
+r=; for u in http://a.example/v1 '' https:// ; do run ai "$u" m '' k; r="$r$?"; done; run ai https://a.example/v1 '' '' k; is "nothing but https, and a model" "$r$? $(cat "$W/own/nextboard.key.new")" "2222 sk-1"
+run ai https://a.example/v1 m '' -; is "the key taken away" "$? $(run get | grep -c aikey) $(ls "$W/own" | grep -c key)" "0 0 0"; rm "$W/own/nextboard.ai"
 # a backup, and what comes back from it on another phone. The clips are made here, no real ones
 Y=/data/data/com.termux/files/usr/bin/python3; export NEXTBOARD_DEX=$PWD/out/deck.dex TMPDIR=$W
 phone() { rm -rf "$W/$1"; mkdir -p "$W/$1/files/nextboard.pictures" "$W/$1/databases"; export NEXTBOARD_DIR=$W/$1/files; $Y -I - "$W/$1" "${@:2}" <<'P'

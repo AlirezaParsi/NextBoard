@@ -1,6 +1,13 @@
 # NextBoard changelog
 
 ## v1.0.8
+### Fix it, a new page
+* **Tidy:** copied a command from Termux and it came with extra spaces and broken lines? One tap and it is whole again. No AI, nothing leaves your phone, and no letter is changed. For a copied text hold its clip and tap Paste tidy
+* **Fix:** an AI corrects the mistakes in what you wrote and adds nothing of its own
+* **Cleaner:** it writes your text clearer, ready to send
+* **Nothing gets lost:** go back and forth between all versions, or to the original with one tap
+* Fix and Cleaner need a key of your own, a free one is enough. Add it in the settings under Typing. Your text goes only to the AI you chose, and only when you tap one of the two
+
 ### Typing
 * **Dates and times in your other language:** type 30 Dec 2026 and ۹ دی ۱۴۰۵ stands above the letters, one tap writes it. The other way round too, and 5:30 PM is ۵:۳۰ عصر. It takes the languages of your keyboard, or always the one you choose in the settings
 

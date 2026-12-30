@@ -221,3 +221,48 @@ Dates and times in another language | Dates et heures dans une autre langue
 Off | Non
 Auto | Auto
 Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | Tapez 30 Dec 2026 ou 5:30 PM : cela apparaît au-dessus des lettres dans l’autre langue de votre clavier, la date aussi dans son calendrier. Touchez pour l’écrire. Si une langue est choisie ici, ce sera toujours celle-là.
+No internet | Pas d'internet
+Too long for the AI. Select a part of it | Trop long pour l'IA. Sélectionnez une partie
+The AI does not answer. Try again later | L'IA ne répond pas. Réessayez plus tard
+The key is not accepted | La clé n'est pas acceptée
+This model is not there any more | Ce modèle n'existe plus
+The free limit is reached. Try again later | La limite gratuite est atteinte. Réessayez plus tard
+Not used: the AI wrote something else. Try again | Non utilisé : l'IA a écrit autre chose. Réessayez
+Paste tidy | Coller au propre
+Fix it | Corriger le texte
+Original | Original
+One version back | Une version en arrière
+One version on | Une version en avant
+Spaces and lines | Espaces et lignes
+Mistakes only | Seulement les fautes
+Clearer, ready to send | Plus clair, prêt à envoyer
+Yours | Le vôtre
+Tidy | Ranger
+Fix | Corriger
+Cleaner | Plus clair
+Stop | Arrêter
+The AI is writing… | L'IA écrit…
+The whole text, or what you selected | Tout le texte, ou votre sélection
+This does not work in this field | Cela ne marche pas dans ce champ
+Nothing written here yet | Rien n'est encore écrit ici
+Nothing to tidy here | Rien à ranger ici
+In private mode nothing is sent | En mode privé, rien n'est envoyé
+Fix and Cleaner need a key: in your root app NextBoard, Typing | Corriger et Plus clair ont besoin d'une clé : dans votre appli root, NextBoard, Frappe
+It was fine already | C'était déjà bon
+Look again: %s is missing | Vérifiez : il manque %s
+Your text changed meanwhile. The answer is the last version | Votre texte a changé entre-temps. La réponse est la dernière version
+A page in the keyboard that puts your text right. Tidy only takes out stray spaces and broken lines and needs nothing. Fix and Cleaner ask an AI, with a key of your own. | Une page du clavier qui remet votre texte en ordre. Ranger enlève seulement les espaces en trop et les lignes coupées, sans rien demander. Corriger et Plus clair interrogent une IA, avec votre propre clé.
+Other | Autre
+Key | Clé
+Address | Adresse
+Model | Modèle
+Your wishes, if you have any | Vos souhaits, si vous en avez
+For example: keep my style, not too formal | Par exemple : gardez mon style, pas trop formel
+Remove the key | Supprimer la clé
+Free models there may learn from what you send. | Les modèles gratuits y apprennent peut-être de ce que vous envoyez.
+Get a free key | Obtenir une clé gratuite
+Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Votre texte va à cette adresse et nulle part ailleurs, seulement quand vous touchez Corriger ou Plus clair. Jamais depuis un champ de mot de passe ni en mode privé. La clé reste sur ce téléphone et n'est dans aucune sauvegarde.
+Saved. Type a new one to change it | Enregistrée. Saisissez-en une nouvelle pour la changer
+The address has to begin with https:// | L'adresse doit commencer par https://
+Saved | Enregistré
+Refused. Maybe this AI is not offered in your country | Refusé. Cette IA n'est peut-être pas proposée dans votre pays

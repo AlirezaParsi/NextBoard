@@ -221,3 +221,48 @@ Dates and times in another language | Tanggal dan jam dalam bahasa lain
 Off | Mati
 Auto | Otomatis
 Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | Ketik 30 Dec 2026 atau 5:30 PM, lalu muncul di atas huruf dalam bahasa lain di keyboard Anda, tanggal juga dalam kalendernya. Ketuk untuk menulisnya. Jika bahasa dipilih di sini, selalu bahasa itu.
+No internet | Tidak ada internet
+Too long for the AI. Select a part of it | Terlalu panjang untuk AI. Pilih sebagian
+The AI does not answer. Try again later | AI tidak menjawab. Coba lagi nanti
+The key is not accepted | Kunci tidak diterima
+This model is not there any more | Model ini sudah tidak ada
+The free limit is reached. Try again later | Batas gratis sudah habis. Coba lagi nanti
+Not used: the AI wrote something else. Try again | Tidak dipakai: AI menulis hal lain. Coba lagi
+Paste tidy | Tempel rapi
+Fix it | Perbaiki teks
+Original | Asli
+One version back | Satu versi mundur
+One version on | Satu versi maju
+Spaces and lines | Spasi dan baris
+Mistakes only | Hanya kesalahan
+Clearer, ready to send | Lebih jelas, siap dikirim
+Yours | Milik Anda
+Tidy | Rapikan
+Fix | Perbaiki
+Cleaner | Lebih jelas
+Stop | Berhenti
+The AI is writing… | AI sedang menulis…
+The whole text, or what you selected | Seluruh teks, atau yang Anda pilih
+This does not work in this field | Ini tidak bisa di kolom ini
+Nothing written here yet | Belum ada tulisan di sini
+Nothing to tidy here | Tidak ada yang perlu dirapikan
+In private mode nothing is sent | Dalam mode privat tidak ada yang dikirim
+Fix and Cleaner need a key: in your root app NextBoard, Typing | Perbaiki dan Lebih jelas perlu kunci: di aplikasi root Anda, NextBoard, Mengetik
+It was fine already | Sudah benar dari awal
+Look again: %s is missing | Periksa lagi: %s hilang
+Your text changed meanwhile. The answer is the last version | Teks Anda berubah sementara itu. Jawabannya menjadi versi terakhir
+A page in the keyboard that puts your text right. Tidy only takes out stray spaces and broken lines and needs nothing. Fix and Cleaner ask an AI, with a key of your own. | Halaman di keyboard yang membetulkan teks Anda. Rapikan hanya membuang spasi berlebih dan baris terputus, tanpa perlu apa pun. Perbaiki dan Lebih jelas bertanya kepada AI, dengan kunci Anda sendiri.
+Other | Lainnya
+Key | Kunci
+Address | Alamat
+Model | Model
+Your wishes, if you have any | Keinginan Anda, kalau ada
+For example: keep my style, not too formal | Misalnya: pertahankan gaya saya, jangan terlalu formal
+Remove the key | Hapus kunci
+Free models there may learn from what you send. | Model gratis di sana mungkin belajar dari yang Anda kirim.
+Get a free key | Dapatkan kunci gratis
+Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Teks Anda hanya dikirim ke alamat ini, dan hanya saat Anda mengetuk Perbaiki atau Lebih jelas. Tidak pernah dari kolom sandi atau dalam mode privat. Kunci tetap di ponsel ini dan tidak ada di cadangan mana pun.
+Saved. Type a new one to change it | Tersimpan. Ketik yang baru untuk menggantinya
+The address has to begin with https:// | Alamat harus diawali https://
+Saved | Tersimpan
+Refused. Maybe this AI is not offered in your country | Ditolak. Mungkin AI ini tidak tersedia di negara Anda
