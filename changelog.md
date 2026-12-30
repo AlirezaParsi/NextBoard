@@ -11,7 +11,7 @@
 * Fix and Cleaner need a key of your own, a free one is enough. Add it in the settings under Typing: Groq, Gemini, OpenRouter, OpenAI and Claude are one tap away, and any other AI works by its address. Save as many as you like, each keeps its own key and model, and one tap changes to another, in the settings or right on the page. Your text goes only to the AI you chose, and only when you tap one of the two
 
 ### Typing
-* **Dates and times in your other language:** type 30 Dec 2026 and ۹ دی ۱۴۰۵ stands above the letters, one tap writes it. The other way round too, and 5:30 PM is ۵:۳۰ عصر. It takes the languages of your keyboard, or always the one you choose in the settings
+* **Dates and times in your other language:** type 30 Dec 2026 and ‏۹ دی ۱۴۰۵ stands above the letters, one tap writes it. The other way round too, and 5:30 PM is ‏۵:۳۰ عصر. It takes the languages of your keyboard, or always the one you choose in the settings
 
 ### Clipboard
 * **Short words are safe:** clean up All as you like, clips with a short word stay behind the tag. Delete them there when you no longer need them

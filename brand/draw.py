@@ -96,6 +96,9 @@ def themes():
     return svg(2460, round(306 * k), f'<clipPath id="all"><rect width="2460" height="{round(306 * k)}" rx="56"/></clipPath><g clip-path="url(#all)">{columns}</g>')
 
 
+# in the readme the banner stands with them, so it has their round corners there
+top = banner.replace('viewBox="0 0 1024 500">', 'viewBox="0 0 1024 500"><clipPath id="all"><rect width="1024" height="500" rx="23"/></clipPath><g clip-path="url(#all)">').replace(
+    '</svg>', '</g><rect x="0.5" y="0.5" width="1023" height="499" rx="22.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.1"/></svg>')
 pages = sys.argv[2] if len(sys.argv) > 2 else None
 shows = {} if not pages else {
     'clipboard': show(INK, ['What you copy', 'stays'], page('clipboard', 330)),
@@ -113,5 +116,5 @@ os.makedirs(f'{art}/show', exist_ok=True)
 with tempfile.TemporaryDirectory() as t:
     with open(f'{t}/fonts.conf', 'w') as f: f.write(f'<fontconfig><dir>{fonts}</dir><dir>/system/fonts</dir><cachedir>{t}</cachedir></fontconfig>')
     # the readme has the banner larger than the module does
-    for name, zoom, text in (('logo', 1, logo), ('banner', 1, banner), ('show/banner', 2, banner), *((f'show/{k}', 1, v) for k, v in shows.items())):
+    for name, zoom, text in (('logo', 1, logo), ('banner', 1, banner), ('show/banner', 2, top), *((f'show/{k}', 1, v) for k, v in shows.items())):
         subprocess.run(['rsvg-convert', '--unlimited', '-z', str(zoom), '-o', f'{art}/{name}.png'], input=text.encode(), check=True, env={**os.environ, 'FONTCONFIG_FILE': f'{t}/fonts.conf'})
