@@ -214,3 +214,10 @@ Source | Kaynak kod
 Free and open source | Ücretsiz ve açık kaynak
 Report a problem | Sorun bildir
 Write a report under Backup first, and add it | Önce Yedek bölümünde rapor yazın ve ekleyin
+Deleted. Short words are kept | Silindi. Kısa sözcükler kalır
+Remove doubles | Yinelenenleri kaldır
+When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | İki klip yalnızca boşluklarda veya boş satırlarda farklıysa eski olan gider. Sabitlenen, kilitli ve kısa sözcüğü olan klipler kalır
+Dates and times in another language | Başka dilde tarih ve saat
+Off | Kapalı
+Auto | Otomatik
+Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | 30 Dec 2026 veya 5:30 PM yazın, harflerin üstünde klavyenizin öteki dilinde görünür, tarih o dilin takviminde de. Yazmak için dokunun. Burada bir dil seçilirse hep o dil olur.

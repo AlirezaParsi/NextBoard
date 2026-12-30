@@ -39,7 +39,7 @@ The last one puts the panel from `out/` into Gboard, waits for a moment when nob
 
 * `java/`: the panel. `Start` finds Gboard's keyboard, `Gboard` is all we know of its window, `Deck` holds the pages, `Keys`, `Clips`, `Editor`, `Symbols`, `Styles`, `Emoji` and `Terminal` (suggestions in Termux) do the work, `Strip` is the row of what was found, `Sign` puts a sign in the middle by what is seen of it, `Back` is Android's Back in them, `Fonts` puts in own letters and emoji, `Settings` reads what the page wrote.
   For the page `Scan`: `Google` calls the readers in Play services, `Camera` is the camera's picture, `Root` asks the root half, and `See` is the answer. It runs as root, like `Backup`, which the settings page starts.
-  `Sum` works out what stands before the cursor, `Result` shows it in the toolbar, and `Calc` is the page. `Again` types the last words again in another language. `Parts` finds links and numbers in clips, `Lock` asks for the fingerprint.
+  `Sum` works out what stands before the cursor, `Result` shows it in the toolbar, and `Calc` is the page. `Moment` writes a date or a time in another language. `Again` types the last words again in another language. `Parts` finds links and numbers in clips, `Lock` asks for the fingerprint.
 * `zygisk/`: the small part that loads the panel into Gboard, in Rust.
 * `symbols/groups.txt`: the groups of symbols, for the panel and the settings page. `symbols/fonts.txt`: the styles of the Fonts tab.
 * `lang/`: the languages, a file for each. A new one: `python3 lang/make.py new` lists all texts, put them into `lang/<code>.txt` as "English | your text" and build. The build stops when a text is missing.

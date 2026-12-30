@@ -122,6 +122,7 @@ powers, π and sin too.
 | Only the link or the number out of a message | No | One tap |
 | A short word for a long text | In its personal dictionary | Yes, for any clip |
 | Clips behind your fingerprint | No | Yes |
+| 30 Dec 2026 as ۹ دی ۱۴۰۵, and back | No | One tap, also times and other languages |
 | Words typed in the wrong language | Delete and type again | One tap types them again |
 | Ctrl, Alt, Esc, Tab, F1 to F12 | No | One tap away |
 | QR codes and barcodes | No | From the camera, a picture or the screen |

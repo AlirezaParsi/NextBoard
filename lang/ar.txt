@@ -214,3 +214,10 @@ Source | الكود المصدري
 Free and open source | مجاني ومفتوح المصدر
 Report a problem | الإبلاغ عن مشكلة
 Write a report under Backup first, and add it | اكتب أولًا تقريرًا في صفحة «احتياطي» وأرفقه
+Deleted. Short words are kept | تم الحذف. الكلمات المختصرة باقية
+Remove doubles | حذف المكرر
+When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | عندما لا يختلف نصان إلا بالمسافات أو الأسطر الفارغة يُحذف الأقدم. تبقى المثبتة والمقفلة وذات الكلمة المختصرة
+Dates and times in another language | التاريخ والوقت بلغة أخرى
+Off | إيقاف
+Auto | تلقائي
+Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | اكتب 30 Dec 2026 أو 5:30 PM ليظهر فوق الحروف باللغة الأخرى في لوحة مفاتيحك، والتاريخ بتقويمها أيضًا. اضغط لكتابته. إذا اخترت لغة هنا فستكون هي دائمًا.

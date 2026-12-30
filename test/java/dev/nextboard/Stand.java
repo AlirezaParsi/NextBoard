@@ -898,6 +898,54 @@ public class Stand extends Activity {
             check("a limit does not take a clip with a word", "1".equals(one("SELECT count(*) FROM clips WHERE name='addr'")));
             new File(getTargetContext().getFilesDir(), "nextboard.conf").delete();
 
+            // deleted in the list it stays with the short words, and there it goes for good
+            String off = "SELECT off || pin FROM clips WHERE name='addr'";
+            d.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("DELETE FROM clips WHERE name IS NULL"); } }).get();
+            d.clips.update(-1, "milk"); d.clips.update(-1, "bread"); settle(); on(() -> { d.show(0); return 0; }); settle();
+            press("milk", "Pin");
+            press("bread", "Select"); View bar = (View) on(() -> find(d, "End selecting")).getParent(); on(() -> find(bar, "All").performClick()); settle(); check("all of them, without the pinned one: " + d.clips.count(), d.clips.count() == 2);
+            tap("Delete"); tap("Delete?"); settle();
+            check("the list is empty but for the pin: " + shown() + " " + kinds(), shown().equals("milk") && kinds().endsWith("Short words") && on(() -> find(d, "Deleted. Short words are kept")) != null);
+            picture("finds-kept");
+            tap("Short words"); check("it is still there: " + shown(), shown().equals(home)); tap("All");
+            tap("Undo"); settle(); check("Undo brings it back into the list: " + shown(), shown().contains(home) && shown().contains("bread") && "00".equals(one(off)));
+            press(home, "Pin"); press(home, "Delete"); settle(); check("pinned and with a word: off the list", !shown().contains(home) && "10".equals(one(off)));
+            on(() -> { d.clips.find("Blue"); return 0; }); settle(); check("nor does a search in the list find it", !shown().contains(home)); on(() -> { d.clips.find(""); return 0; }); settle();
+            tap("Undo"); settle(); check("back with its pin", shown().contains(home) && "01".equals(one(off)));
+            press(home, "Unpin"); press(home, "Delete"); settle(); d.clips.update(-1, home); settle(); check("copied again it is in the list again: " + one(off), shown().contains(home) && "00".equals(one(off)));
+            press(home, "Delete"); settle(); tap("Short words"); press(home, "Delete"); settle(); check("deleted there it is gone", one(off) == null && !kinds().contains("Short words"));
+            // meanwhile the database gives its number to another one
+            d.clips.update(-1, "copied meanwhile"); settle(); tap("Undo"); settle(); check("Undo after something new was copied: " + shown(), shown().contains("copied meanwhile") && "1".equals(one("SELECT count(*) FROM clips WHERE name='addr'")));
+            press("milk", "Unpin"); press("milk", "Delete"); press("copied meanwhile", "Delete"); press("bread", "Delete"); settle();
+
+            // doubles
+            java.io.File conf = new File(getTargetContext().getFilesDir(), "nextboard.conf");
+            String count = "SELECT count(*) FROM clips WHERE text LIKE '%one%two%'";
+            copyPicture("hills.png", true); SystemClock.sleep(500);
+            d.clips.update(-1, "one two"); SystemClock.sleep(20); d.clips.update(-1, " one  two\n"); SystemClock.sleep(20); d.clips.update(-1, "x one two"); settle(); check("off: doubles stay", "3".equals(one(count)));
+            java.nio.file.Files.write(conf.toPath(), "twins=1\n".getBytes());
+            on(() -> { d.show(-1); d.show(0); return 0; }); settle(); settle();
+            check("on: the older one goes the next time the page opens: " + shown(), "2".equals(one(count)) && "0".equals(one("SELECT count(*) FROM clips WHERE text='one two'")));
+            d.clips.update(-1, "one two\r\n"); settle(); check("and at once with a new one", "2".equals(one(count)) && "1".equals(one("SELECT count(*) FROM clips WHERE text LIKE 'one two%'")));
+            press("one two", "Pin"); d.clips.update(-1, "one two "); d.clips.update(-1, "\u200b"); settle(); check("a pinned one is left alone, and so are pictures", "3".equals(one(count)) && "1".equals(one("SELECT count(*) FROM clips WHERE size=0")));
+            conf.delete(); d.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("DELETE FROM clips WHERE name IS NULL"); } }).get();
+
+            // a date and a time in the other language
+            Result.languages = List.of(Moment.language("en-US"), Moment.language("fa-IR"));
+            on(() -> { d.show(-1); app.setText("On 30 Dec 2026"); app.setSelection(14); r.typed(); return 0; }); SystemClock.sleep(600);
+            check("a date is offered, also in numbers", r.has() && "۹ دی ۱۴۰۵".contentEquals(((TextView) r.getChildAt(0)).getText()) && "۱۴۰۵/۱۰/۹".contentEquals(((TextView) r.getChildAt(1)).getText()));
+            picture("finds-date");
+            on(() -> ((TextView) r.getChildAt(0)).performClick()); settle(); check("and written: " + app.getText(), app.getText().toString().equals("On \u200f۹ دی ۱۴۰۵"));
+            on(() -> { app.setText("at 5:30 PM "); app.setSelection(11); r.typed(); return 0; }); SystemClock.sleep(400); picture("finds-time");
+            on(() -> ((TextView) r.getChildAt(1)).performClick()); settle(); check("a time, the second way: " + app.getText(), app.getText().toString().equals("at ۱۷:۳۰ "));
+            on(() -> { app.setText("30 Dec"); app.setSelection(6); r.typed(); return 0; }); SystemClock.sleep(400); check("one way, one button", r.has() && r.getChildAt(1).getVisibility() != View.VISIBLE);
+            on(() -> { app.setText("2*3"); app.setSelection(3); r.typed(); return 0; }); SystemClock.sleep(400); check("a sum has both again", "6".contentEquals(((TextView) r.getChildAt(0)).getText()) && r.getChildAt(1).getVisibility() == View.VISIBLE);
+            java.nio.file.Files.write(conf.toPath(), "dates=0\n".getBytes());
+            on(() -> { app.setText("30 Dec 2026"); app.setSelection(11); r.typed(); return 0; }); SystemClock.sleep(400); check("off: nothing", !r.has());
+            java.nio.file.Files.write(conf.toPath(), "dates=5\n".getBytes());
+            on(() -> { r.typed(); return 0; }); SystemClock.sleep(400); check("always German", r.has() && "30. Dezember 2026".contentEquals(((TextView) r.getChildAt(0)).getText()));
+            conf.delete();
+
             // locked
             boolean[] user = { false }; int[] asked = { 0 };
             d.clips.lock.proved = () -> user[0]; d.clips.lock.ask = () -> asked[0]++; d.clips.lock.possible = () -> false;
@@ -918,7 +966,7 @@ public class Stand extends Activity {
             user[0] = true; tab("Locked"); settle(); press("my secret 7788", "Unlock"); check("unlocked it is with the others: " + kinds(), shown().contains("secret") && !kinds().contains("Locked"));
 
             // what an older version saved
-            check("the lists need no table", !one("SELECT group_concat(detail) FROM (SELECT 1)", "EXPLAIN QUERY PLAN SELECT _id, head, size, time, pin, name FROM clips WHERE lock=0 ORDER BY pin DESC, time DESC").contains("TEMP B-TREE"));
+            check("the lists need no table", !one("SELECT group_concat(detail) FROM (SELECT 1)", "EXPLAIN QUERY PLAN SELECT _id, head, size, time, pin, name FROM clips WHERE lock=0 AND off=0 ORDER BY pin DESC, time DESC").contains("TEMP B-TREE"));
             // the real one, without the finger: it may only say no or, right after the phone was unlocked, yes
             Lock real = new Lock(me.ime);
             long t = SystemClock.uptimeMillis(); boolean yes = d.work.submit(() -> real.proved.getAsBoolean()).get();

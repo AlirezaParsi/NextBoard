@@ -1,5 +1,15 @@
 # NextBoard changelog
 
+## v1.0.8
+### Typing
+* **Dates and times in your other language:** type 30 Dec 2026 and ۹ دی ۱۴۰۵ stands above the letters, one tap writes it. The other way round too, and 5:30 PM is ۵:۳۰ عصر. It takes the languages of your keyboard, or always the one you choose in the settings
+
+### Clipboard
+* **Short words are safe:** clean up All as you like, clips with a short word stay behind the tag. Delete them there when you no longer need them
+* **Remove doubles:** when two clips differ only in spaces or empty lines, the older one goes. Turn it on in the settings
+### Fixed
+* Undo could not bring back the newest clip when something else was copied right after it was deleted
+
 ## v1.0.7
 ### Clipboard
 * **Only the link:** links, numbers and emails have a button on their clip. One tap pastes just that

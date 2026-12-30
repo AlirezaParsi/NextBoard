@@ -214,3 +214,10 @@ Source | Código-fonte
 Free and open source | Gratuito e de código aberto
 Report a problem | Relatar um problema
 Write a report under Backup first, and add it | Primeiro escreva um relatório em Backup e anexe
+Deleted. Short words are kept | Apagado. As palavras curtas ficam
+Remove doubles | Remover repetidos
+When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | Quando dois clipes só diferem em espaços ou linhas vazias, o mais antigo sai. Os fixados, os bloqueados e os que têm palavra curta ficam
+Dates and times in another language | Datas e horas em outro idioma
+Off | Não
+Auto | Auto
+Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | Digite 30 Dec 2026 ou 5:30 PM e aparece acima das letras no outro idioma do seu teclado, a data também no calendário dele. Toque para escrever. Com um idioma escolhido aqui, é sempre esse.

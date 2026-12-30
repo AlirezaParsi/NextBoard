@@ -214,3 +214,10 @@ Source | Исходный код
 Free and open source | Бесплатно и с открытым кодом
 Report a problem | Сообщить о проблеме
 Write a report under Backup first, and add it | Сначала запишите отчёт в разделе «Копия» и приложите его
+Deleted. Short words are kept | Удалено. Короткие слова остаются
+Remove doubles | Убирать повторы
+When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | Если два клипа отличаются только пробелами или пустыми строками, старый удаляется. Закреплённые, закрытые и с коротким словом остаются
+Dates and times in another language | Дата и время на другом языке
+Off | Выкл.
+Auto | Авто
+Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | Наберите 30 Dec 2026 или 5:30 PM, и над буквами появится то же на другом языке вашей клавиатуры, дата и по его календарю. Нажмите, чтобы вставить. Если язык выбран здесь, это всегда он.

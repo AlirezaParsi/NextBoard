@@ -10,7 +10,7 @@ for l in ${L:-en fa}; do for p in clips typing symbols look backup about; do web
 W=2.4
 web --es lang en --es page typing --es js "ctrla=[...document.querySelectorAll('#page-typing .row')].find(x=>x.innerText.includes('Ctrl+A'));ctrla.click();scrollTo(0,9999)"; $K shot $O/en-ask.png
 tap() { echo "[...document.querySelectorAll('button')].find(x=>x.innerText.startsWith('$1')).click();"; }
-web --es lang en --es page typing --es js "$(tap '7 days')$(tap Calculator)$(tap Ctrl+A)$(tap 'Turn it on')"
+web --es lang en --es page typing --es js "$(tap '7 days')$(tap 'Remove doubles')$(tap Deutsch)$(tap Calculator)$(tap Ctrl+A)$(tap 'Turn it on')"
 web --es lang en --es page backup --es js "i=document.querySelector('#page-backup input');i.value='it\\'s \$x';$(tap 'Save to')"
 # what comes of it stands below the button and above the tabs, and nothing jumps
 seen() { echo "setTimeout(()=>{const e=[...document.querySelectorAll('.say')].find(x=>!x.hidden).getBoundingClientRect(),r=$2.getBoundingClientRect(),n=document.querySelector('nav').getBoundingClientRect();run('seen $1 '+(e.top>=r.bottom&&e.bottom<=n.top))},900)"; }
@@ -21,7 +21,7 @@ web --es lang en --es page backup --es js "r=document.querySelectorAll('#page-ba
 web --es lang en --es page look --es js "document.querySelector('#about').click();$(tap Channel)"
 logcat -d -v raw -T "$T0" -s nbfield:I chromium:E | sed "s|sh /data/adb/modules/nextboard/settings.sh||" > $O/asked.txt; chmod 666 $O/*
 asked() { grep -qF -e "$2" $O/asked.txt && echo "good $1" || { echo "BAD  $1"; grep "root:" $O/asked.txt | grep -vE " (get|files|saved)$"; }; }
-asked "switches keep the rest, Ctrl+A after the warning" "set clips=100 days=7 paste=0 term=0 mic=0 ctrla=1 enter=0 left=0 shots=1 calc=0 again=1 code=1"
+asked "switches keep the rest, Ctrl+A after the warning" "set clips=100 days=7 paste=0 term=0 mic=0 ctrla=1 enter=0 left=0 shots=1 calc=0 again=1 twins=1 dates=5 code=1"
 asked "tabs that were off stay off" "greek=0"
 asked "a password with quotes" "save 'it'\\''s \$x'"
 asked "bring one back with a password" "load '/data/media/0/Download/NextBoard backup 2026-12-28 18.30.locked' 0 'wrong'"

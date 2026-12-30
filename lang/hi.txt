@@ -214,3 +214,10 @@ Source | सोर्स कोड
 Free and open source | मुफ़्त और ओपन सोर्स
 Report a problem | समस्या बताएँ
 Write a report under Backup first, and add it | पहले बैकअप में रिपोर्ट लिखें और उसे साथ लगाएँ
+Deleted. Short words are kept | मिटा दिया। छोटे शब्द बने रहेंगे
+Remove doubles | दोहराव हटाएँ
+When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | जब दो क्लिप में सिर्फ़ ख़ाली जगह या ख़ाली पंक्तियों का फ़र्क़ हो, तो पुराना हट जाता है। पिन किए, लॉक किए और छोटे शब्द वाले क्लिप बने रहते हैं
+Dates and times in another language | तारीख़ और समय दूसरी भाषा में
+Off | बंद
+Auto | अपने आप
+Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | 30 Dec 2026 या 5:30 PM लिखें, और वह अक्षरों के ऊपर आपके कीबोर्ड की दूसरी भाषा में दिखेगा, तारीख़ उसके कैलेंडर में भी। लिखने के लिए उस पर टैप करें। यहाँ कोई भाषा चुनने पर हमेशा वही होगी।

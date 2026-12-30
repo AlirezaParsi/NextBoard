@@ -27,6 +27,7 @@ h1 { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 24px; 
 h1 img { width: 32px; height: 32px; }
 h2 { margin: 24px 4px 8px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--second); }
 .note { margin: 8px 4px 0; font-size: 14px; line-height: 20px; color: var(--third); }
+.note + .card { margin-top: 20px; }
 /* below the card that was tapped; when that is out of view, above the switch between the pages */
 .say { position: sticky; bottom: calc(var(--bottom) + 88px); display: flex; gap: 12px; margin: 8px 0 0; padding: 12px 16px; border-radius: 16px; background: var(--key); overflow-wrap: anywhere; }
 header + .say { margin: 0 0 16px; }
@@ -178,7 +179,7 @@ const note = (page, text) => pages[page].append(make('p', 'note', text));
 const row = (role, name, more, end) => { const w = make('span', 'words', name), b = make('button', 'row', w, make('span', end)); if (more) w.append(more.nodeType ? more : make('small', '', more)); b.setAttribute('role', role); return b; };
 
 // ---- what is set, all of it in one file
-const v = { clips: 0, days: 0, paste: 0, term: 0, mic: 0, ctrla: 0, enter: 0, left: 0, shots: 0, calc: 1, again: 1 };
+const v = { clips: 0, days: 0, paste: 0, term: 0, mic: 0, ctrla: 0, enter: 0, left: 0, shots: 0, calc: 1, again: 1, twins: 0, dates: 1 };
 const on = Object.fromEntries(GROUPS.map(g => [g.id, true]));
 const follow = []; // everything that shows a setting
 let ready = false, last = Promise.resolve();
@@ -199,8 +200,8 @@ board('clips', () => {
   return [make('div', 'clips', clip(say('Meet at 18:30 by the blue door', 'ساعت ۱۸:۳۰ جلوی درِ آبی')), clip('git log --oneline'), ...v.shots ? [shot] : [])];
 });
 head('clips', say('How many clips to keep', 'چند کلیپ بماند'));
-const pick = (id, name, list) => {
-  const box = card('clips', name);
+const pick = (id, name, list, page = 'clips') => {
+  const box = card(page, name);
   box.setAttribute('role', 'radiogroup');
   for (const [n, text] of list) {
     const b = make('button', 'chip', text);
@@ -215,6 +216,7 @@ note('clips', say('With a limit, the oldest go when you copy something new.', '�
 head('clips', say('How long to keep them', 'چه مدت بمانند'));
 pick('days', 'chips four', [[0, say('Always', 'همیشه')], [1, say('1 day', '۱ روز')], [7, say('7 days', '۷ روز')], [30, say('30 days', '۳۰ روز')]]);
 note('clips', say('Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay.', 'قدیمی‌ترها دفعهٔ بعد که کلیپ‌بورد را باز کنید پاک شده‌اند. کلیپ‌های سنجاق‌شده، قفل‌شده و آن‌هایی که کلمهٔ کوتاه دارند همیشه می‌مانند.'));
+toggle(card('clips'), 'twins', say('Remove doubles', 'تکراری‌ها پاک شوند'), say('When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay', 'وقتی فرق دو کلیپ فقط فاصله یا خط خالی است، قدیمی‌تر پاک می‌شود. کلیپ‌های سنجاق‌شده، قفل‌شده و دارای کلمهٔ کوتاه می‌مانند'));
 head('clips', say('Screenshots', 'اسکرین‌شات‌ها'));
 toggle(card('clips'), 'shots', say('Keep screenshots too', 'اسکرین‌شات‌ها هم بمانند'), say('Each new one, right away. Gboard needs to see your pictures for it', 'هر کدام تازه بگیرید، همان لحظه. برای این کار جی‌بورد باید عکس‌هایتان را ببیند'));
 head('clips', say('When you tap a clip', 'وقتی روی یک کلیپ می‌زنید'));
@@ -234,6 +236,10 @@ const every = card('typing');
 toggle(every, 'calc', say('Calculator', 'ماشین‌حساب'), say('Type a sum and its result stands above the letters, alone and with the sum. Tap one to write it', 'یک حساب بنویسید تا جوابش بالای حروف بیاید، تنها و همراه خود حساب. روی هر کدام بزنید تا نوشته شود'));
 toggle(every, 'again', say('Typed in the wrong language', 'نوشته با زبان اشتباه'), say('Change the language right after, and one tap types the last words again with the right letters', 'بلافاصله زبان را عوض کنید تا با یک ضربه کلمه‌های آخر دوباره با حروف درست نوشته شود'));
 toggle(every, 'left', say('ABC on the left', 'دکمهٔ ABC سمت چپ'), say('The way back to the letters, for the left hand', 'برگشت به حروف، برای کسانی که با دست چپ تایپ می‌کنند'));
+head('typing', say('Dates and times in another language', 'تاریخ و ساعت به زبان دیگر'));
+// from 2 on as in Moment.java
+pick('dates', 'chips', [[0, say('Off', 'خاموش')], [1, say('Auto', 'خودکار')], ...'English,فارسی,العربية,Deutsch,Español,Français,हिन्दी,Indonesia,Português,Русский,Türkçe,中文'.split(',').map((l, i) => [i + 2, l])], 'typing');
+note('typing', say('Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one.', '۹ دی ۱۴۰۵ یا ۵:۳۰ عصر را بنویسید تا بالای حروف به زبان دیگر کیبوردتان بیاید، تاریخ با تقویم همان زبان. روی آن بزنید تا نوشته شود. اگر اینجا زبانی انتخاب کنید، همیشه به همان زبان می‌آید.'));
 head('typing', say('In Termux', 'در ترموکس'));
 choose(card('typing'), 'term', [
   [say('Only letters', 'فقط حروف'), say('As Gboard does it by itself', 'همان‌طور که خود جی‌بورد هست')],

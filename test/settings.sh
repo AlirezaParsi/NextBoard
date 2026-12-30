@@ -61,9 +61,20 @@ if len(sys.argv) > 2:
 else: print(' '.join('%s,%s,%d' % (t, n or '', l) for t, n, l in d.execute('SELECT text, name, lock FROM clips ORDER BY time, _id')))
 P
 }
+off() { $Y -I - "$NEXTBOARD_DIR" "$@" <<'P'
+import sqlite3, sys
+d = sqlite3.connect(sys.argv[1][:-6] + '/databases/nextboard.db')
+if len(sys.argv) > 2: d.execute('ALTER TABLE clips ADD COLUMN off INTEGER NOT NULL DEFAULT 0'); d.execute('UPDATE clips SET off=1 WHERE text=?', (sys.argv[2],)); d.commit()
+else: print(' '.join('%s,%d' % x for x in d.execute('SELECT text, off FROM clips ORDER BY time, _id')))
+P
+}
 cp "$Z" "$W/z.zip"; phone words home bank plain; more home,addr,0 bank,,1; o=$(run save); N="$W/sd/Download/NextBoard${o#* NextBoard}"
 phone older x; run load "$N" 0 >/dev/null; is "words and locks come too, also where there were none" "$? $(more | sed 's/x,,0 //')" "0 home,addr,0 bank,,1 plain,,0"
 phone taken work; more work,addr,0; run load "$N" 0 >/dev/null; is "a word that is used stays where it is" "$(more | tr ' ' '\n' | sort | tr '\n' ' ')" "bank,,1 home,,0 plain,,0 work,addr,0 "
+cp "$N" "$W/n.zip"; phone cleaned home bank; more home,addr,0; off home; o=$(run save); N="$W/sd/Download/NextBoard${o#* NextBoard}"
+phone fresh x; run load "$N" 0 >/dev/null; is "off the list there, off the list here" "$? $(off | sed 's/x,0 //')" "0 home,1 bank,0"
+phone used work; more work,addr,0; run load "$N" 0 >/dev/null; is "without its word it is in the list" "$(off | tr ' ' '\n' | sort | tr '\n' ' ')" "bank,0 home,0 work,0 "
+phone taken work; more work,addr,0; run load "$W/n.zip" 0 >/dev/null
 run load "$W/z.zip" 0 >/dev/null; is "an older backup fits too" "$? $(more | grep -c one,,0)" "0 1"
 $Y -I - "$W" <<'P'
 import sqlite3, sys, zipfile
