@@ -242,6 +242,7 @@ Fix | Düzelt
 Cleaner | Daha açık
 Stop | Durdur
 The AI is writing… | Yapay zekâ yazıyor…
+The AI is busy. Trying again… | Yapay zekâ meşgul. Yeniden deneniyor…
 The whole text, or what you selected | Metnin tamamı ya da seçtiğiniz yer
 This does not work in this field | Bu alanda çalışmıyor
 Nothing written here yet | Burada henüz bir şey yazılı değil

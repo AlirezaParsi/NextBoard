@@ -242,6 +242,7 @@ Fix | Исправить
 Cleaner | Яснее
 Stop | Стоп
 The AI is writing… | ИИ пишет…
+The AI is busy. Trying again… | ИИ занят. Пробуем снова…
 The whole text, or what you selected | Весь текст или то, что выделено
 This does not work in this field | В этом поле не работает
 Nothing written here yet | Здесь ещё ничего не написано

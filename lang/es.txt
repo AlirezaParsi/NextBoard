@@ -242,6 +242,7 @@ Fix | Corregir
 Cleaner | Más claro
 Stop | Parar
 The AI is writing… | La IA está escribiendo…
+The AI is busy. Trying again… | La IA está ocupada. Reintentando…
 The whole text, or what you selected | Todo el texto, o lo que seleccionaste
 This does not work in this field | Esto no funciona en este campo
 Nothing written here yet | Aquí todavía no hay nada escrito

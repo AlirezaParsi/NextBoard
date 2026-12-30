@@ -53,7 +53,7 @@ final class Ai {
     /** An address that ends in /messages speaks Claude's way too. */
     private final boolean claude;
     private volatile HttpURLConnection now;
-    private volatile boolean off;
+    private volatile boolean off, busy;
 
     private Ai(Map<String, String> set, String key) {
         // the whole address of a question is fine too
@@ -124,6 +124,8 @@ final class Ai {
 
     void stop() { off = true; HttpURLConnection c = now; if (c != null) new Thread(c::disconnect).start(); }
     boolean stopped() { return off; }
+    /** It said so, and is asked again. */
+    boolean busy() { return busy; }
 
     /** Not on the main thread. */
     String ask(String text, boolean cleaner) throws No {
@@ -176,7 +178,7 @@ final class Ai {
     /** Null when it does not take a question like this. Often it is only busy for a moment. */
     private String post(JSONObject body) throws IOException, No {
         for (int wait : new int[] { 1500, 4000 }) {
-            try { return once(body); } catch (Busy e) { SystemClock.sleep(wait); }
+            try { return once(body); } catch (Busy e) { busy = true; SystemClock.sleep(wait); }
         }
         try { return once(body); } catch (Busy e) { throw says(); }
     }
@@ -194,9 +196,10 @@ final class Ai {
             if (claude) { c.setRequestProperty("x-api-key", key); c.setRequestProperty("anthropic-version", "2023-06-01"); }
             else c.setRequestProperty("Authorization", "Bearer " + key);
             try (OutputStream o = c.getOutputStream()) { o.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
+            long from = SystemClock.uptimeMillis();
             int code = c.getResponseCode();
+            Log.i(Start.TAG, "AI " + code + " after " + (SystemClock.uptimeMillis() - from) / 1000 + " s");
             if (code == 200) return new String(all(c.getInputStream()), StandardCharsets.UTF_8);
-            Log.w(Start.TAG, "AI " + code);
             why = why(c.getErrorStream());
             // Gemini says 400 to a wrong key and to a country as well
             if (code == 401 || (code == 400 || code == 403) && why.matches("(?i).*api.key.*")) throw new No(Deck.say("The key is not accepted", "کلید پذیرفته نشد"));

@@ -242,6 +242,7 @@ Fix | Perbaiki
 Cleaner | Lebih jelas
 Stop | Berhenti
 The AI is writing… | AI sedang menulis…
+The AI is busy. Trying again… | AI sedang sibuk. Mencoba lagi…
 The whole text, or what you selected | Seluruh teks, atau yang Anda pilih
 This does not work in this field | Ini tidak bisa di kolom ini
 Nothing written here yet | Belum ada tulisan di sini

@@ -242,6 +242,7 @@ Fix | 修正
 Cleaner | 更清楚
 Stop | 停止
 The AI is writing… | AI 正在写…
+The AI is busy. Trying again… | AI 正忙。正在重试…
 The whole text, or what you selected | 整段文字，或您选中的部分
 This does not work in this field | 在这个输入框中不能用
 Nothing written here yet | 这里还没有文字

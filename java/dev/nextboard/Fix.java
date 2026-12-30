@@ -1,5 +1,6 @@
 package dev.nextboard;
 
+import android.os.SystemClock;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -10,6 +11,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import java.io.File;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 
 /** The page that puts a text right: Tidy on the phone, Fix and Cleaner by the AI the user chose, and the way through all versions. Of a selected part, of the whole field, or of the line typed in a terminal.
@@ -22,6 +24,12 @@ final class Fix {
     /** The question on its way, and which button it was. */
     private Ai ai;
     private int asked;
+    /** When, and in which app. */
+    private long since;
+    private String app;
+    /** The keyboard went away from this page in the middle of a question, and what is to be done when it is back. */
+    private boolean away;
+    private Runnable late;
     TextView where, first, back, on;
     private final TextView[] go = new TextView[5];
     /** The text that is not in the field, and where it is shown. */
@@ -41,9 +49,9 @@ final class Fix {
         String some() { return marked.isEmpty() ? all : marked; }
         String with(String s) { return marked.isEmpty() ? s : before + s + after; }
     }
-    /** Not on the main thread: the app may take its time. Null when it does not tell, or not all of it. */
     /** No text field: a terminal without suggestions, a game. What stands there is not ours to read, it could be a password. */
     private boolean mute() { EditorInfo e = deck.ime.getCurrentInputEditorInfo(); return e == null || (e.inputType & InputType.TYPE_MASK_CLASS) == 0; }
+    /** Not on the main thread: the app may take its time. Null when it does not tell, or not all of it. */
     private Field field(InputConnection to) {
         if (!(to instanceof Terminal.Line) && mute()) return null;
         String pasted = to instanceof Terminal.Line ? ((Terminal.Line) to).whole() : null;
@@ -111,6 +119,9 @@ final class Fix {
         String no = closed();
         if (no != null) { tell(no); return p; }
         look();
+        Runnable answer = late;
+        away = false; late = null;
+        if (answer != null) deck.post(answer);
         return p;
     }
     /** Which text it is, and how far we are with it. */
@@ -179,7 +190,8 @@ final class Fix {
     private void see(Versions.Text t) {
         if (where == null) return;
         int n = t == null ? 0 : t.all.size();
-        where.setText(ai != null ? Deck.say("The AI is writing…", "هوش مصنوعی می‌نویسد…") : n < 2 ? shelf.getVisibility() != View.VISIBLE ? Deck.say("The whole text, or what you selected", "همهٔ متن، یا بخشی که انتخاب کرده‌اید")
+        if (ai == null) where.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        where.setText(ai != null ? writing() : n < 2 ? shelf.getVisibility() != View.VISIBLE ? Deck.say("The whole text, or what you selected", "همهٔ متن، یا بخشی که انتخاب کرده‌اید")
             : deck.keys.app() instanceof Terminal.Line || !deck.keys.terminal(deck.keys.app()) ? Deck.say("Your last clip", "آخرین کلیپ شما") : Deck.say("Your last clip. For what you type here, turn on suggestions in Termux in the settings", "آخرین کلیپ شما. برای متنی که اینجا تایپ می‌کنید، پیشنهاد کلمه در ترموکس را در تنظیمات روشن کنید") : String.format(Locale.getDefault(), "%d / %d", t.at + 1, n) + "  ·  " + name(t.now().how));
         able(first, n > 1 && t.at > 0);
         able(back, n > 1 && t.at > 0);
@@ -233,7 +245,7 @@ final class Fix {
         });
     }
     private void ask(int how) {
-        if (ai != null) { boolean same = asked == how; ai.stop(); ai = null; light(); see(null); tell(""); if (same) return; }
+        if (ai != null) { boolean same = asked == how; ai.stop(); ai = null; away = false; late = null; light(); see(null); tell(""); if (same) return; }
         if (hidden()) { tell(Deck.say("In private mode nothing is sent", "در حالت خصوصی چیزی فرستاده نمی‌شود")); return; }
         now((to, f) -> {
             Ai a = Ai.of(deck.ime);
@@ -244,36 +256,82 @@ final class Fix {
             String some = Tidy.of(f.some());
             deck.post(() -> {
                 if (ai != null) return;
-                ai = a; asked = how;
-                light(); see(t);
+                ai = a; asked = how; away = false; late = null;
+                since = SystemClock.uptimeMillis();
+                app = app();
+                light(); see(t); tick();
                 new Thread(() -> {
                     String s = null, wrong = null;
                     try { s = a.ask(some, how == Versions.CLEANER); } catch (Ai.No e) { wrong = e.getMessage(); }
                     String got = s, say = wrong;
-                    deck.post(() -> { if (a.stopped() || ai != a) return; ai = null; if (deck.isOpen(Deck.FIX)) light(); if (got == null) { see(t); tell(say); } else deck.work.execute(() -> came(to, f, t, got, how)); });
+                    deck.post(() -> {
+                        if (a.stopped() || ai != a) return;
+                        ai = null;
+                        if (deck.isOpen(Deck.FIX)) light();
+                        if (got == null) later(() -> { see(t); tell(say); }); else deck.work.execute(() -> came(f, t, got, how));
+                    });
                 }, "nextboard ai").start();
             });
         });
     }
-    /** The answer. It goes into the field only when that still says what was asked about. */
-    private void came(InputConnection to, Field f, Versions.Text t, String s, int how) {
+    /** The answer. It is kept at once, whatever becomes of the field. */
+    private void came(Field f, Versions.Text t, String s, int how) {
         String all = f.with(s);
-        if (all.equals(f.all)) { deck.post(() -> { see(t); tell(Deck.say("It was fine already", "از اول درست بود")); }); return; }
+        if (all.equals(f.all)) { deck.post(() -> later(() -> { see(t); tell(Deck.say("It was fine already", "از اول درست بود")); })); return; }
         Set<String> gone = Ai.gone(f.some(), s);
         String look = gone.isEmpty() ? "" : Deck.say("Look again: %s is missing", "دوباره نگاه کنید: %s نیست").replace("%s", "\u2068" + gone.iterator().next() + "\u2069");
-        Field is = f.loose ? f : field(to);
+        int at = t.at;
+        Versions.Version v = versions().add(t, all, how);
+        t.at = at;
+        versions().save();
+        deck.post(() -> later(() -> { InputConnection to = deck.keys.app(); boolean no = closed() != null; deck.work.execute(() -> put(no ? null : to, f, t, v, look)); }));
+    }
+    /** It goes into the field only when that still says what was asked about. */
+    private void put(InputConnection to, Field f, Versions.Text t, Versions.Version v, String look) {
+        Field is = f.loose ? f : to == null ? null : field(to);
         if (is == null || !is.all.equals(f.all)) {
             // the user went on writing: that stays, and the answer waits behind it
             if (is != null && Versions.like(is.all, f.all)) versions().of(is.all, true);
-            int at = t.at;
-            versions().add(t, all, how);
-            t.at = at;
+            Versions.Version now = t.now();
+            t.all.remove(v);
+            t.all.add(v);
+            t.at = t.all.indexOf(now);
             versions().save();
             deck.post(() -> { see(t); tell(Deck.say("Your text changed meanwhile. The answer is the last version", "متن شما در این میان عوض شد. جواب آخرین نسخه است")); });
             return;
         }
-        versions().add(t, all, how);
+        t.at = t.all.indexOf(v);
         write(to, is, t, look);
+    }
+
+    // ---- the keyboard goes away in the middle of it, a touch in the app is enough
+
+    private String app() { EditorInfo e = deck.ime.getCurrentInputEditorInfo(); return e == null ? null : e.packageName; }
+    /** Now, or when the keyboard is back. */
+    private void later(Runnable r) { if (away) late = r; else r.run(); }
+    /** Android may say it twice. */
+    void gone() { if (ai != null && deck.isOpen(Deck.FIX)) away = true; }
+    /** Back in the same app: this page is open again, with the answer or still waiting for it. */
+    void back() {
+        if (!away || !deck.isShown() || !Objects.equals(app, app()) || closed() != null) return;
+        // much later nobody expects it any more. The answer is one of the versions
+        if (SystemClock.uptimeMillis() - since > 300_000) { away = false; late = null; return; }
+        deck.show(Deck.FIX);
+    }
+    /** How long it takes already, so that nobody thinks it hangs. */
+    private void tick() {
+        deck.removeCallbacks(tick);
+        if (ai == null) return;
+        if (deck.isOpen(Deck.FIX) && told.isEmpty()) where.setText(writing());
+        deck.postDelayed(tick, 1000);
+    }
+    private final Runnable tick = this::tick;
+    private String writing() {
+        long s = (SystemClock.uptimeMillis() - since) / 1000;
+        String w = ai.busy() ? Deck.say("The AI is busy. Trying again…", "هوش مصنوعی شلوغ است. دوباره امتحان می‌شود…") : Deck.say("The AI is writing…", "هوش مصنوعی می‌نویسد…");
+        // read out only once
+        where.setAccessibilityLiveRegion(s < 3 ? View.ACCESSIBILITY_LIVE_REGION_POLITE : View.ACCESSIBILITY_LIVE_REGION_NONE);
+        return s < 3 ? w : w + String.format(deck.getResources().getConfiguration().getLocales().get(0), " %d", s);
     }
     /** The version that is chosen in place of what stands there. On the worker. */
     private void write(InputConnection to, Field f, Versions.Text t, String then) {

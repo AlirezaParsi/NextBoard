@@ -926,7 +926,7 @@ public class Stand extends Activity {
                 ai.fails = "[{\"error\":{\"code\":400,\"message\":\"Please pass a valid API key\",\"status\":\"INVALID_ARGUMENT\"}}]"; tap("Fix"); wait("The key is not accepted"); check("Gemini's wrong key", there("The key is not accepted"));
                 ai.fails = "[{\"error\":{\"code\":400,\"message\":\"User location is not supported for the API use.\"}}]"; tap("Fix"); wait("Refused. Maybe this AI is not offered in your country"); check("Gemini's countries", there("Refused. Maybe this AI is not offered in your country"));
                 ai.code = 402; ai.fails = "{\"error\":{\"message\":\"Insufficient\\ncredits\"}}"; tap("Fix"); wait("The AI says: \u2068Insufficient credits\u2069"); check("in its own words", there("The AI says: \u2068Insufficient credits\u2069"));
-                ai.code = 200; ai.fails = "{}"; ai.busy = 1; ai.says = now; before = ai.asked.size(); tap("Fix"); wait("It was fine already"); check("busy for a moment: asked again by itself", there("It was fine already") && ai.asked.size() == before + 2);
+                ai.code = 200; ai.fails = "{}"; ai.busy = 1; ai.says = now; before = ai.asked.size(); tap("Fix"); wait("The AI is busy. Trying again…"); boolean told = there("The AI is busy. Trying again…"); wait("It was fine already"); check("busy for a moment: says so and asks again by itself", told && there("It was fine already") && ai.asked.size() == before + 2);
                 // Claude's way, by its address
                 write("nextboard.ai", "url=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1/messages\nmodel=claude-haiku-5-5\nsay=\n"); before = ai.asked.size(); tap("Fix"); wait("Stop"); wait("It was fine already"); String to = ai.asked.get(before);
                 check("Claude: " + to.substring(0, to.indexOf('\n')), there("It was fine already") && to.startsWith("POST /v1/messages ") && to.contains("x-api-key: sk-test-123") && !to.contains("Bearer") && to.contains("\"system\"") && to.contains("max_tokens") && !to.contains("temperature"));
@@ -939,6 +939,18 @@ public class Stand extends Activity {
                 wait("Your text changed meanwhile. The answer is the last version"); check("what the user wrote meanwhile stays: " + app.getText(), app.getText().toString().equals(now + " Bye"));
                 for (int i = 0; i < 2 && !app.getText().toString().equals(ai.says); i++) { tap("One version on"); settle(); }
                 check("and the answer waits: " + app.getText(), app.getText().toString().equals(ai.says));
+                // a touch in the app, and the keyboard is gone while the AI writes
+                on(() -> { e.packageName = "some.app"; app.setText(was); return 0; }); ai.says = right; ai.wait = 800;
+                tap("Fix"); wait("Stop"); on(() -> { d.onWindowVisibilityChanged(View.INVISIBLE); d.onWindowVisibilityChanged(View.GONE); return 0; }); SystemClock.sleep(1300);
+                check("gone: nothing is written yet", app.getText().toString().equals(was) && !d.isOpen(Deck.FIX));
+                on(() -> { d.onWindowVisibilityChanged(View.VISIBLE); return 0; }); SystemClock.sleep(900); settle();
+                check("back: the page is open and the answer in the field: " + app.getText(), d.isOpen(Deck.FIX) && app.getText().toString().equals(right));
+                on(() -> { app.setText(was); return 0; }); ai.wait = 4500; tap("Cleaner"); wait("Stop"); on(() -> { d.onWindowVisibilityChanged(View.GONE); return 0; }); SystemClock.sleep(300); on(() -> { d.onWindowVisibilityChanged(View.VISIBLE); return 0; }); SystemClock.sleep(3000);
+                check("back before the answer: it still writes, and counts: " + on(() -> d.fix.where.getText()), d.isOpen(Deck.FIX) && there("Stop") && on(() -> d.fix.where.getText().toString()).matches("The AI is writing… \\d")); picture("fix-waits");
+                wait("Cleaner"); settle(); check("then it comes: " + app.getText(), app.getText().toString().equals(right));
+                on(() -> { app.setText(was); return 0; }); ai.wait = 500; tap("Fix"); wait("Stop"); on(() -> { d.onWindowVisibilityChanged(View.GONE); e.packageName = "another.app"; return 0; }); SystemClock.sleep(900); on(() -> { d.onWindowVisibilityChanged(View.VISIBLE); return 0; }); SystemClock.sleep(900);
+                check("another app: just the letters", !d.isOpen(Deck.FIX) && app.getText().toString().equals(was)); on(() -> { d.show(Deck.FIX); return 0; }); settle(); ai.wait = 0;
+                check("opened by hand the answer is there: " + app.getText(), app.getText().toString().equals(right));
                 // where nothing may go out
                 before = ai.asked.size();
                 on(() -> { e.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD; d.show(-1); d.show(Deck.FIX); return 0; }); settle(); tap("Fix"); settle(); tap("Tidy"); settle();

@@ -242,6 +242,7 @@ Fix | सुधारें
 Cleaner | साफ़ लिखें
 Stop | रोकें
 The AI is writing… | AI लिख रहा है…
+The AI is busy. Trying again… | AI व्यस्त है। फिर कोशिश हो रही है…
 The whole text, or what you selected | पूरा टेक्स्ट, या जो आपने चुना
 This does not work in this field | यह इस जगह काम नहीं करता
 Nothing written here yet | यहाँ अभी कुछ नहीं लिखा है

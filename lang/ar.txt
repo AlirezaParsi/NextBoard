@@ -242,6 +242,7 @@ Fix | تصحيح
 Cleaner | أوضح
 Stop | إيقاف
 The AI is writing… | الذكاء الاصطناعي يكتب…
+The AI is busy. Trying again… | الذكاء الاصطناعي مشغول. جارٍ إعادة المحاولة…
 The whole text, or what you selected | النص كله، أو ما حدّدته
 This does not work in this field | هذا لا يعمل في هذا الحقل
 Nothing written here yet | لم يُكتب شيء هنا بعد
