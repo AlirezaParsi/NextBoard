@@ -242,10 +242,12 @@ public class Stand extends Activity {
                 SystemClock.sleep(a == MotionEvent.ACTION_DOWN ? 20 + hold : 120);
             }
         }
+        /** Pictures are drawn this many times larger than the screen. */
+        private int zoom = 1;
         void picture(String name) throws Exception {
             on(() -> {
-                Bitmap b = Bitmap.createBitmap(1080, 2000, Bitmap.Config.ARGB_8888);
-                Canvas c = new Canvas(b);
+                Bitmap b = Bitmap.createBitmap(1080 * zoom, 2000 * zoom, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(b); c.scale(zoom, zoom);
                 java.util.List<View> l = roots();
                 java.util.Collections.reverse(l);
                 for (View v : l) if (v.getWindowVisibility() == View.VISIBLE) { int[] p = new int[2]; v.getLocationOnScreen(p); c.save(); c.translate(p[0], p[1]); v.draw(c); c.restore(); }
@@ -513,32 +515,40 @@ public class Stand extends Activity {
         }
         private void sql(String s) throws Exception { me.deck.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL(s); } }).get(); }
         private void clips(String... all) throws Exception { for (int i = all.length - 1; i >= 0; i--) { me.deck.clips.update(-1, all[i]); SystemClock.sleep(20); } settle(); }
-        /** Pictures for the readme, with texts made up for them, each in a theme of its own. brand/draw.py has the same colors. */
+        /** Pictures for the readme, with texts made up for them: our pages in the colors of the banner, and the first one in themes of Gboard. brand/draw.py makes the rest of it. */
         private void demo() throws Exception {
-            Deck deck = open();
+            Deck deck = open(); zoom = 2;
             settle(); sql("DELETE FROM clips");
-            clips("Your parcel arrives today. Code 48291, see https://example.com/parcel", "Questions? Write to hello@example.com", "Meet at 18:30 by the blue door, bring the tickets");
+            clips("Your parcel arrives today. Code 48291, see https://example.com/parcel", "git log --oneline --graph --all", "Meet at 18:30 by the blue door, bring the tickets");
             sql("UPDATE clips SET time=time-(3-_id)*1500000-60000");
-            dress(0, HOLIDAY, 0xfff56c4a); picture("parts");
-            sql("DELETE FROM clips");
-            clips("git log --oneline --graph --all", "Meet at 18:30 by the blue door, bring the tickets", "The whole story, chapter one. " + "It was a quiet morning. ".repeat(20000), "https://example.com/a/very/long/link?with=everything", "قرار ساعت ۶ عصر، کنار کتابخانه");
-            sql("UPDATE clips SET pin=1 WHERE _id=5"); sql("UPDATE clips SET time=time-(5-_id)*1500000");
             copyPicture("hills.png", true); SystemClock.sleep(600);
             sql("UPDATE clips SET time=time-600000 WHERE head < char(2)");
-            dress(0, CARE, 0xffea6671); picture("clipboard");
-            dress(Deck.ALL, LILY, 0xff6b9e81); picture("first");
-            dress(1, PINK, 0xffe15383); picture("edit");
-            dress(2, new int[] { 0xff17171f, 0xff17171f }, 0xff2b2b38, 0xff3d3a5c, 0xffc3b8ff); picture("keys");
-            dress(Deck.SYMBOLS, new int[] { 0xff0f1a16, 0xff0f1a16 }, 0xff24332c, 0xff2b4a3d, 0xff4fd8a8); find("=>"); SystemClock.sleep(300); picture("coding");
+            ink(0); SystemClock.sleep(1500); picture("clipboard"); // without the scroll bar
+            ink(Deck.ALL); picture("first");
+            dress(Deck.ALL, LILY, 0xff6b9e81); picture("theme-lily");
+            dress(Deck.ALL, CARE, 0xffea6671); picture("theme-care");
+            dress(Deck.ALL, HOLIDAY, 0xfff56c4a); picture("theme-holiday");
+            dress(Deck.ALL, RAINBOW, 0xff249dd6); picture("theme-rainbow");
+            dress(Deck.ALL, PINK, 0xffe15383); picture("theme-pink");
+            ink(1); picture("edit");
+            ink(2); picture("keys");
+            ink(Deck.SYMBOLS); find("=>"); SystemClock.sleep(300); picture("coding");
             tab("Cute"); picture("cute");
             tab("Egyptian pictures"); picture("egypt");
-            dress(Deck.SCAN, RAINBOW, 0xff249dd6);
-            on(() -> { deck.scan.result(List.of(new Found("https://example.com/menu?table=12", null, true), new Found("Table 12 is ready", new Rect(0, 0, 9, 9), false), new Found("Point your phone at", new Rect(0, 20, 9, 29), false), new Found("the code for the menu", new Rect(0, 40, 9, 49), false))); return 0; });
+            ink(Deck.SCAN);
+            on(() -> { deck.scan.result(List.of(new Found("https://example.com/menu?table=12", null, true), new Found("Table 12 is ready", new Rect(0, 0, 9, 9), false), new Found("Questions? Call 0912 345 6789", new Rect(0, 20, 9, 29), false))); return 0; });
             SystemClock.sleep(400); picture("scan");
-            dress(Deck.CALC, RAINBOW, 0xff249dd6);
+            ink(Deck.CALC);
             for (String s : "1 2 × 8".split(" ")) tap(s);
             find("12×8=96"); SystemClock.sleep(400); picture("calculator");
+            try (Fake_ ai = new Fake_()) {
+                write("nextboard.ai.1", "name=Groq\nurl=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1\nmodel=m\n"); write("nextboard.key.1.new", "none\n");
+                EditText app = on(() -> new EditText(me)); EditorInfo e = new EditorInfo();
+                on(() -> { app.setText("i has two ticket for tonite"); InputConnection c = app.onCreateInputConnection(e); Keys.start(me.ime, c, e, false); return 0; });
+                ink(Deck.FIX); ai.says = "I have two tickets for tonight."; tap("Fix"); wait("2 / 2  ·  Fix"); settle(); SystemClock.sleep(300); picture("fix");
+            }
         }
+        private void ink(int page) throws Exception { dress(page, new int[] { 0xff1c2125, 0xff1c2125 }, 0xff2b3137, 0xff3a4249, 0xff4fd8a8); }
 
         /** Down at the first place of the view, held so long, then over all others and up. */
         private void finger(View v, int hold, float... at) throws Exception {
