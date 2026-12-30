@@ -226,7 +226,7 @@ The AI does not answer. Try again later | La IA no responde. Inténtalo más tar
 The key is not accepted | La clave no es válida
 Not found. Check the address and the model in the settings | No encontrado. Revisa la dirección y el modelo en los ajustes
 The AI says: %s | La IA dice: %s
-The free limit is reached. Try again later | Se alcanzó el límite gratuito. Inténtalo más tarde
+The limit of this model is reached. Try again later, or choose another one in the settings | Se alcanzó el límite de este modelo. Inténtalo más tarde o elige otro en los ajustes
 Not used: the AI wrote something else. Try again | No se usó: la IA escribió otra cosa. Inténtalo de nuevo
 Paste tidy | Pegar ordenado
 Fix it | Corregir texto

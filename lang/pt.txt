@@ -226,7 +226,7 @@ The AI does not answer. Try again later | A IA não responde. Tente mais tarde
 The key is not accepted | A chave não foi aceita
 Not found. Check the address and the model in the settings | Não encontrado. Confira o endereço e o modelo nas configurações
 The AI says: %s | A IA diz: %s
-The free limit is reached. Try again later | O limite grátis acabou. Tente mais tarde
+The limit of this model is reached. Try again later, or choose another one in the settings | O limite deste modelo acabou. Tente mais tarde ou escolha outro nas configurações
 Not used: the AI wrote something else. Try again | Não usado: a IA escreveu outra coisa. Tente de novo
 Paste tidy | Colar arrumado
 Fix it | Corrigir texto

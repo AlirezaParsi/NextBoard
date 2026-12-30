@@ -226,7 +226,7 @@ The AI does not answer. Try again later | Yapay zekâ yanıt vermiyor. Sonra tek
 The key is not accepted | Anahtar kabul edilmedi
 Not found. Check the address and the model in the settings | Bulunamadı. Ayarlarda adresi ve modeli kontrol edin
 The AI says: %s | Yapay zekâ diyor ki: %s
-The free limit is reached. Try again later | Ücretsiz sınıra ulaşıldı. Sonra tekrar deneyin
+The limit of this model is reached. Try again later, or choose another one in the settings | Bu modelin sınırına ulaşıldı. Sonra tekrar deneyin ya da ayarlarda başka birini seçin
 Not used: the AI wrote something else. Try again | Kullanılmadı: yapay zekâ başka bir şey yazdı. Tekrar deneyin
 Paste tidy | Düzenli yapıştır
 Fix it | Metni düzelt

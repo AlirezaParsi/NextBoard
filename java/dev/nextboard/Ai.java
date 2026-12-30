@@ -204,7 +204,7 @@ final class Ai {
             if (code == 400 || code == 422) return null;
             if (code == 404) throw new No(Deck.say("Not found. Check the address and the model in the settings", "پیدا نشد. نشانی و مدل را در تنظیمات بررسی کنید"));
             if (code == 413) throw long_();
-            if (code == 429) throw new No(Deck.say("The free limit is reached. Try again later", "سهم رایگان تمام شد. بعداً دوباره امتحان کنید"));
+            if (code == 429) throw new No(Deck.say("The limit of this model is reached. Try again later, or choose another one in the settings", "سهم این مدل تمام شده. بعداً دوباره امتحان کنید یا در تنظیمات مدل دیگری انتخاب کنید"));
             if (code == 500 || code == 502 || code == 503 || code == 529) throw new Busy();
             throw says();
         } finally { c.disconnect(); }

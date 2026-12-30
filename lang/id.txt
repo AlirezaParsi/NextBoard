@@ -226,7 +226,7 @@ The AI does not answer. Try again later | AI tidak menjawab. Coba lagi nanti
 The key is not accepted | Kunci tidak diterima
 Not found. Check the address and the model in the settings | Tidak ditemukan. Periksa alamat dan model di pengaturan
 The AI says: %s | Kata AI: %s
-The free limit is reached. Try again later | Batas gratis sudah habis. Coba lagi nanti
+The limit of this model is reached. Try again later, or choose another one in the settings | Batas model ini sudah habis. Coba lagi nanti, atau pilih yang lain di pengaturan
 Not used: the AI wrote something else. Try again | Tidak dipakai: AI menulis hal lain. Coba lagi
 Paste tidy | Tempel rapi
 Fix it | Perbaiki teks

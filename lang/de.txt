@@ -226,7 +226,7 @@ The AI does not answer. Try again later | Die KI antwortet nicht. Versuche es sp
 The key is not accepted | Der Schlüssel wird nicht angenommen
 Not found. Check the address and the model in the settings | Nicht gefunden. Prüfe Adresse und Modell in den Einstellungen
 The AI says: %s | Die KI sagt: %s
-The free limit is reached. Try again later | Das kostenlose Limit ist erreicht. Versuche es später noch einmal
+The limit of this model is reached. Try again later, or choose another one in the settings | Das Limit dieses Modells ist erreicht. Versuche es später noch einmal oder wähle in den Einstellungen ein anderes
 Not used: the AI wrote something else. Try again | Nicht verwendet: Die KI hat etwas anderes geschrieben. Versuche es noch einmal
 Paste tidy | Aufgeräumt einfügen
 Fix it | Korrigieren

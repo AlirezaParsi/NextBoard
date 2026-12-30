@@ -226,7 +226,7 @@ The AI does not answer. Try again later | ИИ не отвечает. Попро
 The key is not accepted | Ключ не принят
 Not found. Check the address and the model in the settings | Не найдено. Проверьте адрес и модель в настройках
 The AI says: %s | ИИ отвечает: %s
-The free limit is reached. Try again later | Бесплатный лимит исчерпан. Попробуйте позже
+The limit of this model is reached. Try again later, or choose another one in the settings | Лимит этой модели исчерпан. Попробуйте позже или выберите другую в настройках
 Not used: the AI wrote something else. Try again | Не использовано: ИИ написал что-то другое. Попробуйте ещё раз
 Paste tidy | Вставить чисто
 Fix it | Исправление
