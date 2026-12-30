@@ -1,5 +1,10 @@
 # NextBoard changelog
 
+## v1.0.9
+### Fixed
+* The button was missing after a restart on some phones with a PIN or password
+* Several reports in a row could switch NextBoard off
+
 ## v1.0.8
 ### New page: Fix it
 * **Tidy** repairs copied commands with broken lines

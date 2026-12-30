@@ -5,6 +5,8 @@ import android.inputmethodservice.AbstractInputMethodService;
 import android.inputmethodservice.InputMethodService;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Process;
+import android.os.UserManager;
 import android.util.Log;
 import java.io.File;
 import java.lang.reflect.Field;
@@ -35,6 +37,15 @@ public final class Start {
             if (i > 12000) return;
             Thread.sleep(5);
             app = (Application) at.getDeclaredMethod("currentApplication").invoke(null);
+        }
+        // Android may start the keyboard before the first unlock after a restart of the phone. Its folder is closed until then, with the fonts, clips and settings,
+        // and that same process lives on after it: it has to start once more, now with all of it
+        UserManager user = app.getSystemService(UserManager.class);
+        if (!user.isUserUnlocked()) {
+            do Thread.sleep(500); while (!user.isUserUnlocked());
+            Log.i(TAG, "unlocked, once more");
+            Process.killProcess(Process.myPid());
+            return;
         }
         Handler main = new Handler(Looper.getMainLooper());
         File tries = new File(app.getFilesDir(), "nextboard.tries");

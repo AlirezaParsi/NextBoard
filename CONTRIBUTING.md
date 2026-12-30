@@ -21,6 +21,7 @@ On a rooted phone with Gboard. They run on a screen nobody sees, so the phone ca
 
     bash test/probe.sh                                      # the start code alone
     bash test/open.sh                                       # after it: does the panel get at all it needs on phones that hide more than yours
+    su -c "sh $PWD/test/locked.sh"                          # Gboard started before the first unlock, in a user of its own
     su -c "bash test/settings.sh"                           # what the settings page has done as root, also backups, in folders of its own
     su -c "sh test/page.sh <folder>"                        # pictures of the settings page, and what it asks root for
     bash test/texts.sh                                      # clips that are huge or hard to draw, sums, dates, and texts copied out of a terminal
