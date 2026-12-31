@@ -93,6 +93,7 @@ To remove it, remove the module and restart. Gboard is then as it was. Your save
 
 * No server, no account, no ads. What you copy stays on your phone, in Gboard's own folder
 * Password fields are left alone, and passwords an app marks as such are not kept
+* While the phone is locked, nobody can open your clips, Scan or Fix it
 * **One thing can go out, and only if you set it up:** when you tap Fix or Cleaner, the text goes to the AI you chose, with your own key. Without a key they do nothing
 * The whole source is here, and GitHub builds every release from it [in the open](../../actions/workflows/release.yml)
 
