@@ -29,6 +29,17 @@ fn log(priority: c_int, s: String) { if let Ok(s) = CString::new(s) { unsafe { _
 
 fn unload() { if let Some(a) = API.get() { a.set_option(Opt::DlcloseModule); } }
 
+/// The panel, as the root half sends it: its size, then so many bytes. Never read to the end: ReZygisk's root process keeps a copy of the first connection
+/// after each start of the phone, so that one has no end, and Gboard was without the panel until it started again.
+fn receive(mut s: UnixStream) -> Option<Vec<u8>> {
+    let mut size = [0; 4];
+    s.read_exact(&mut size).ok()?;
+    let size = u32::from_le_bytes(size);
+    let mut dex = Vec::new();
+    s.take(size.into()).read_to_end(&mut dex).ok()?;
+    (dex.len() == size as usize).then_some(dex)
+}
+
 extern "C" fn pre_app(_: *mut c_void, args: *mut c_void) {
     let mut why = None;
     let since = Instant::now();
@@ -37,15 +48,12 @@ extern "C" fn pre_app(_: *mut c_void, args: *mut c_void) {
         let args = unsafe { AppArgs::read(args, api.version) }?;
         if unsafe { text(ENV.load(Ordering::Relaxed) as Env, *args.nice_name.as_ref()?) }? != APP { return None; }
         why = Some("is not there");
-        let mut s = api.companion()?;
-        why = Some("is too slow");
+        let s = api.companion()?;
+        why = Some("did not send it all");
         s.set_read_timeout(Some(Duration::from_secs(2))).ok()?;
-        let mut all = Vec::new();
-        s.read_to_end(&mut all).ok()?;
-        why = Some("sent none, or half of it");
-        // the size comes first: half a file is none
-        let (size, dex) = all.split_first_chunk::<4>()?;
-        (dex.starts_with(b"dex\n") && dex.len() == u32::from_le_bytes(*size) as usize).then(|| dex.to_vec())
+        let dex = receive(s)?;
+        why = Some("sent none");
+        dex.starts_with(b"dex\n").then_some(dex)
     };
     match dex() {
         Some(d) => { log(4, format!("got the panel in {} ms", since.elapsed().as_millis())); if let Ok(mut s) = DEX.lock() { *s = d } }
@@ -116,8 +124,8 @@ unsafe extern "C" fn zygisk_module_entry(table: *mut Table, env: Env) {
 unsafe extern "C" fn zygisk_companion_entry(fd: c_int) {
     let s = UnixStream::from_raw_fd(fd);
     let since = Instant::now();
-    if std::path::Path::new(DIR).join("disable").exists() { return; }
-    let Ok(dex) = std::fs::read(format!("{DIR}/deck.dex")) else { return };
+    // a size of 0 is an answer too, Gboard waits for one
+    let dex = if std::path::Path::new(DIR).join("disable").exists() { Vec::new() } else { std::fs::read(format!("{DIR}/deck.dex")).unwrap_or_default() };
     let all = [&(dex.len() as u32).to_le_bytes()[..], &dex].concat();
     let mut left = &all[..];
     // a plain write to a side that hung up would end this process
@@ -138,4 +146,32 @@ unsafe extern "C" fn JNI_OnLoad(vm: *mut *const [*const c_void; 8], _: *mut c_vo
     let dex = std::env::var("NEXTBOARD_DEX").ok().and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
     println!("start code: {:?}, with half a panel: {:?}", start(env, &dex), start(env, &dex[..dex.len() / 2]));
     0x10006
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn the_panel_comes_also_when_the_connection_never_ends() {
+        let dex: Vec<u8> = (0..600_000).map(|i| i as u8).collect();
+        let all = |size: usize| [&(size as u32).to_le_bytes()[..], &dex].concat();
+        let get = |sent: Vec<u8>, stays_open: bool| {
+            let (ours, theirs) = UnixStream::pair().unwrap();
+            ours.set_read_timeout(Some(Duration::from_millis(500))).unwrap();
+            let copy = stays_open.then(|| theirs.try_clone().unwrap());
+            let t = std::thread::spawn(move || (&theirs).write_all(&sent));
+            let (since, got) = (Instant::now(), receive(ours));
+            let _ = t.join();
+            drop(copy);
+            (got, since.elapsed() < Duration::from_millis(400))
+        };
+        assert_eq!(get(all(dex.len()), true), (Some(dex.clone()), true), "a copy stays open, like with ReZygisk");
+        assert_eq!(get(all(dex.len()), false), (Some(dex.clone()), true));
+        assert_eq!(get(vec![0; 4], true), (Some(Vec::new()), true), "switched off");
+        assert_eq!(get(all(dex.len() + 1), false).0, None, "half a file is none");
+        assert_eq!(get(all(dex.len() + 1), true).0, None);
+        assert_eq!(get(vec![1, 2], false).0, None);
+    }
 }

@@ -19,6 +19,7 @@ A new panel does not need a reboot: put `out/deck.dex` over `/data/adb/modules/n
 
 On a rooted phone with Gboard. They run on a screen nobody sees, so the phone can be used meanwhile.
 
+    (cd zygisk && cargo test)                               # what comes from the root half, also over a connection that never ends
     bash test/probe.sh                                      # the start code alone
     bash test/open.sh                                       # after it: does the panel get at all it needs on phones that hide more than yours
     su -c "sh $PWD/test/locked.sh"                          # Gboard started before the first unlock, in a user of its own
