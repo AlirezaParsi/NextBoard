@@ -19,7 +19,6 @@ import android.view.inputmethod.InputConnectionWrapper;
 import android.view.inputmethod.TextAttribute;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 /** Computer keys, the edit page, and Ctrl, Alt, Shift and Win that also count for the keyboard's own letters. */
 final class Keys {
@@ -127,8 +126,8 @@ final class Keys {
     }
     private void copy(boolean cut) {
         if (all == null || line == null || line.isEmpty()) {
-            Toast.makeText(ime, Deck.say("Select all first. Only what you typed since the last Enter can be copied, with suggestions in Termux turned on",
-                "اول «انتخاب همه» را بزنید. فقط چیزی کپی می‌شود که بعد از آخرین اینتر تایپ کرده‌اید، و پیشنهاد کلمه در ترموکس باید روشن باشد"), Toast.LENGTH_LONG).show();
+            deck.tell(Deck.say("Select all first. Only what you typed since the last Enter can be copied, with suggestions in Termux turned on",
+                "اول «انتخاب همه» را بزنید. فقط چیزی کپی می‌شود که بعد از آخرین اینتر تایپ کرده‌اید، و پیشنهاد کلمه در ترموکس باید روشن باشد"));
             return;
         }
         ime.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(label, line));

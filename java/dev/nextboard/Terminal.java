@@ -95,7 +95,7 @@ final class Terminal {
         return e;
     }
     /** A tap beside the keyboard. */
-    void outside() { if (line != null) line.forget(); }
+    void outside() { if (line != null) line.touch(); }
 
     /** The keyboard has to know where the cursor is, and which word it is still building. */
     private void told() {
@@ -127,6 +127,11 @@ final class Terminal {
         /** What was just put at the beginning of a line that we do not know. */
         private String front;
         private static final Pattern WORDS = Pattern.compile("[\\p{L}\\p{M}\\p{N}_\u200c]+");
+        /** The line before the terminal was touched: that may have moved the cursor there, or only marked and copied a part. When it was, and the rest as above. */
+        private String before;
+        private boolean beforeFresh;
+        private int beforeAt;
+        private long touched;
         /** A key is on its way to the terminal. */
         private boolean pressed;
 
@@ -151,7 +156,7 @@ final class Terminal {
             if (from < old || from < fresh) {
                 // what stands between the change and the cursor is written again, that needs no arrows
                 if (at > old) { fresh += at - old; old = at; }
-                front = null;
+                front = before = null;
                 move(sent, at, old);
                 write(rubOut(sent.codePointCount(from, old)) + now.substring(from, fresh));
                 at = fresh;
@@ -186,8 +191,29 @@ final class Terminal {
             t.clear();
             sent = "";
             at = 0;
-            older = pasted = front = null;
+            older = pasted = front = before = null;
             told.run();
+        }
+        synchronized void touch() {
+            String s = sent.isEmpty() ? before : sent;
+            boolean first = !sent.isEmpty(), f = first ? fresh() : beforeFresh;
+            int n = first ? at : beforeAt;
+            forget();
+            before = s; beforeFresh = f; beforeAt = n;
+            if (first) touched = System.currentTimeMillis();
+        }
+        /** 0: the terminal was not touched since something was typed. */
+        synchronized long touched() { return before == null ? 0 : touched; }
+        /** This part of the line was copied in the terminal, so the touch did only that and the line is ours again. Where the part is, null when it is not there or more than once. */
+        synchronized int[] copied(String part) {
+            int i = before == null || part == null || part.isEmpty() ? -1 : before.indexOf(part);
+            if (i < 0 || before.indexOf(part, i + 1) >= 0) return null;
+            older = beforeFresh ? "" : null;
+            getEditable().append(sent = before);
+            Selection.setSelection(getEditable(), at = beforeAt);
+            before = null;
+            told.run();
+            return new int[] { i, i + part.length() };
         }
         /** After Enter the line is empty, but not after a backslash: that one goes on. */
         private void entered() { boolean on = sent.endsWith("\\"); forget(); if (!on) older = ""; }
@@ -246,7 +272,7 @@ final class Terminal {
             int more = before - Math.max(0, Selection.getSelectionStart(getEditable()));
             beginBatchEdit(); super.deleteSurroundingText(before, after); endBatchEdit();
             // what was there before us
-            if (more > 0) { front = null; write(rubOut(more)); if (!"".equals(older)) older = pasted = null; }
+            if (more > 0) { front = this.before = null; write(rubOut(more)); if (!"".equals(older)) older = pasted = null; }
             return true;
         }
         @Override public synchronized boolean sendKeyEvent(KeyEvent e) {

@@ -25,6 +25,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
@@ -566,6 +567,24 @@ final class Deck extends FrameLayout {
     private static int page(String tool) { for (int i = 0; i < PAGES.length; i++) if (PAGES[i][0].equals(tool)) return i; return tool.equals(FIRST) ? ALL : -1; }
     static String name(String tool) { int n = page(tool); return n == ALL ? FIRST : tool.equals(FORMAT) ? say("Format", "قالب‌بندی") : n < 0 ? say("Emoji", "ایموجی") : say(PAGES[n][0], PAGES[n][1]); }
     static String sign(String tool) { int n = page(tool); return n == ALL ? Sign.LOGO : tool.equals(FORMAT) ? Sign.FORMAT : n < 0 ? Sign.SMILE : PAGES[n][2]; }
+    private TextView told;
+    private final Runnable silence = () -> told.setVisibility(GONE);
+    /** A message, in our own window: Android drops a keyboard's toasts when its notifications are off, and many have them off. Taps go through it. */
+    void tell(String s) {
+        post(() -> {
+            if (open < 0) { Toast.makeText(ime, s, Toast.LENGTH_LONG).show(); return; }
+            if (told != null) panel.removeView(told);
+            told = label(s, 14, base);
+            told.setBackground(face(text, 12));
+            told.setPadding(dp(16), dp(10), dp(16), dp(10));
+            told.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
+            LayoutParams p = new LayoutParams(-1, -2, Gravity.BOTTOM);
+            p.setMargins(dp(8), 0, dp(8), dp(8));
+            panel.addView(told, p);
+            removeCallbacks(silence);
+            postDelayed(silence, 3500);
+        });
+    }
     void open(String tool) {
         int n = page(tool);
         if (tool.equals(FORMAT)) format(true); else if (n >= 0) go(n); else if (open >= 0) leaveSymbols(true); else pictureThenEmoji();

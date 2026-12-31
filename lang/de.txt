@@ -296,3 +296,4 @@ Plain | Schlicht
 This app does not say what is written there | Diese App verrät nicht, was dort steht
 Select a text first | Markiere zuerst einen Text
 Go to the end of the text and tap it again | Geh ans Ende des Textes und tippe noch einmal darauf
+End here | Ende hier

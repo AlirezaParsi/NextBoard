@@ -296,3 +296,4 @@ Plain | عادي
 This app does not say what is written there | هذا التطبيق لا يخبر بما هو مكتوب هناك
 Select a text first | حدّد نصًا أولًا
 Go to the end of the text and tap it again | اذهب إلى نهاية النص واضغط مرة أخرى
+End here | أنهِ هنا

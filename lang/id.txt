@@ -296,3 +296,4 @@ Plain | Polos
 This app does not say what is written there | Aplikasi ini tidak memberi tahu apa yang tertulis di sana
 Select a text first | Pilih teks dulu
 Go to the end of the text and tap it again | Pergi ke akhir teks dan ketuk lagi
+End here | Akhiri di sini

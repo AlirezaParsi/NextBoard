@@ -296,3 +296,4 @@ Plain | 纯文本
 This app does not say what is written there | 此应用没有告知那里写了什么
 Select a text first | 请先选择文字
 Go to the end of the text and tap it again | 移到文字末尾，再点一次
+End here | 到此为止

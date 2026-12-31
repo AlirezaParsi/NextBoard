@@ -296,3 +296,4 @@ Plain | Düz
 This app does not say what is written there | Bu uygulama orada ne yazdığını söylemiyor
 Select a text first | Önce bir metin seç
 Go to the end of the text and tap it again | Metnin sonuna git ve tekrar dokun
+End here | Burada bitir

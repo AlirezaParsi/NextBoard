@@ -296,3 +296,4 @@ Plain | Simples
 This app does not say what is written there | Este app não diz o que está escrito ali
 Select a text first | Selecione um texto primeiro
 Go to the end of the text and tap it again | Vá até o fim do texto e toque de novo
+End here | Fim aqui

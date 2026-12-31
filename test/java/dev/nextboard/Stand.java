@@ -1165,7 +1165,8 @@ public class Stand extends Activity {
             java.util.function.BiConsumer<InputConnection, String> put = (c, x) -> { try { on(() -> { shell.clear(); return 0; }); far.commitText(x, 1); on(() -> { e.inputType = 0; e.contentMimeTypes = null; e.packageName = "com.termux"; d.show(-1); Keys.start(me.ime, c, e, false); d.open(Deck.FORMAT); return 0; }); settle(); } catch (Exception x2) { throw new RuntimeException(x2); } };
             put.accept(far, "an old line"); for (int i = 0; i < 8; i++) on(() -> { d.keys.send(android.view.KeyEvent.KEYCODE_DPAD_LEFT, 0); return 0; });
             tap("Bold"); String first = has.call(); picture("format-half"); for (int i = 0; i < 3; i++) on(() -> { d.keys.send(android.view.KeyEvent.KEYCODE_DPAD_RIGHT, 0); return 0; });
-            tap("Bold"); check("a terminal that tells nothing, one sign and then the other: " + first + " " + has.call(), first.equals("an **|old line") && has.call().equals("an **old**| line"));
+            boolean told = there("Go to the end of the text and tap it again") && !there("Telegram");
+            tap("End here"); check("a terminal that tells nothing, one sign and then the other: " + first + " " + has.call(), told && first.equals("an **|old line") && has.call().equals("an **old**| line"));
             tap("List"); check("a list there, at the beginning of the line: " + has.call(), has.call().equals("- an **old** line|"));
 
             // with suggestions what was typed since the last Enter is known
@@ -1173,7 +1174,7 @@ public class Stand extends Activity {
             Runnable enter = () -> { l.sendKeyEvent(Keys.event(0, android.view.KeyEvent.KEYCODE_ENTER, 0)); try { on(() -> 0); } catch (Exception x) { throw new RuntimeException(x); } };
             put.accept(l, ""); enter.run(); l.commitText("this is big", 1); tap("Bold"); String bold = has.call(); tap("Bold");
             check("the word that was typed, and off again: " + bold + " " + has.call(), bold.equals("this is **big**|") && has.call().equals("this is big|"));
-            l.commitText(" text", 1); for (int i = 0; i < 2; i++) on(() -> { d.keys.send(android.view.KeyEvent.KEYCODE_DPAD_LEFT, Keys.CTRL); return 0; });
+            l.commitText(" text", 1); for (int i = 0; i < 2; i++) tap("Word ←");
             String back = has.call(); tap("Italic"); String there = has.call(); l.commitText("very ", 1);
             check("gone back to it by words: " + back + " " + there + " " + has.call(), back.equals("this is |big text") && there.equals("this is _|big_ text") && has.call().equals("this is _very |big_ text"));
             enter.run(); l.commitText("milk", 1); tap("Tasks"); String task = has.call(); tap("Tasks"); String none2 = has.call(); tap("Upper or lower case");
@@ -1183,9 +1184,15 @@ public class Stand extends Activity {
             check("all of the line, and what is typed next stays behind it: " + whole + " " + has.call(), whole.equals("**two words**|") && has.call().equals("**two words**!|") && !d.keys.all());
             on(() -> { d.clips.lock.closed = () -> true; return 0; }); enter.run(); l.commitText("see here", 1); tap("Link"); on(() -> { d.clips.lock.closed = () -> false; return 0; }); String empty = has.call(); l.commitText("a.b", 1);
             check("a link, and the cursor where its address goes: " + empty + " " + has.call(), empty.equals("see [here](|)") && has.call().equals("see [here](a.b|)"));
+            // the terminal was touched: only a part that was copied there tells that nothing else happened
+            d.clips.update(-1, "big"); settle(); enter.run(); l.commitText("this is big text", 1); l.touch(); SystemClock.sleep(5); tap("Bold"); String unsure = has.call(); tap("End here");
+            check("touched, and the word was copied long before: " + unsure, unsure.equals("this is big text**|"));
+            enter.run(); l.commitText("this is big text", 1); l.touch(); SystemClock.sleep(5); l.touch(); d.clips.update(-1, "big"); settle(); tap("Bold"); String marked = has.call(); l.commitText("!", 1);
+            check("a word that was marked and copied in the terminal: " + marked + " " + has.call(), marked.equals("this is **big** text|") && has.call().equals("this is **big** text!|"));
+            enter.run(); l.commitText("big and big", 1); l.touch(); SystemClock.sleep(5); d.clips.update(-1, "big"); settle(); tap("Bold"); String twice = has.call(); tap("End here"); check("there twice, so not sure which: " + twice, twice.equals("big and big**|"));
             // text that was there before
             put.accept(l, "an old line"); l.forget(); for (int i = 0; i < 8; i++) on(() -> { d.keys.send(android.view.KeyEvent.KEYCODE_DPAD_LEFT, 0); return 0; });
-            tap("Code"); for (int i = 0; i < 3; i++) on(() -> { d.keys.send(android.view.KeyEvent.KEYCODE_DPAD_RIGHT, 0); return 0; }); tap("Code"); String code = has.call();
+            tap("Code"); for (int i = 0; i < 3; i++) tap("→"); tap("End here"); String code = has.call();
             tap("Plain"); check("what was there before, sign by sign, and nothing where it is not known: " + code + " " + has.call(), code.equals("an `old`| line"));
             l.forget(); tap("Heading"); String h1 = has.call(); tap("Heading"); String h2 = has.call(); tap("List"); String li = has.call(); tap("List");
             check("the beginning of such a line, one after the other: " + h1 + ", " + h2 + ", " + li + ", " + has.call(), h1.startsWith("# an ") && h2.startsWith("## an ") && li.contains("- ") && has.call().endsWith("line|"));

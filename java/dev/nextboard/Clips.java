@@ -38,7 +38,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
-import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -376,8 +375,10 @@ final class Clips {
     }
 
     /** The text copied last, null when there is none. Not one that is locked, and not on the main thread. */
-    String newest() {
-        try (Cursor c = db.rawQuery("SELECT _id FROM clips WHERE lock=0 AND off=0 AND size BETWEEN 1 AND 100000 ORDER BY time DESC LIMIT 1", null)) { return c.moveToFirst() ? read(c.getLong(0)) : null; }
+    String newest() { return newest(0); }
+    /** Only when it came after [since]. */
+    String newest(long since) {
+        try (Cursor c = db.rawQuery("SELECT _id FROM clips WHERE lock=0 AND off=0 AND time>" + since + " AND size BETWEEN 1 AND 100000 ORDER BY time DESC LIMIT 1", null)) { return c.moveToFirst() ? read(c.getLong(0)) : null; }
     }
     /** A text that was put right. In a terminal several lines go in as one paste, typed they would run one by one. */
     void put(String text) {
@@ -424,10 +425,9 @@ final class Clips {
             if (!android && takes && to.commitContent(new InputContentInfo(u, d), InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null)) return;
             paste(to, new ClipData(d, new ClipData.Item(u)));
             // it does not say so, but may take one from Android's clipboard
-            if (!takes) toast(Deck.say("If no picture comes, this app takes none here", "اگر عکس نیامد، این برنامه اینجا عکس نمی‌گیرد"));
+            if (!takes) deck.tell(Deck.say("If no picture comes, this app takes none here", "اگر عکس نیامد، این برنامه اینجا عکس نمی‌گیرد"));
         });
     }
-    private void toast(String s) { Toast.makeText(deck.ime, s, Toast.LENGTH_SHORT).show(); }
     private static String type(String name) { return MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substring(name.indexOf('.') + 1)); }
     /** Where other apps can read it. */
     private Uri share(String name) {
@@ -677,10 +677,10 @@ final class Clips {
         work(() -> { if (lock.proved.getAsBoolean()) deck.post(() -> { deck.show(0); if (deck.isOpen(0)) only(LOCKED); }); });
     }
     private void lock(long id, boolean on) {
-        if (on && !lock.possible.getAsBoolean()) { toast(Deck.say("Set a PIN or fingerprint on your phone first", "اول روی گوشی رمز یا اثر انگشت بگذارید")); return; }
+        if (on && !lock.possible.getAsBoolean()) { deck.tell(Deck.say("Set a PIN or fingerprint on your phone first", "اول روی گوشی رمز یا اثر انگشت بگذارید")); return; }
         chosen = -1;
         work(() -> { db.execSQL("UPDATE clips SET lock=?, off=0 WHERE _id=?", new Object[] { on ? 1 : 0, id }); refresh(); });
-        if (on) toast(Deck.say("Only behind Locked now, with your fingerprint or PIN", "حالا فقط در «قفل‌شده» است، با اثر انگشت یا رمز گوشی"));
+        if (on) deck.tell(Deck.say("Only behind Locked now, with your fingerprint or PIN", "حالا فقط در «قفل‌شده» است، با اثر انگشت یا رمز گوشی"));
     }
 
     // ---- short words
@@ -746,7 +746,7 @@ final class Clips {
                 String f = file(id);
                 if (f == null) continue;
                 if (f.isEmpty()) all.append(all.length() > 0 ? "\n" : "").append(read(id)); else files.add(f);
-                if (!paste && all.length() > MOST) { deck.post(() -> toast(Deck.say("Too long to copy together", "برای کپی با هم خیلی بلند است"))); return; }
+                if (!paste && all.length() > MOST) { deck.post(() -> deck.tell(Deck.say("Too long to copy together", "برای کپی با هم خیلی بلند است"))); return; }
             }
             if (paste) {
                 if (all.length() > 0) text(to, all.toString());

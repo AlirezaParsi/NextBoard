@@ -296,3 +296,4 @@ Plain | Обычный
 This app does not say what is written there | Это приложение не сообщает, что там написано
 Select a text first | Сначала выделите текст
 Go to the end of the text and tap it again | Перейдите в конец текста и нажмите ещё раз
+End here | Конец тут

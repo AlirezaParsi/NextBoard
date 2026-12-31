@@ -296,3 +296,4 @@ Plain | सादा
 This app does not say what is written there | यह ऐप नहीं बताता कि वहाँ क्या लिखा है
 Select a text first | पहले कोई टेक्स्ट चुनें
 Go to the end of the text and tap it again | टेक्स्ट के अंत में जाएँ और फिर से टैप करें
+End here | यहाँ समाप्त
