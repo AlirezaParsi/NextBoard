@@ -279,3 +279,20 @@ Your last clip. For what you type here, turn on suggestions in Termux in the set
 One word alone is not sent from a terminal, it could be a password | Una palabra sola no se envía desde un terminal, podría ser una contraseña
 Pasted. Empty the line yourself before you paste another version | Pegado. Vacía tú la línea antes de pegar otra versión
 Unlock the phone first | Desbloquea primero el teléfono
+Paste as code | Pegar como código
+Format | Formato
+Bold | Negrita
+Italic | Cursiva
+Underline | Subrayado
+Strike | Tachado
+Spoiler | Spoiler
+Link | Enlace
+Heading | Título
+List | Lista
+Numbered | Numerada
+Tasks | Tareas
+Quote | Cita
+Plain | Simple
+This app does not say what is written there | Esta app no dice qué hay escrito ahí
+Select a text first | Selecciona primero un texto
+Not in a terminal | No en una terminal

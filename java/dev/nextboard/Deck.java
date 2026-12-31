@@ -59,6 +59,7 @@ final class Deck extends FrameLayout {
     final Terminal terminal;
     private final Calc calc;
     final Fix fix;
+    final Format format;
     private final Back back;
     Gboard gboard;
     private LinearLayout page, tabs;
@@ -69,7 +70,7 @@ final class Deck extends FrameLayout {
     final Again again;
     /** What our button in Gboard's bar is: one of the tools, by its name in English, or [FIRST]. */
     String bar = "Keys";
-    static final String FIRST = "NextBoard", SMILES = "Emoji";
+    static final String FIRST = "NextBoard", SMILES = "Emoji", FORMAT = "Format";
     /** On the first page: a tap on a tool puts it into the bar. */
     private boolean choosing;
     /** Tools of ours that Gboard's own buttons open too, and which of those the user has in its bar already. */
@@ -125,10 +126,11 @@ final class Deck extends FrameLayout {
         again = new Again(this);
         calc = new Calc(this);
         fix = new Fix(this);
+        format = new Format(this);
         back = new Back(ime, this::goBack);
         try {
             File f = new File(ime.getFilesDir(), "nextboard.bar");
-            if (f.exists()) for (String l : Files.readAllLines(f.toPath())) if (page(l) >= 0 || l.equals(SMILES)) bar = l;
+            if (f.exists()) for (String l : Files.readAllLines(f.toPath())) if (page(l) >= 0 || l.equals(SMILES) || l.equals(FORMAT)) bar = l;
         } catch (Exception e) { Log.e(Start.TAG, "bar", e); }
         boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         colors(ime.getColor(night ? android.R.color.system_neutral1_900 : android.R.color.system_neutral1_50));
@@ -484,14 +486,17 @@ final class Deck extends FrameLayout {
         twice = null;
         if (n == ALL) inBar();
         if (n >= 0 && n != ALL) used = n;
+        if (n != 1) format.open = false;
         if (page.getChildCount() > 1) page.removeViewAt(1);
         panel.setVisibility(n < 0 ? GONE : VISIBLE);
         tabs.setVisibility(n == SYMBOLS ? GONE : VISIBLE); // it has its own
-        if (n >= 0) page.addView(closed ? label(say("Unlock the phone first", "اول قفل گوشی را باز کنید"), 15, dim) : n == 0 ? clips.page() : n == 1 ? keys.editPage() : n == 2 ? keys.keysPage() : n == SCAN ? scan.page() : n == CALC ? calc.page() : n == FIX ? fix.page() : n == ALL ? allPages() : symbols.page(), new LinearLayout.LayoutParams(-1, 0, 1));
+        if (n >= 0) page.addView(closed ? label(say("Unlock the phone first", "اول قفل گوشی را باز کنید"), 15, dim) : n == 0 ? clips.page() : n == 1 ? format.open ? format.page() : keys.editPage() : n == 2 ? keys.keysPage() : n == SCAN ? scan.page() : n == CALC ? calc.page() : n == FIX ? fix.page() : n == ALL ? allPages() : symbols.page(), new LinearLayout.LayoutParams(-1, 0, 1));
         refreshBar();
         changed();
     }
-    private void go(int n) { if (n != FONTS) { show(n); return; } int from = open; show(-1); editor.search(FONTS, from); }
+    /** The Edit page, with this half of it. */
+    void format(boolean on) { format.open = on; open = -2; show(1); }
+    private void go(int n) { if (n == 1) { format(false); return; } if (n != FONTS) { show(n); return; } int from = open; show(-1); editor.search(FONTS, from); }
     /** The first page: what was copied last, and all pages by name. */
     private View allPages() {
         LinearLayout all = new LinearLayout(getContext());
@@ -524,11 +529,11 @@ final class Deck extends FrameLayout {
             all.addView(clips.results(), p);
             clips.find("");
         }
-        int half = (PAGES.length + 2) / 2;
-        for (int i = 0; i <= PAGES.length; i += half) {
+        int count = PAGES.length + 2, half = (count + 1) / 2;
+        for (int i = 0; i < count; i += half) {
             LinearLayout row = new LinearLayout(getContext());
-            for (int n = i; n < Math.min(i + half, PAGES.length + 1); n++) {
-                String tool = n < PAGES.length ? PAGES[n][0] : SMILES; // Gboard's own, also where the app says no to it
+            for (int n = i; n < Math.min(i + half, count); n++) {
+                String tool = n < PAGES.length ? PAGES[n][0] : n < count - 1 ? FORMAT : SMILES; // Gboard's own, also where the app says no to it
                 boolean on = choosing && bar.equals(tool);
                 LinearLayout t = new LinearLayout(getContext());
                 t.setOrientation(LinearLayout.VERTICAL);
@@ -559,11 +564,11 @@ final class Deck extends FrameLayout {
         return all;
     }
     private static int page(String tool) { for (int i = 0; i < PAGES.length; i++) if (PAGES[i][0].equals(tool)) return i; return tool.equals(FIRST) ? ALL : -1; }
-    static String name(String tool) { int n = page(tool); return n == ALL ? FIRST : n < 0 ? say("Emoji", "ایموجی") : say(PAGES[n][0], PAGES[n][1]); }
-    static String sign(String tool) { int n = page(tool); return n == ALL ? Sign.LOGO : n < 0 ? Sign.SMILE : PAGES[n][2]; }
+    static String name(String tool) { int n = page(tool); return n == ALL ? FIRST : tool.equals(FORMAT) ? say("Format", "قالب‌بندی") : n < 0 ? say("Emoji", "ایموجی") : say(PAGES[n][0], PAGES[n][1]); }
+    static String sign(String tool) { int n = page(tool); return n == ALL ? Sign.LOGO : tool.equals(FORMAT) ? Sign.FORMAT : n < 0 ? Sign.SMILE : PAGES[n][2]; }
     void open(String tool) {
         int n = page(tool);
-        if (n >= 0) go(n); else if (open >= 0) leaveSymbols(true); else pictureThenEmoji();
+        if (tool.equals(FORMAT)) format(true); else if (n >= 0) go(n); else if (open >= 0) leaveSymbols(true); else pictureThenEmoji();
     }
     private void pick(String tool) {
         if (bar.equals(tool) || !has.contains(SAME.getOrDefault(tool, ""))) { bar(tool); return; }

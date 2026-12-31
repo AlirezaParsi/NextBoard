@@ -82,7 +82,7 @@ public class Stand extends Activity {
         @Override public void onStart() {
             Bundle out = new Bundle();
             android.content.ClipboardManager board = getTargetContext().getSystemService(android.content.ClipboardManager.class);
-            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("words")) words(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("fix")) fixes(); else if (args.containsKey("finds")) { finds(); blind(); alone(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
+            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("words")) words(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("fix")) fixes(); else if (args.containsKey("format")) formats(); else if (args.containsKey("finds")) { finds(); blind(); alone(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
             // only now: what the user had copied belongs in no picture of a test
             if (before != null) try { on(() -> { board.setPrimaryClip(before); return 0; }); } catch (Exception e) { say("BAD the clipboard is not as before"); }
             say(good + " good, " + bad + " bad");
@@ -470,6 +470,7 @@ public class Stand extends Activity {
             if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) tight(((android.view.ViewGroup) v).getChildAt(i), mine, to);
         }
         /** Every page in every language: no text of ours is cut. Pictures of the fullest ones. */
+        private static final int FORMAT = 100;
         private void words() throws Exception {
             Deck deck = open();
             java.lang.reflect.Method build = Deck.class.getDeclaredMethod("build");
@@ -484,13 +485,14 @@ public class Stand extends Activity {
                     java.util.Locale.setDefault(new java.util.Locale(l));
                     StringBuilder bad = new StringBuilder();
                     on(() -> { me.getWindow().getDecorView().setLayoutDirection(android.text.TextUtils.getLayoutDirectionFromLocale(java.util.Locale.getDefault())); return build.invoke(deck); });
-                    for (int page : new int[] { 1, 2, Deck.SYMBOLS, Deck.CALC, Deck.FIX, Deck.ALL, 0 }) {
-                        on(() -> { deck.show(-1); deck.show(page); return 0; }); SystemClock.sleep(page == Deck.SYMBOLS ? 500 : 280);
+                    for (int page : new int[] { 1, 2, Deck.SYMBOLS, Deck.CALC, Deck.FIX, Deck.ALL, FORMAT, 0 }) {
+                        on(() -> { deck.show(-1); if (page == FORMAT) deck.open(Deck.FORMAT); else deck.show(page); return 0; }); SystemClock.sleep(page == Deck.SYMBOLS ? 500 : 280);
                         on(() -> { tight(deck, mine, bad); return 0; });
                         // the longest things it can say
                         if (page == Deck.FIX) for (String s : new String[] { Deck.say("Your text changed meanwhile. The answer is the last version", "متن شما در این میان عوض شد. جواب آخرین نسخه است"), Deck.say("Not used: the AI wrote something else. Try again", "استفاده نشد: هوش مصنوعی چیز دیگری نوشت. دوباره امتحان کنید"), Deck.say("Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing", "اصلاح و روان‌تر یک هوش مصنوعی و کلیدش را می‌خواهند. در برنامهٔ روت اضافه کنید: نکست‌بورد، تایپ"), Deck.say("Your last clip. For what you type here, turn on suggestions in Termux in the settings", "آخرین کلیپ شما. برای متنی که اینجا تایپ می‌کنید، پیشنهاد کلمه در ترموکس را در تنظیمات روشن کنید"), Deck.say("One word alone is not sent from a terminal, it could be a password", "یک کلمهٔ تنها از ترمینال فرستاده نمی‌شود، شاید رمز باشد"), Deck.say("Pasted. Empty the line yourself before you paste another version", "چسبانده شد. قبل از چسباندن نسخهٔ دیگر، خودتان خط را خالی کنید"), Deck.say("The limit of this model is reached. Try again later, or choose another one in the settings", "سهم این مدل تمام شده. بعداً دوباره امتحان کنید یا در تنظیمات مدل دیگری انتخاب کنید") }) {
                             on(() -> { deck.fix.where.setText(s); return 0; }); SystemClock.sleep(80); on(() -> { tight(deck, mine, bad); return 0; }); }
-                        if (page == 1 || page == Deck.FIX || page == Deck.ALL) picture("words-" + l + "-" + page);
+                        if (page == FORMAT) for (String app : new String[] { "Telegram", "WhatsApp", "Discord", "GitHub, .md" }) { tap(app); SystemClock.sleep(80); on(() -> { tight(deck, mine, bad); return 0; }); }
+                        if (page == 1 || page == FORMAT || page == Deck.FIX || page == Deck.ALL) picture("words-" + l + "-" + page);
                     }
                     settle();
                     tap(find(mine), 600); settle();
@@ -1049,6 +1051,75 @@ public class Stand extends Activity {
             tap("Tidy"); settle(); tap("Paste"); SystemClock.sleep(400); check("takes it too: " + has.call(), has.call().equals(whole + "|"));
             sql("DELETE FROM clips");
         }
+        /** The Format half of the Edit page: what each app gets, and that nothing is written where it is not sure. */
+        private void formats() throws Exception {
+            Deck d = open();
+            sql("DELETE FROM clips");
+            StringBuilder sent = new StringBuilder();
+            EditText app = on(() -> new EditText(me));
+            EditorInfo e = new EditorInfo();
+            boolean[] silent = { false };
+            Callable<String> now = () -> { settle(); return on(() -> { String s = app.getText().toString(); int f = app.getSelectionStart(), t = app.getSelectionEnd(); return s.substring(0, f) + (f == t ? "¦" : "‹" + s.substring(f, t) + "›") + s.substring(t); }); };
+            java.util.function.BiConsumer<String, Integer> field = (pack, pictures) -> { try { on(() -> {
+                d.show(-1); app.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+                InputConnection c = new android.view.inputmethod.InputConnectionWrapper(app.onCreateInputConnection(e), false) {
+                    @Override public boolean sendKeyEvent(android.view.KeyEvent k) { if (k.getAction() == 0 && !android.view.KeyEvent.isModifierKey(k.getKeyCode())) sent.append(android.view.KeyEvent.keyCodeToString(k.getKeyCode()).substring(8)).append(k.isCtrlPressed() ? " ctrl" : "").append(k.isShiftPressed() ? " shift" : "").append(" on ").append(app.getText().subSequence(app.getSelectionStart(), app.getSelectionEnd())).append(";"); return true; }
+                    @Override public android.view.inputmethod.ExtractedText getExtractedText(android.view.inputmethod.ExtractedTextRequest q, int f) { return silent[0] ? null : super.getExtractedText(q, f); }
+                };
+                e.packageName = pack; e.contentMimeTypes = pictures == 1 ? new String[] { "image/*" } : null;
+                Keys.start(me.ime, c, e, false); d.open(Deck.FORMAT); return 0; }); settle(); } catch (Exception x) { throw new RuntimeException(x); } };
+            java.util.function.BiConsumer<String, int[]> text = (t, at) -> { try { on(() -> { app.setText(t); app.setSelection(at[0], at[at.length - 1]); return 0; }); } catch (Exception x) { throw new RuntimeException(x); } };
+            field.accept("com.android.chrome", 0); picture("format-github");
+            text.accept("say hello to all", new int[] { 4, 9 });
+            tap("Bold"); check("Bold in a browser: " + now.call(), now.call().equals("say **‹hello›** to all"));
+            tap("Italic"); tap("Bold"); String one = now.call(); tap("Italic");
+            check("one in the other, and off again: " + one + " " + now.call(), one.equals("say _‹hello›_ to all") && now.call().equals("say ‹hello› to all"));
+            text.accept("first 😀\nls -l\ncd /", new int[] { 9, 19 }); tap("Code"); check("code of two lines: " + now.call().replace('\n', '/'), now.call().equals("first 😀\n```\n‹ls -l\ncd /›\n```"));
+            text.accept("milk\nbread", new int[] { 0, 10 }); tap("Tasks"); check("a list to tick: " + now.call().replace('\n', '/'), now.call().equals("‹- [ ] milk\n- [ ] bread›"));
+            tap("Heading"); tap("Plain"); check("headings, and plain again: " + now.call().replace('\n', '/'), now.call().equals("‹- [ ] milk\n- [ ] bread›"));
+            text.accept("see here", new int[] { 8 }); tap("Link"); check("no link was copied, its place is selected: " + now.call(), now.call().equals("see [here](‹url›)"));
+            d.clips.update(-1, "https://example.com/a"); settle();
+            text.accept("see here", new int[] { 8 }); tap("Link"); check("the link that was copied last: " + now.call(), now.call().equals("see [here](https://example.com/a)¦"));
+            on(() -> { d.clips.lock.closed = () -> true; return 0; }); text.accept("see here", new int[] { 8 }); tap("Link"); check("on a locked phone no clip gets out: " + now.call(), now.call().equals("see [here](‹url›)")); on(() -> { d.clips.lock.closed = () -> false; return 0; });
+            text.accept("say hello", new int[] { 4, 9 }); tap("Upper or lower case"); check("Aa is here now: " + now.call(), now.call().equals("say ‹Hello›"));
+            silent[0] = true; tap("Bold"); check("an app that does not tell: nothing is written: " + now.call(), now.call().equals("say ‹Hello›")); silent[0] = false;
+
+            // another choice for this app stays, for the others nothing changes
+            tap("WhatsApp"); settle(); picture("format-whatsapp"); text.accept("say hello", new int[] { 9 }); tap("Bold"); check("WhatsApp's bold: " + now.call(), now.call().equals("say *hello*¦") && !there("Tasks"));
+            field.accept("com.discord", 0); picture("format-discord"); tap("Underline"); check("Discord by itself, its underline: " + now.call(), now.call().equals("say __*hello*__¦"));
+            field.accept("com.android.chrome", 0); text.accept("hello", new int[] { 5 }); tap("Strike"); check("the browser keeps its choice: " + now.call(), now.call().equals("~hello~¦"));
+            String kept = new String(java.nio.file.Files.readAllBytes(new File(getTargetContext().getFilesDir(), "nextboard.format").toPath())).trim();
+            tap("GitHub, .md"); settle(); check("only what is not as usual is written down: " + kept, kept.equals("com.android.chrome=2") && new File(getTargetContext().getFilesDir(), "nextboard.format").length() == 0);
+
+            // Telegram: its own keys, where it has them
+            long[] version = { 74989 }; on(() -> { d.format.version = p -> version[0]; return 0; });
+            field.accept("org.telegram.messenger.beta", 1); picture("format-telegram");
+            text.accept("say hello", new int[] { 4, 9 }); sent.setLength(0); tap("Bold"); tap("Spoiler"); String none = now.call();
+            check("Telegram gets its own keys and no signs: " + sent, sent.toString().equals("B ctrl on hello;P ctrl shift on hello;") && none.equals("say ‹hello›"));
+            text.accept("say hello", new int[] { 6 }); sent.setLength(0); tap("Underline"); now.call(); SystemClock.sleep(150); check("the word at the cursor, which is back after it: " + sent + " " + now.call(), sent.toString().equals("U ctrl on hello;") && now.call().equals("say he¦llo"));
+            text.accept("a\nb", new int[] { 0, 3 }); sent.setLength(0); tap("Code"); check("several lines are a block by signs: " + now.call().replace('\n', '/'), now.call().equals("```\n‹a\nb›\n```") && sent.length() == 0);
+            on(() -> { app.setText("a big one"); app.getText().setSpan(new android.text.style.StyleSpan(1), 2, 5, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); app.setSelection(2, 5); return 0; });
+            tap("Plain"); check("Plain takes what only looks so: " + now.call(), now.call().equals("a ‹big› one") && on(() -> app.getText().getSpans(0, 9, android.text.style.StyleSpan.class).length) == 0);
+            field.accept("org.telegram.messenger.beta", 0); text.accept("say hello", new int[] { 4, 9 }); sent.setLength(0); tap("Italic"); check("below a picture the signs: " + now.call(), now.call().equals("say __‹hello›__") && sent.length() == 0 && !there("Underline"));
+            version[0] = 69139; field.accept("org.telegram.messenger", 1); text.accept("say hello", new int[] { 4, 9 }); tap("Spoiler"); check("an older Telegram too: " + now.call(), now.call().equals("say ||‹hello›||"));
+
+            // a clip as code
+            d.clips.update(-1, "\nls -l\ncd /\n"); settle(); text.accept("run this:", new int[] { 9 });
+            on(() -> { d.show(0); return 0; }); settle(); View clip = on(() -> Gboard.find(d, v -> v instanceof TextView && ((TextView) v).getText().toString().contains("cd /")));
+            tap(clip, 700); settle(); picture("format-clip"); tap("Paste as code"); settle(); check("a clip as code: " + now.call().replace('\n', '/'), now.call().equals("run this:\n```\nls -l\ncd /\n```\n¦"));
+
+            // a terminal: the signs, and the cursor between them
+            on(() -> { e.inputType = 0; e.contentMimeTypes = null; e.packageName = "com.termux"; app.setText(""); d.show(-1); d.open(Deck.FORMAT); return 0; }); settle(); sent.setLength(0);
+            boolean shell = on(() -> d.keys.terminal(d.keys.app()));
+            tap("Bold"); check("in a terminal's editor: " + now.call() + " " + sent, shell && now.call().equals("****¦") && sent.toString().equals("DPAD_LEFT on ;DPAD_LEFT on ;"));
+
+            // the way there and back
+            on(() -> { d.show(1); return 0; }); check("the Edit tab stays on this half until it is tapped", there("Bold"));
+            tap("Edit"); settle(); check("back to the other half", there("Text start") && !there("Bold")); picture("format-edit");
+            tap("Format"); settle(); check("and here again", there("Bold") && d.isOpen(1));
+            on(() -> { d.show(-1); d.show(1); return 0; }); settle(); check("Edit opens with its own half", there("Text start"));
+            on(() -> { d.show(Deck.ALL); return 0; }); settle(); picture("format-home"); tap("Format"); settle(); check("from the first page", there("Bold"));
+        }
         private void finds() throws Exception {
             Deck d = open();
             EditText app = on(() -> new EditText(me));
@@ -1201,7 +1272,7 @@ public class Stand extends Activity {
         private Deck open() throws Exception {
             Context c = getTargetContext();
             c.deleteDatabase("nextboard.db");
-            for (String n : new String[] { "nextboard.conf", "nextboard.recent", "nextboard.font", "nextboard.emoji", "nextboard.style", "nextboard.bar" }) new File(c.getFilesDir(), n).delete();
+            for (String n : new String[] { "nextboard.conf", "nextboard.recent", "nextboard.font", "nextboard.emoji", "nextboard.style", "nextboard.bar", "nextboard.format" }) new File(c.getFilesDir(), n).delete();
             File[] old = new File(c.getFilesDir(), "nextboard.pictures").listFiles();
             if (old != null) for (File f : old) f.delete();
             new File(c.getFilesDir(), "nextboard.shot").delete();

@@ -234,7 +234,7 @@ final class Keys {
         return new KeyEvent(t, t, action, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, KeyEvent.FLAG_SOFT_KEYBOARD | KeyEvent.FLAG_KEEP_TOUCH_MODE);
     }
     private static boolean erases(int code) { return code == KeyEvent.KEYCODE_DEL || code == KeyEvent.KEYCODE_FORWARD_DEL; }
-    private void send(int code, int meta) {
+    void send(int code, int meta) {
         InputConnection c = app();
         if (c == null) return;
         if (erases(code) && over()) return;
@@ -299,7 +299,7 @@ final class Keys {
         return s.equals(up) ? low : s.contentEquals(names) ? up : names.toString();
     }
     /** Of what is selected, or of the word before the cursor. */
-    private void letters() {
+    void letters() {
         InputConnection c = app();
         if (c == null || terminal(c)) return;
         c.finishComposingText();
@@ -357,9 +357,8 @@ final class Keys {
         TextView erase = key(Sign.BACK, deck.side, true, () -> { send(KeyEvent.KEYCODE_DEL, 0); select(false); });
         erase.setContentDescription(Deck.say("Delete", "پاک کردن"));
         row(p, m("Line start", "اول خط", KeyEvent.KEYCODE_MOVE_HOME, 0), m("↓", "↓", KeyEvent.KEYCODE_DPAD_DOWN, 0), m("Line end", "آخر خط", KeyEvent.KEYCODE_MOVE_END, 0), erase);
-        TextView letters = key("Aa", deck.side, false, this::letters);
-        letters.setContentDescription(Deck.say("Upper or lower case", "حروف بزرگ یا کوچک"));
-        row(p, m("Text start", "اول متن", KeyEvent.KEYCODE_MOVE_HOME, CTRL), letters, m("Text end", "آخر متن", KeyEvent.KEYCODE_MOVE_END, CTRL),
+        View format = key(Deck.name(Deck.FORMAT), deck.side, false, () -> deck.format(true));
+        row(p, m("Text start", "اول متن", KeyEvent.KEYCODE_MOVE_HOME, CTRL), format, m("Text end", "آخر متن", KeyEvent.KEYCODE_MOVE_END, CTRL),
             key("Del", deck.side, true, () -> { send(KeyEvent.KEYCODE_FORWARD_DEL, 0); select(false); }));
         return p;
     }
@@ -385,7 +384,7 @@ final class Keys {
     private View k(String s, int code) { return key(s, deck.key, true, () -> { send(code, meta()); used(); }); }
     private View c(String s) { return key(s, deck.key, true, () -> type(s)); }
     private View e(String icon, String en, String fa, Runnable r) { return icon(key(Deck.say(en, fa), deck.side, false, r), icon); }
-    private TextView icon(TextView t, String icon) { t.setContentDescription(t.getText()); t.setText(Sign.with(deck, icon, t.getText().toString())); return t; }
+    TextView icon(TextView t, String icon) { t.setContentDescription(t.getText()); t.setText(Sign.with(deck, icon, t.getText().toString())); return t; }
     private View m(String en, String fa, int code, int meta) { return key(Deck.say(en, fa), deck.key, true, () -> send(code, meta | (selecting ? SHIFT : 0))); }
     private View mod(int i) {
         TextView t = lit[i] = key(name(MODIFIERS[i]), deck.side, false, () -> press(MODIFIERS[i]));

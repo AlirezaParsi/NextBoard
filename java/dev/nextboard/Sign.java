@@ -19,6 +19,8 @@ final class Sign extends TextView {
     static final String CLOCK = "◷", SEARCH = "⌕", LOGO = "\uf120", UNDO = "\uf121", REDO = "\uf122", PENCIL = "\uf123", LOCK = "\uf124", LINK = "\uf125", NUMBER = "\uf126", MAIL = "\uf127", DIGITS = "\uf128", PICTURE = "\uf129", PIN = "\uf12a", TAG = "\uf12b";
     /** Of no font: they are not among the symbols, and cannot be typed. */
     static final String CLIPBOARD = "\uf101", EDIT = "\uf102", KEYS = "\uf103", HEART = "\uf104", SCAN = "\uf105", CLOSE = "\uf106", ALL = "\uf107", COPY = "\uf108", PASTE = "\uf109", DELETE = "\uf10a", SMILE = "\uf10b", BACK = "\uf10c", FONTS = "\uf10d", CALC = "\uf10e", CUT = "\uf10f", FIX = "\uf110";
+    /** Of the Format page. */
+    static final String FORMAT = "\uf130", CODE = "\uf131", HEADING = "\uf132", LIST = "\uf133", TASKS = "\uf134", QUOTE = "\uf135", SPOILER = "\uf136", PLAIN = "\uf137", NUMBERED = "\uf138", PREVIOUS = "\uf139";
     /** Size of a drawn icon, and the units it is drawn in. */
     private static final int ICON = 22, UNITS = 24;
     private final Deck deck;
@@ -129,6 +131,22 @@ final class Sign extends TextView {
             case BACK:
                 p.moveTo(8.5f, 5.5f); p.lineTo(19.5f, 5.5f); p.quadTo(21.5f, 5.5f, 21.5f, 7.5f); p.lineTo(21.5f, 16.5f); p.quadTo(21.5f, 18.5f, 19.5f, 18.5f); p.lineTo(8.5f, 18.5f); p.lineTo(2.5f, 12); p.close();
                 p.moveTo(11.5f, 9); p.lineTo(17, 15); p.moveTo(17, 9); p.lineTo(11.5f, 15); break;
+            case FORMAT: // a bold letter with a line below it
+                p.moveTo(8, 9.5f); p.lineTo(8, 3); p.lineTo(12.4f, 3); p.arcTo(9.15f, 3, 15.65f, 9.5f, 270, 180, false); p.lineTo(8, 9.5f); p.lineTo(8, 16.4f); p.lineTo(13.1f, 16.4f); p.arcTo(9.65f, 9.5f, 16.55f, 16.4f, 90, -180, false);
+                p.moveTo(5, 20.8f); p.lineTo(19, 20.8f); break;
+            case CODE: p.moveTo(8.5f, 6.5f); p.lineTo(3, 12); p.lineTo(8.5f, 17.5f); p.moveTo(15.5f, 6.5f); p.lineTo(21, 12); p.lineTo(15.5f, 17.5f); break;
+            case HEADING: p.moveTo(6, 5); p.lineTo(6, 19); p.moveTo(18, 5); p.lineTo(18, 19); p.moveTo(6, 12); p.lineTo(18, 12); break;
+            case LIST: for (float y = 6; y < 19; y += 6) { p.moveTo(4.5f, y); p.rLineTo(0, 0.1f); p.moveTo(9.5f, y); p.lineTo(20, y); } break;
+            case TASKS: p.addRoundRect(4, 4, 20, 20, 3, 3, Path.Direction.CW); p.moveTo(8, 12.3f); p.lineTo(11, 15.2f); p.lineTo(16.2f, 9.2f); break;
+            case QUOTE: p.moveTo(4.5f, 5); p.lineTo(4.5f, 19); p.moveTo(9.5f, 7); p.lineTo(20, 7); p.moveTo(9.5f, 12); p.lineTo(20, 12); p.moveTo(9.5f, 17); p.lineTo(15.5f, 17); break;
+            case SPOILER: // an eye that does not see it
+                p.moveTo(2.8f, 12); p.quadTo(12, 1.5f, 21.2f, 12); p.quadTo(12, 22.5f, 2.8f, 12); p.close(); p.addCircle(12, 12, 2.6f, Path.Direction.CW); p.moveTo(4.5f, 19.8f); p.lineTo(19.5f, 4.2f); break;
+            case NUMBERED: // 1 and 2, each with its line
+                p.moveTo(3.2f, 5.6f); p.lineTo(5.2f, 4.2f); p.lineTo(5.2f, 10); p.moveTo(3, 15.2f); p.quadTo(3.4f, 13.9f, 4.9f, 13.9f); p.quadTo(6.8f, 13.9f, 6.6f, 15.6f); p.quadTo(6.4f, 16.8f, 3, 19.8f); p.lineTo(6.9f, 19.8f);
+                p.moveTo(11, 7.1f); p.lineTo(21, 7.1f); p.moveTo(11, 16.9f); p.lineTo(21, 16.9f); break;
+            case PREVIOUS: p.moveTo(14.5f, 5.5f); p.lineTo(8, 12); p.lineTo(14.5f, 18.5f); break;
+            case PLAIN: // a letter, and nothing more
+                p.moveTo(4, 7); p.lineTo(4, 5); p.lineTo(15.5f, 5); p.lineTo(15.5f, 7); p.moveTo(9.75f, 5); p.lineTo(9.75f, 19); p.moveTo(7.5f, 19); p.lineTo(12, 19); p.moveTo(16, 14); p.lineTo(21, 19); p.moveTo(21, 14); p.lineTo(16, 19); break;
             default: return null;
         }
         return p;

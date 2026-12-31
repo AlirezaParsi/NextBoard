@@ -279,3 +279,20 @@ Your last clip. For what you type here, turn on suggestions in Termux in the set
 One word alone is not sent from a terminal, it could be a password | टर्मिनल से अकेला शब्द नहीं भेजा जाता, वह पासवर्ड हो सकता है
 Pasted. Empty the line yourself before you paste another version | चिपकाया गया। दूसरा संस्करण चिपकाने से पहले पंक्ति ख़ुद ख़ाली करें
 Unlock the phone first | पहले फ़ोन अनलॉक करें
+Paste as code | कोड के रूप में पेस्ट करें
+Format | फ़ॉर्मैट
+Bold | बोल्ड
+Italic | इटैलिक
+Underline | अंडरलाइन
+Strike | काटा हुआ
+Spoiler | स्पॉइलर
+Link | लिंक
+Heading | शीर्षक
+List | सूची
+Numbered | क्रमांकित
+Tasks | कार्य
+Quote | उद्धरण
+Plain | सादा
+This app does not say what is written there | यह ऐप नहीं बताता कि वहाँ क्या लिखा है
+Select a text first | पहले कोई टेक्स्ट चुनें
+Not in a terminal | टर्मिनल में नहीं

@@ -230,7 +230,7 @@ The AI says: %s | L'IA dit : %s
 The limit of this model is reached. Try again later, or choose another one in the settings | La limite de ce modèle est atteinte. Réessayez plus tard ou choisissez-en un autre dans les réglages
 Not used: the AI wrote something else. Try again | Non utilisé : l'IA a écrit autre chose. Réessayez
 Paste tidy | Coller au propre
-Fix it | Corriger le texte
+Fix it | Corriger
 Original | Original
 One version back | Une version en arrière
 One version on | Une version en avant
@@ -279,3 +279,20 @@ Your last clip. For what you type here, turn on suggestions in Termux in the set
 One word alone is not sent from a terminal, it could be a password | Un mot seul n'est pas envoyé depuis un terminal, ce pourrait être un mot de passe
 Pasted. Empty the line yourself before you paste another version | Collé. Videz la ligne vous-même avant de coller une autre version
 Unlock the phone first | Déverrouillez d'abord le téléphone
+Paste as code | Coller comme code
+Format | Format
+Bold | Gras
+Italic | Italique
+Underline | Souligné
+Strike | Barré
+Spoiler | Spoiler
+Link | Lien
+Heading | Titre
+List | Liste
+Numbered | Numérotée
+Tasks | Tâches
+Quote | Citation
+Plain | Simple
+This app does not say what is written there | Cette appli ne dit pas ce qui est écrit là
+Select a text first | Sélectionne d’abord un texte
+Not in a terminal | Pas dans un terminal

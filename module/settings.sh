@@ -97,7 +97,7 @@ load) [ -f "$2" ] || exit 2
   export NEXTBOARD_WORD=$4; O=$(backup load "$2" $3); R=$?
   # written by root; the pictures and settings are the keyboard's
   chown $(stat -c %u:%g $D) $D/nextboard.pictures; chmod 700 $D/nextboard.pictures; chcon $(stat -c %C $D) $D/nextboard.pictures
-  for f in $D/nextboard.pictures/* $D/nextboard.conf $D/nextboard.recent $D/nextboard.style $D/nextboard.bar $D/nextboard.font $D/nextboard.emoji $D/nextboard.*.name ${D%/files}/databases/nextboard.db*; do [ -f "$f" ] && [ "$(stat -c %u "$f")" != "$(stat -c %u $D)" ] && own "$f"; done
+  for f in $D/nextboard.pictures/* $D/nextboard.conf $D/nextboard.recent $D/nextboard.style $D/nextboard.bar $D/nextboard.format $D/nextboard.font $D/nextboard.emoji $D/nextboard.*.name ${D%/files}/databases/nextboard.db*; do [ -f "$f" ] && [ "$(stat -c %u "$f")" != "$(stat -c %u $D)" ] && own "$f"; done
   [ $R = 0 ] || { echo "$O"; exit $R; }
   rm -f $D/nextboard.tries; [ -n "$NEXTBOARD_DIR" ] || kill $(pidof $G) 2>/dev/null; echo "$O";;
 font|emoji) K=$D/nextboard.$1

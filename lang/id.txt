@@ -279,3 +279,20 @@ Your last clip. For what you type here, turn on suggestions in Termux in the set
 One word alone is not sent from a terminal, it could be a password | Satu kata saja tidak dikirim dari terminal, bisa jadi itu kata sandi
 Pasted. Empty the line yourself before you paste another version | Ditempel. Kosongkan barisnya sendiri sebelum menempel versi lain
 Unlock the phone first | Buka kunci ponsel dulu
+Paste as code | Tempel sebagai kode
+Format | Format
+Bold | Tebal
+Italic | Miring
+Underline | Garis bawah
+Strike | Coret
+Spoiler | Spoiler
+Link | Tautan
+Heading | Judul
+List | Daftar
+Numbered | Bernomor
+Tasks | Tugas
+Quote | Kutipan
+Plain | Polos
+This app does not say what is written there | Aplikasi ini tidak memberi tahu apa yang tertulis di sana
+Select a text first | Pilih teks dulu
+Not in a terminal | Tidak di terminal

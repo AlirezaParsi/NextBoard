@@ -90,7 +90,7 @@ There is no picture of the app before. It was closed, or it allows none | 没有
 No code and no text found. In pictures only Latin letters can be read | 没有找到码或文字。图片中只能识别拉丁字母
 Tap to write | 点一下写入
 Copied | 已复制
-Code | 码
+Code | 代码
 Recent | 最近
 Type a name, like heart or arrow | 输入英文名称，比如 heart 或 arrow
 Coding | 编程
@@ -279,3 +279,20 @@ Your last clip. For what you type here, turn on suggestions in Termux in the set
 One word alone is not sent from a terminal, it could be a password | 终端里单独的一个词不会发送，它可能是密码
 Pasted. Empty the line yourself before you paste another version | 已粘贴。粘贴其他版本前，请自行清空这一行
 Unlock the phone first | 请先解锁手机
+Paste as code | 粘贴为代码
+Format | 格式
+Bold | 粗体
+Italic | 斜体
+Underline | 下划线
+Strike | 删除线
+Spoiler | 剧透
+Link | 链接
+Heading | 标题
+List | 列表
+Numbered | 编号
+Tasks | 任务
+Quote | 引用
+Plain | 纯文本
+This app does not say what is written there | 此应用没有告知那里写了什么
+Select a text first | 请先选择文字
+Not in a terminal | 终端里不可用

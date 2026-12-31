@@ -955,7 +955,7 @@ final class Clips {
     private final class Row extends LinearLayout {
         private final TextView head, info, number;
         private final ImageView view;
-        private final LinearLayout buttons, more, card, bits;
+        private final LinearLayout buttons, more, last, card, bits;
         private final HorizontalScrollView bitsRow;
         /** A link or the like out of a clip, and not the clip. */
         private String part;
@@ -992,6 +992,8 @@ final class Clips {
             buttons.setPadding(0, deck.dp(6), 0, 0);
             more = new LinearLayout(getContext());
             more.setPadding(0, deck.dp(6), 0, 0);
+            last = new LinearLayout(getContext());
+            last.setPadding(0, deck.dp(6), 0, 0);
             bits = new LinearLayout(getContext());
             bitsRow = new HorizontalScrollView(getContext()); // no wider than they are, beside them it is the card that is tapped
             bitsRow.setHorizontalScrollBarEnabled(false);
@@ -1002,6 +1004,7 @@ final class Clips {
             card.addView(below, new LayoutParams(-1, -2));
             card.addView(buttons, new LayoutParams(-1, -2));
             card.addView(more, new LayoutParams(-1, -2));
+            card.addView(last, new LayoutParams(-1, -2));
             card.setOnClickListener(v -> { Deck.tick(v); if (part != null) write(part); else if (picked != null) pick(id); else paste(id, picture); });
             card.setOnLongClickListener(v -> {
                 if (part != null) { long whole = id; only(EVERY); chosen = seek = whole; } // the clip it is from
@@ -1033,10 +1036,9 @@ final class Clips {
             bitsRow.setVisibility(bits.getChildCount() > 0 ? VISIBLE : GONE);
             bitsRow.scrollTo(0, 0);
             buttons.removeAllViews();
-            more.removeAllViews();
+            for (LinearLayout row : new LinearLayout[] { more, last }) { row.removeAllViews(); row.setVisibility(GONE); }
             boolean open = id == chosen && part == null;
             buttons.setVisibility(open ? VISIBLE : GONE);
-            more.setVisibility(open ? VISIBLE : GONE);
             if (!open) return;
             post(() -> { // the lowest card opens over the edge
                 if (!(getParent() instanceof ListView)) return;
@@ -1049,10 +1051,11 @@ final class Clips {
             button(buttons, pinned ? Deck.say("Unpin", "برداشتن سنجاق") : Deck.say("Pin", "سنجاق"), () -> { long one = id; chosen = -1; deck.work.execute(() -> { db.execSQL("UPDATE clips SET pin=1-pin, off=0 WHERE _id=" + one); refresh(); }); });
             button(buttons, Deck.say("Delete", "حذف"), () -> { chosen = -1; delete(List.of(id)); });
             button(buttons, Deck.say("Select", "انتخاب"), () -> { chosen = -1; picked = new LinkedHashSet<>(); pick(id); });
+            button(buttons, locked ? Deck.say("Unlock", "باز کردن قفل") : Deck.say("Lock", "قفل"), () -> lock(id, !locked));
             // a locked one is not offered above the letters, so a word would do nothing
             if (picture == null && !locked) button(more, Deck.say("Short word", "کلمهٔ کوتاه"), () -> { long one = id; deck.show(-1); deck.editor.name(one, name == null ? "" : name); });
             if (picture == null && s != null && (s.length() > 60 || s.indexOf('\n') >= 0)) button(more, Deck.say("Paste tidy", "چسباندن مرتب"), () -> { long one = id; chosen = -1; list.notifyDataSetChanged(); deck.work.execute(() -> { String now = Tidy.of(read(one)); deck.post(() -> put(now)); }); });
-            button(more, locked ? Deck.say("Unlock", "باز کردن قفل") : Deck.say("Lock", "قفل"), () -> lock(id, !locked));
+            if (picture == null && !deck.keys.terminal(deck.keys.app())) button(more, Deck.say("Paste as code", "چسباندن به‌شکل کد"), () -> { long one = id; chosen = -1; list.notifyDataSetChanged(); deck.work.execute(() -> deck.format.code(read(one))); });
         }
         /** A link or a number of this clip, a tap writes only that. */
         private void bit(int kind, String s) {
@@ -1084,9 +1087,14 @@ final class Clips {
             p.setMarginEnd(deck.dp(6));
             // the words are longer in some languages
             t.measure(0, 0);
-            int used = deck.dp(40) + t.getMeasuredWidth();
-            for (int i = 0; i < to.getChildCount(); i++) used += to.getChildAt(i).getMeasuredWidth() + deck.dp(6);
-            (used > deck.getWidth() ? more : to).addView(t, p);
+            for (LinearLayout row = to; ; row = row == buttons ? more : last) {
+                int used = deck.dp(40) + t.getMeasuredWidth();
+                for (int i = 0; i < row.getChildCount(); i++) used += row.getChildAt(i).getMeasuredWidth() + deck.dp(6);
+                if (used > deck.getWidth() && row != last) continue;
+                row.addView(t, p);
+                row.setVisibility(VISIBLE);
+                return;
+            }
         }
     }
 }
