@@ -1055,7 +1055,7 @@ final class Clips {
             // a locked one is not offered above the letters, so a word would do nothing
             if (picture == null && !locked) button(more, Deck.say("Short word", "کلمهٔ کوتاه"), () -> { long one = id; deck.show(-1); deck.editor.name(one, name == null ? "" : name); });
             if (picture == null && s != null && (s.length() > 60 || s.indexOf('\n') >= 0)) button(more, Deck.say("Paste tidy", "چسباندن مرتب"), () -> { long one = id; chosen = -1; list.notifyDataSetChanged(); deck.work.execute(() -> { String now = Tidy.of(read(one)); deck.post(() -> put(now)); }); });
-            if (picture == null && !deck.keys.terminal(deck.keys.app())) button(more, Deck.say("Paste as code", "چسباندن به‌شکل کد"), () -> { long one = id; chosen = -1; list.notifyDataSetChanged(); deck.work.execute(() -> deck.format.code(read(one))); });
+            if (picture == null) button(more, Deck.say("Paste as code", "چسباندن به‌شکل کد"), () -> { long one = id; chosen = -1; list.notifyDataSetChanged(); deck.work.execute(() -> deck.format.code(read(one))); });
         }
         /** A link or a number of this clip, a tap writes only that. */
         private void bit(int kind, String s) {

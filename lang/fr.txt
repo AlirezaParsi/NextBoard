@@ -295,4 +295,4 @@ Quote | Citation
 Plain | Simple
 This app does not say what is written there | Cette appli ne dit pas ce qui est écrit là
 Select a text first | Sélectionne d’abord un texte
-Not in a terminal | Pas dans un terminal
+Go to the end of the text and tap it again | Va à la fin du texte et touche encore une fois

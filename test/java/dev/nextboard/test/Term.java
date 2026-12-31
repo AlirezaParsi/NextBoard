@@ -40,6 +40,9 @@ public class Term extends Activity {
             switch (e.getKeyCode()) {
                 case KeyEvent.KEYCODE_DEL: back(); break;
                 case KeyEvent.KEYCODE_ENTER: out("\n"); return;
+                case KeyEvent.KEYCODE_MOVE_HOME: at = 0; break;
+                case KeyEvent.KEYCODE_MOVE_END: at = text.length(); break;
+                case KeyEvent.KEYCODE_FORWARD_DEL: if (at < text.length()) text.delete(at, text.offsetByCodePoints(at, 1)); break;
                 case KeyEvent.KEYCODE_DPAD_LEFT: if (at > 0) at = text.offsetByCodePoints(at, -1); break;
                 case KeyEvent.KEYCODE_DPAD_RIGHT: if (at < text.length()) at = text.offsetByCodePoints(at, 1); break;
                 default: if (!e.isCtrlPressed() && e.getUnicodeChar() > 0) out(new String(Character.toChars(e.getUnicodeChar())));

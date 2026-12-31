@@ -28,7 +28,7 @@ final class Marks {
     /** Whether the app has a sign for it. */
     static boolean knows(int app, int what) { return what > SPOILER || !SIGNS[app][what].isEmpty(); }
 
-    /** [link]: where a link goes, null when we do not know: then the place for it is selected. */
+    /** [link]: where a link goes. Null when we do not know: then the place for it is selected, and with "" it is empty and the cursor in it. */
     static Marks of(String s, int from, int to, int app, int what, String link) {
         Marks m = new Marks(s, from, to, app);
         if (what == CODE && s.substring(from, to).strip().indexOf('\n') >= 0) m.fence();
@@ -194,7 +194,7 @@ final class Marks {
         put(s, e, "[" + in + "](" + where + ")");
         to = s + in.length() + 3 + where.length();
         from = to;
-        if (url != null) from = ++to; else from -= where.length();
+        if (url != null && !url.isEmpty()) from = ++to; else from -= where.length();
     }
     static boolean address(String s) { return s.matches("(?i)https?://\\S+"); }
     /** One of these in it would end the link. */

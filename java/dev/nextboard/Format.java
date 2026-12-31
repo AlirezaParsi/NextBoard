@@ -22,7 +22,10 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.ToLongFunction;
 import java.util.stream.Collectors;
 
@@ -46,6 +49,9 @@ final class Format {
     private final File file;
     /** What the user chose for an app, by its package. The others are as we know them. */
     private Map<String, Integer> chosen;
+    /** What has its first sign in a terminal and waits for the other one, and which terminal. */
+    private final Set<Integer> begun = ConcurrentHashMap.newKeySet();
+    private volatile InputConnection in;
     /** This half is the one that is seen. */
     boolean open;
     /** Of an app. The test has one of its own. */
@@ -128,7 +134,9 @@ final class Format {
         String s = what == BOLD ? Deck.say("Bold", "پررنگ") : what == ITALIC ? Deck.say("Italic", "کج") : what == UNDERLINE ? Deck.say("Underline", "زیرخط") : what == STRIKE ? Deck.say("Strike", "خط‌خورده")
             : what == SPOILER ? Deck.say("Spoiler", "اسپویلر") : what == CODE ? Deck.say("Code", "کد") : what == LINK ? Deck.say("Link", "لینک") : what == HEADING ? Deck.say("Heading", "عنوان") : what == LIST ? Deck.say("List", "فهرست")
             : what == NUMBERS ? Deck.say("Numbered", "شماره‌دار") : what == TASKS ? Deck.say("Tasks", "کارها") : what == QUOTE ? Deck.say("Quote", "نقل‌قول") : Deck.say("Plain", "ساده");
-        TextView t = deck.keys.key(s, what == PLAIN ? deck.side : deck.key, false, () -> go(what));
+        boolean lit = begun(what);
+        TextView t = deck.keys.key(s, lit ? deck.accent : what == PLAIN ? deck.side : deck.key, false, () -> go(what));
+        if (lit) t.setTextColor(deck.onAccent);
         String icon = what == SPOILER ? Sign.SPOILER : what == CODE ? Sign.CODE : what == LINK ? Sign.LINK : what == HEADING ? Sign.HEADING : what == LIST ? Sign.LIST : what == NUMBERS ? Sign.NUMBERED : what == TASKS ? Sign.TASKS : what == QUOTE ? Sign.QUOTE : what == PLAIN ? Sign.PLAIN : null;
         if (icon != null) return deck.keys.icon(t, icon);
         t.setTypeface(Typeface.create(t.getTypeface(), what == BOLD ? Typeface.BOLD : what == ITALIC ? Typeface.ITALIC : Typeface.NORMAL));
@@ -143,7 +151,7 @@ final class Format {
         InputConnection c = deck.keys.app();
         if (c == null) return;
         int app = app();
-        if (deck.keys.terminal(c)) { deck.work.execute(() -> shell(Marks.of("", 0, 0, app, what, what == LINK ? copied() : null))); return; }
+        if (deck.keys.terminal(c)) { String taken = deck.keys.taken(); c.finishComposingText(); deck.work.execute(() -> shell(c, app, what, taken)); return; }
         boolean own = own(app);
         c.finishComposingText();
         deck.work.execute(() -> { // the app may take its time to answer
@@ -177,7 +185,9 @@ final class Format {
         else if (z > 0 && Character.isLowSurrogate(all.charAt(all.length() - z))) z--;
         int s = at + a, e = at + all.length() - z;
         String in = now.substring(a, now.length() - z);
-        deck.post(() -> {
+        // in a terminal arrows go before it, and the wait for them is not for the main thread
+        Consumer<Runnable> run = c instanceof Terminal.Line ? Runnable::run : deck::post;
+        run.accept(() -> {
             if (c != deck.keys.app()) return;
             c.beginBatchEdit();
             c.setSelection(s, e);
@@ -199,18 +209,45 @@ final class Format {
             if (from == to && what != LINK) deck.postDelayed(() -> { if (c == deck.keys.app()) c.setSelection(at + from, at + from); }, 150);
         });
     }
-    /** A terminal does not tell what stands there, but an editor in it takes the signs: the cursor goes between them. */
-    private void shell(Marks m) {
-        String s = m.text.toString();
-        if (s.isEmpty()) { say(Deck.say("Not in a terminal", "در ترمینال نمی‌شود")); return; }
-        deck.post(() -> { deck.keys.type(s); for (int i = m.to; i < s.length(); i++) deck.keys.send(KeyEvent.KEYCODE_DPAD_LEFT, 0); });
+    /** A terminal does not tell what stands there. What was typed since the last Enter we know, when it has suggestions, and that changes like any text.
+     *  For the rest one sign goes where the cursor is, and the second tap puts the other one. On the worker. */
+    private void shell(InputConnection c, int app, int what, String taken) {
+        Terminal.Line l = c instanceof Terminal.Line ? (Terminal.Line) c : new Terminal.Line(deck, c, () -> { });
+        boolean whole = l.back(taken), pair = what <= LINK;
+        ExtractedText t = l.typed();
+        String all = t.text.toString(), link = what == LINK ? copied() : null, url = link == null ? "" : link;
+        if (begun(what)) {
+            l.commitText(split(app, what, url)[1], 1);
+            if (what == LINK && url.isEmpty()) { int in = l.typed().selectionEnd - 1; l.setSelection(in, in); }
+            begun.remove(what);
+            again();
+        } else if (l.fresh() || !all.isEmpty() && (pair || what == PLAIN)) {
+            Marks m = Marks.of(all, whole ? 0 : t.selectionStart, t.selectionEnd, app, what, url);
+            // nothing can be seen to be selected there
+            m.from = m.to = whole ? m.text.length() : m.to;
+            write(c, m, all, t.selectionStart, t.selectionEnd, 0, false);
+        } else if (pair) {
+            l.commitText(split(app, what, url)[0], 1);
+            begun.add(what);
+            again();
+            say(Deck.say("Go to the end of the text and tap it again", "به پایان متن بروید و دوباره بزنید"));
+        } else if (what != PLAIN) {
+            String was = l.front();
+            String now = Marks.of(was + "x", was.length(), was.length(), app, what, null).text.toString();
+            l.front(now.substring(0, now.length() - 1));
+        } else say(Deck.say("This app does not say what is written there", "این برنامه نمی‌گوید چه چیزی آنجا نوشته شده است"));
     }
+    private static String[] split(int app, int what, String url) { return Marks.of("x", 0, 1, app, what, url).text.toString().split("x", 2); }
+    private boolean begun(int what) { InputConnection c = deck.keys.app(); if (c != in) { in = c; begun.clear(); } return begun.contains(what); }
+    private void again() { deck.post(() -> { if (open && deck.isOpen(1)) deck.format(true); }); }
     /** A clip as code, at the cursor. Not on the main thread. */
     void code(String s) {
         InputConnection c = deck.keys.app();
         if (c == null) return;
         CharSequence b = c.getTextBeforeCursor(1, 0), a = c.getTextAfterCursor(1, 0);
-        String now = Marks.code(s, app(), b == null || b.length() == 0 || b.charAt(0) == '\n', a != null && a.length() > 0 && a.charAt(0) == '\n');
+        // in a terminal an empty answer says nothing, only after an Enter it is sure
+        boolean none = b == null || b.length() == 0, sure = !deck.keys.terminal(c) || c instanceof Terminal.Line && ((Terminal.Line) c).fresh();
+        String now = Marks.code(s, app(), none ? sure : b.charAt(0) == '\n', a != null && a.length() > 0 && a.charAt(0) == '\n');
         deck.post(() -> deck.clips.write(now));
     }
 }

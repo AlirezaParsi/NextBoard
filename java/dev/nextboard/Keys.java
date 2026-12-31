@@ -112,6 +112,8 @@ final class Keys {
             ime.getWindow().getWindow().addFlags(WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);
         });
     }
+    /** The line that is selected, for who changes it instead of writing over it. Null: none, or not known. */
+    String taken() { String s = all == null ? null : line; nothing(); return s; }
     void nothing() { if (all != null) { all = null; deck.post(this::changed); } }
     /** Before anything is written: what is selected goes. False: nothing was. */
     boolean over() {
@@ -301,11 +303,11 @@ final class Keys {
     /** Of what is selected, or of the word before the cursor. */
     void letters() {
         InputConnection c = app();
-        if (c == null || terminal(c)) return;
+        if (c == null || terminal(c) && !(c instanceof Terminal.Line)) return;
         c.finishComposingText();
         deck.work.execute(() -> {
             CharSequence marked = c.getSelectedText(0), before = c.getTextBeforeCursor(100, 0);
-            ExtractedText t = c.getExtractedText(new ExtractedTextRequest(), 0);
+            ExtractedText t = c instanceof Terminal.Line ? ((Terminal.Line) c).typed() : c.getExtractedText(new ExtractedTextRequest(), 0);
             // it has to be sure what is selected: writing takes its place
             if (t == null || before == null || TextUtils.isEmpty(marked) != (t.selectionStart == t.selectionEnd)) return;
             boolean word = TextUtils.isEmpty(marked);

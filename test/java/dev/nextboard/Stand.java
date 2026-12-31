@@ -1158,10 +1158,37 @@ public class Stand extends Activity {
             on(() -> { d.show(0); return 0; }); settle(); View clip = on(() -> Gboard.find(d, v -> v instanceof TextView && ((TextView) v).getText().toString().contains("cd /")));
             tap(clip, 700); settle(); picture("format-clip"); tap("Paste as code"); settle(); check("a clip as code: " + now.call().replace('\n', '/'), now.call().equals("run this:\n```\nls -l\ncd /\n```\n¦"));
 
-            // a terminal: the signs, and the cursor between them
-            on(() -> { e.inputType = 0; e.contentMimeTypes = null; e.packageName = "com.termux"; app.setText(""); d.show(-1); d.open(Deck.FORMAT); return 0; }); settle(); sent.setLength(0);
-            boolean shell = on(() -> d.keys.terminal(d.keys.app()));
-            tap("Bold"); check("in a terminal's editor: " + now.call() + " " + sent, shell && now.call().equals("****¦") && sent.toString().equals("DPAD_LEFT on ;DPAD_LEFT on ;"));
+            // a terminal without suggestions tells nothing: the first sign, and by a second tap the other one
+            dev.nextboard.test.Term.Shell shell = on(() -> new dev.nextboard.test.Term.Shell(d));
+            InputConnection far = far(shell);
+            Callable<String> has = () -> { settle(); on(() -> 0); return on(shell::toString); };
+            java.util.function.BiConsumer<InputConnection, String> put = (c, x) -> { try { on(() -> { shell.clear(); return 0; }); far.commitText(x, 1); on(() -> { e.inputType = 0; e.contentMimeTypes = null; e.packageName = "com.termux"; d.show(-1); Keys.start(me.ime, c, e, false); d.open(Deck.FORMAT); return 0; }); settle(); } catch (Exception x2) { throw new RuntimeException(x2); } };
+            put.accept(far, "an old line"); for (int i = 0; i < 8; i++) on(() -> { d.keys.send(android.view.KeyEvent.KEYCODE_DPAD_LEFT, 0); return 0; });
+            tap("Bold"); String first = has.call(); picture("format-half"); for (int i = 0; i < 3; i++) on(() -> { d.keys.send(android.view.KeyEvent.KEYCODE_DPAD_RIGHT, 0); return 0; });
+            tap("Bold"); check("a terminal that tells nothing, one sign and then the other: " + first + " " + has.call(), first.equals("an **|old line") && has.call().equals("an **old**| line"));
+            tap("List"); check("a list there, at the beginning of the line: " + has.call(), has.call().equals("- an **old** line|"));
+
+            // with suggestions what was typed since the last Enter is known
+            Terminal.Line l = on(() -> new Terminal.Line(d, far, () -> { }));
+            Runnable enter = () -> { l.sendKeyEvent(Keys.event(0, android.view.KeyEvent.KEYCODE_ENTER, 0)); try { on(() -> 0); } catch (Exception x) { throw new RuntimeException(x); } };
+            put.accept(l, ""); enter.run(); l.commitText("this is big", 1); tap("Bold"); String bold = has.call(); tap("Bold");
+            check("the word that was typed, and off again: " + bold + " " + has.call(), bold.equals("this is **big**|") && has.call().equals("this is big|"));
+            l.commitText(" text", 1); for (int i = 0; i < 2; i++) on(() -> { d.keys.send(android.view.KeyEvent.KEYCODE_DPAD_LEFT, Keys.CTRL); return 0; });
+            String back = has.call(); tap("Italic"); String there = has.call(); l.commitText("very ", 1);
+            check("gone back to it by words: " + back + " " + there + " " + has.call(), back.equals("this is |big text") && there.equals("this is _|big_ text") && has.call().equals("this is _very |big_ text"));
+            enter.run(); l.commitText("milk", 1); tap("Tasks"); String task = has.call(); tap("Tasks"); String none2 = has.call(); tap("Upper or lower case");
+            check("a line that began after an Enter: " + task + " " + none2 + " " + has.call(), task.equals("- [ ] milk|") && none2.equals("milk|") && has.call().equals("Milk|"));
+            tap("Heading"); tap("Heading"); String two = has.call(); tap("Plain"); check("a heading, and plain: " + two + " " + has.call(), two.equals("## Milk|") && has.call().equals("Milk|"));
+            enter.run(); l.commitText("two words", 1); on(() -> { d.keys.action(android.R.id.selectAll); return 0; }); tap("Bold"); String whole = has.call(); l.commitText("!", 1);
+            check("all of the line, and what is typed next stays behind it: " + whole + " " + has.call(), whole.equals("**two words**|") && has.call().equals("**two words**!|") && !d.keys.all());
+            on(() -> { d.clips.lock.closed = () -> true; return 0; }); enter.run(); l.commitText("see here", 1); tap("Link"); on(() -> { d.clips.lock.closed = () -> false; return 0; }); String empty = has.call(); l.commitText("a.b", 1);
+            check("a link, and the cursor where its address goes: " + empty + " " + has.call(), empty.equals("see [here](|)") && has.call().equals("see [here](a.b|)"));
+            // text that was there before
+            put.accept(l, "an old line"); l.forget(); for (int i = 0; i < 8; i++) on(() -> { d.keys.send(android.view.KeyEvent.KEYCODE_DPAD_LEFT, 0); return 0; });
+            tap("Code"); for (int i = 0; i < 3; i++) on(() -> { d.keys.send(android.view.KeyEvent.KEYCODE_DPAD_RIGHT, 0); return 0; }); tap("Code"); String code = has.call();
+            tap("Plain"); check("what was there before, sign by sign, and nothing where it is not known: " + code + " " + has.call(), code.equals("an `old`| line"));
+            l.forget(); tap("Heading"); String h1 = has.call(); tap("Heading"); String h2 = has.call(); tap("List"); String li = has.call(); tap("List");
+            check("the beginning of such a line, one after the other: " + h1 + ", " + h2 + ", " + li + ", " + has.call(), h1.startsWith("# an ") && h2.startsWith("## an ") && li.contains("- ") && has.call().endsWith("line|"));
 
             // the way there and back
             on(() -> { d.show(1); return 0; }); check("the Edit tab stays on this half until it is tapped", there("Bold"));
@@ -1388,7 +1415,7 @@ public class Stand extends Activity {
             int bad = 0;
             String first = "";
             for (int i = 0; i < 5000; i++) {
-                int n = l.getEditable().length(), k = r.nextInt(8);
+                int n = l.getEditable().length(), k = r.nextInt(9);
                 String s = bits[r.nextInt(bits.length)];
                 boolean many = r.nextInt(4) == 0;
                 if (many) l.beginBatchEdit();
@@ -1398,6 +1425,7 @@ public class Stand extends Activity {
                 else if (k == 4) { int p = r.nextInt(n + 1); if (p < n && Character.isLowSurrogate(l.getEditable().charAt(p))) p--; l.setSelection(p, p); }
                 else if (k == 5) { int p = r.nextInt(n + 1); if (p < n && Character.isLowSurrogate(l.getEditable().charAt(p))) p--; l.setComposingRegion(p, n); }
                 else if (k == 6) l.finishComposingText();
+                else if (k == 8) { int key = r.nextBoolean() ? android.view.KeyEvent.KEYCODE_DPAD_LEFT : android.view.KeyEvent.KEYCODE_DPAD_RIGHT, at = l.places()[1]; l.finishComposingText(); if (key == android.view.KeyEvent.KEYCODE_DPAD_LEFT ? at > 0 : at < n) l.sendKeyEvent(Keys.event(0, key, 0)); }
                 else l.setComposingText(s + bits[r.nextInt(bits.length)], 1);
                 if (many) { l.commitText(" ", 1); l.endBatchEdit(); }
                 if (!has.call().equals(says.get())) { if (bad++ == 0) first = "step " + i + " does " + k + ", terminal " + has.call() + ", keyboard " + says.get(); on(() -> { shell.clear(); return 0; }); l.forget(); }

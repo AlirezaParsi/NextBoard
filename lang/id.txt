@@ -295,4 +295,4 @@ Quote | Kutipan
 Plain | Polos
 This app does not say what is written there | Aplikasi ini tidak memberi tahu apa yang tertulis di sana
 Select a text first | Pilih teks dulu
-Not in a terminal | Tidak di terminal
+Go to the end of the text and tap it again | Pergi ke akhir teks dan ketuk lagi

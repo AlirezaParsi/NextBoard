@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethod;
 import java.lang.reflect.Field;
@@ -17,6 +18,8 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Suggestions in Termux. It says that it is no text field, so Gboard only passes on letters there. When the user wants more (Settings, "term": 1 suggestions, 2 also correction),
  *  Gboard hears of a text field instead. Its text is the line typed since the last Enter, and what changes in it goes to the terminal as letters and backspaces. */
@@ -121,6 +124,9 @@ final class Terminal {
         private String older;
         /** Several lines that went in as one paste, when nothing stood before them. What is typed after them is in [sent]. */
         private String pasted;
+        /** What was just put at the beginning of a line that we do not know. */
+        private String front;
+        private static final Pattern WORDS = Pattern.compile("[\\p{L}\\p{M}\\p{N}_\u200c]+");
         /** A key is on its way to the terminal. */
         private boolean pressed;
 
@@ -145,6 +151,7 @@ final class Terminal {
             if (from < old || from < fresh) {
                 // what stands between the change and the cursor is written again, that needs no arrows
                 if (at > old) { fresh += at - old; old = at; }
+                front = null;
                 move(sent, at, old);
                 write(rubOut(sent.codePointCount(from, old)) + now.substring(from, fresh));
                 at = fresh;
@@ -179,7 +186,7 @@ final class Terminal {
             t.clear();
             sent = "";
             at = 0;
-            older = pasted = null;
+            older = pasted = front = null;
             told.run();
         }
         /** After Enter the line is empty, but not after a backslash: that one goes on. */
@@ -191,6 +198,36 @@ final class Terminal {
             forget();
             if (end) older = s;
             return s;
+        }
+        /** What was typed and is ours to change, and where the cursor is in it. */
+        synchronized ExtractedText typed() {
+            ExtractedText t = new ExtractedText();
+            t.text = getEditable().toString();
+            int[] n = places();
+            t.selectionStart = n[0]; t.selectionEnd = n[1];
+            return t;
+        }
+        /** Nothing stands in the line before what was typed. */
+        synchronized boolean fresh() { return "".equals(older); }
+        /** The line that was taken is not emptied after all. */
+        synchronized boolean back(String s) {
+            if (s == null || !s.equals(older) || !sent.isEmpty()) return false;
+            older = "";
+            getEditable().append(sent = s);
+            Selection.setSelection(getEditable(), at = s.length());
+            told.run();
+            return true;
+        }
+        synchronized String front() { return front == null ? "" : front; }
+        /** To the beginning of a line that we do not know, in place of what we put there right before, and then to its end. */
+        synchronized void front(String s) {
+            int old = front().length();
+            forget();
+            key(KeyEvent.KEYCODE_MOVE_HOME);
+            for (int i = 0; i < old; i++) key(KeyEvent.KEYCODE_FORWARD_DEL);
+            write(s);
+            key(KeyEvent.KEYCODE_MOVE_END);
+            front = s;
         }
         synchronized boolean empty() { return "".equals(older) && sent.isEmpty(); }
         synchronized void pasted(String s) { pasted = s; }
@@ -209,13 +246,15 @@ final class Terminal {
             int more = before - Math.max(0, Selection.getSelectionStart(getEditable()));
             beginBatchEdit(); super.deleteSurroundingText(before, after); endBatchEdit();
             // what was there before us
-            if (more > 0) { write(rubOut(more)); if (!"".equals(older)) older = pasted = null; }
+            if (more > 0) { front = null; write(rubOut(more)); if (!"".equals(older)) older = pasted = null; }
             return true;
         }
         @Override public synchronized boolean sendKeyEvent(KeyEvent e) {
             if (e.getAction() == KeyEvent.ACTION_DOWN && !KeyEvent.isModifierKey(e.getKeyCode())) {
                 int cursor = Math.max(0, Selection.getSelectionEnd(getEditable()));
                 boolean plain = !e.isCtrlPressed() && !e.isAltPressed() && !e.isMetaPressed();
+                int to = aim(e, cursor);
+                if (to >= 0) return setSelection(to, to);
                 if (e.getKeyCode() == KeyEvent.KEYCODE_DEL && plain) {
                     if (cursor > 0) return deleteSurroundingTextInCodePoints(1, 0);
                     if (sent.isEmpty() && "".equals(older)) return press(e);
@@ -223,6 +262,15 @@ final class Terminal {
                 if (e.getKeyCode() == KeyEvent.KEYCODE_ENTER && plain && !e.isShiftPressed()) entered(); else forget();
             }
             return press(e);
+        }
+        /** Where ← or → goes, with Ctrl by a word. -1: out of what was typed, or another key. */
+        private int aim(KeyEvent e, int from) {
+            int by = e.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : e.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : 0, to = -1;
+            String s = getEditable().toString();
+            if (by == 0 || from == (by < 0 ? 0 : s.length()) || e.isAltPressed() || e.isMetaPressed() || e.isShiftPressed()) return -1;
+            if (!e.isCtrlPressed()) return s.offsetByCodePoints(from, by);
+            for (Matcher w = WORDS.matcher(s); w.find(); ) if (by > 0 && w.end() > from) return w.end(); else if (by < 0 && w.start() < from) to = w.start();
+            return to;
         }
         @Override public boolean performEditorAction(int id) { entered(); key(KeyEvent.KEYCODE_ENTER); return true; }
         /** Gboard's chip with what was just copied comes here too. */
