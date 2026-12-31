@@ -47,7 +47,7 @@ The last one puts the panel from `out/` into Gboard, waits for a moment when nob
   For the page `Scan`: `Google` calls the readers in Play services, `Camera` is the camera's picture, `Root` asks the root half, and `See` is the answer. It runs as root, like `Backup`, which the settings page starts.
   `Sum` works out what stands before the cursor, `Result` shows it in the toolbar, and `Calc` is the page. `Moment` writes a date or a time in another language. `Format` writes bold, code, lists and links the way the app before the keyboard wants them, `Marks` knows how each one does; in Termux it works on the line `Terminal` has followed since the last Enter, and sign by sign where that is not known. `Fix` is the page that puts a text right: `Tidy` does it without anybody, `Ai` asks the provider the user chose, `Versions` keeps the way back. `Again` types the last words again in another language. `Parts` finds links and numbers in clips, `Lock` asks for the fingerprint.
 * `zygisk/`: the small part that loads the panel into Gboard, in Rust.
-* `symbols/groups.txt`: the groups of symbols, for the panel and the settings page. `symbols/fonts.txt`: the styles of the Fonts tab.
+* `symbols/groups.txt`: the groups of symbols, for the panel and the settings page. `symbols/fonts.txt`: the styles of the Fonts page.
 * `lang/`: the languages, a file for each. A new one: `python3 lang/make.py new` lists all texts, put them into `lang/<code>.txt` as "English | your text" and build. The build stops when a text is missing.
   English and Persian stand in the code itself.
 * `module/`: what else is in the zip, `webroot` is the settings page, `service.sh` the root half: of the page Scan, and it starts Gboard once more when that came up without the panel.

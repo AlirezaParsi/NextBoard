@@ -1613,13 +1613,13 @@ public class Stand extends Activity {
             SystemClock.sleep(400);
             long s = stall();
             picture("cards");
-            check("every page has an icon with a name, all on the screen", on(() -> {
-                for (String n : new String[] { "Clipboard", "Edit", "Keys", "Symbols", "Fonts", "Scan", "Calculator" }) {
+            check("every page but Symbols and Fonts has an icon with a name, all on the screen", on(() -> {
+                for (String n : new String[] { "Clipboard", "Edit", "Keys", "Scan", "Calculator", "Fix it" }) {
                     View v = find(deck, n);
                     android.graphics.Rect at = new android.graphics.Rect();
                     if (v == null || v.getTooltipText() == null || !v.getGlobalVisibleRect(at) || at.width() < v.getWidth() || v.isSelected() != n.equals("Clipboard")) return false;
                 }
-                return true;
+                return find(deck, "Symbols") == null && find(deck, "Fonts") == null;
             }));
             File chosen = new File(getTargetContext().getFilesDir(), "nextboard.conf");
             byte[] kept = chosen.exists() ? java.nio.file.Files.readAllBytes(chosen.toPath()) : new byte[0];
@@ -1769,12 +1769,12 @@ public class Stand extends Activity {
             }
 
             on(() -> { deck.show(Deck.SYMBOLS); return 0; }); SystemClock.sleep(500); picture("recent");
-            on(() -> { deck.show(1); return 0; }); stall();
+            on(() -> { deck.show(Deck.ALL); return 0; }); stall();
             tap("Fonts"); SystemClock.sleep(300); type("Hi 5"); deck.work.submit(() -> { }).get(); SystemClock.sleep(150); s = stall(); picture("fonts");
             tap("Outline"); SystemClock.sleep(200);
             check("a word in other letters goes to the app, held up " + s + " ms", app.getText().toString().endsWith("ℍ𝕚 𝟝") && !on(() -> deck.editor.shown()) && s < 300);
             // before anything is typed the keyboard's language decides, also when it changes meanwhile
-            on(() -> { deck.styles.arabic = () -> false; deck.show(1); return 0; });
+            on(() -> { deck.styles.arabic = () -> false; deck.show(Deck.ALL); return 0; });
             tap("Fonts"); SystemClock.sleep(500); picture("fonts-english");
             java.util.concurrent.Callable<String> names = () -> { StringBuilder b = new StringBuilder(); android.view.ViewGroup chips = (android.view.ViewGroup) strip().getChildAt(0); for (int i = 0; i < chips.getChildCount(); i++) b.append(((TextView) chips.getChildAt(i)).getText()).append(' '); return b.toString(); };
             String english = on(names); int many = cards();
@@ -1785,10 +1785,10 @@ public class Stand extends Activity {
             check("a Persian word has styles of its own, first in the row: " + cards(), cards() > 25 && on(() -> "Old letters".contentEquals(strip().first().getContentDescription())));
             tap("Old letters"); SystemClock.sleep(200);
             check("and the tapped one goes to the app", app.getText().toString().endsWith("ܢܚܠߊ\u200cܩܢ ܖ\u200cܝ\u0307ܝ\u0324ߊ\u200c"));
-            on(() -> { app.append(" Yo"); app.setSelection(app.length() - 2, app.length()); deck.show(1); return 0; });
+            on(() -> { app.append(" Yo"); app.setSelection(app.length() - 2, app.length()); deck.show(Deck.ALL); return 0; });
             tap("Fonts"); SystemClock.sleep(400);
             boolean there = on(() -> Gboard.find(roots().get(0), v -> v instanceof EditText && ((EditText) v).getText().toString().equals("Yo")) != null);
-            check("what is selected in the app is there, the style used last is the first, and Back goes where it came from", there && on(() -> "Outline".contentEquals(strip().first().getContentDescription()) && deck.goBack() && deck.isOpen(1)));
+            check("what is selected in the app is there, the style used last is the first, and Back goes where it came from", there && on(() -> "Outline".contentEquals(strip().first().getContentDescription()) && deck.goBack() && deck.isOpen(Deck.ALL)));
             on(() -> { app.setSelection(app.length()); return 0; });
             pictures(deck, app);
             several(deck, app);

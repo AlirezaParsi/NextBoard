@@ -643,11 +643,14 @@ final class Deck extends FrameLayout {
             return;
         }
         LinearLayout pages = new LinearLayout(getContext());
+        View here = null;
         for (int i = 0; i < PAGES.length; i++) {
+            if (i == SYMBOLS || i == FONTS) continue; // no pages to switch between: one has a bar of its own, the other is above the keyboard. The first page has them
             int n = i;
             TextView t = tab(pages, PAGES[i][2], open == i ? accent : 0, open == i ? onAccent : text, () -> go(n));
             name(t, say(PAGES[i][0], PAGES[i][1]));
             t.setSelected(open == i);
+            if (open == i) here = t;
             t.setPadding(0, 0, 0, 0);
             t.setTextSize(17);
             t.setMinWidth(dp(32));
@@ -656,7 +659,7 @@ final class Deck extends FrameLayout {
             p.setMargins(dp(2), dp(3), dp(2), dp(3));
         }
         HorizontalScrollView h = new HorizontalScrollView(getContext()); // on a small keyboard, or beside modifiers
-        View now = open >= 0 && open < pages.getChildCount() ? pages.getChildAt(open) : null;
+        View now = here;
         if (now != null) h.addOnLayoutChangeListener((v, a, b, c, d, e, f, g, i) -> now.requestRectangleOnScreen(new Rect(0, 0, now.getWidth(), now.getHeight()), true));
         h.setHorizontalScrollBarEnabled(false);
         h.setFillViewport(true);
