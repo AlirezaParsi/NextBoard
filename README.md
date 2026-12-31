@@ -39,6 +39,7 @@
 * **Only the link, only the code:** every link, number and email in a clip has a button of its own
 * **PC keys:** Ctrl, Alt, Esc, Tab, arrows, Home, End and F1 to F12, for Termux and remote desktops
 * **Fix it:** Tidy repairs copied commands with broken lines. Fix and Cleaner correct your text with an AI and a free key of your own
+* **Format:** bold, code, lists and links with one tap, the way GitHub, .md files, Telegram, WhatsApp or Discord want them
 * **Scan:** QR codes, barcodes and text, from your screen, the last app, a picture or the camera
 * **Dates in your other language:** type 30 Dec 2026 and get ‏۹ دی ۱۴۰۵ with one tap, or the other way round
 * **Sums while you type:** 12*8 shows 96 above the letters. There is a page with √, π and sin too

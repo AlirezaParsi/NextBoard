@@ -82,7 +82,7 @@ public class Stand extends Activity {
         @Override public void onStart() {
             Bundle out = new Bundle();
             android.content.ClipboardManager board = getTargetContext().getSystemService(android.content.ClipboardManager.class);
-            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("words")) words(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("fix")) fixes(); else if (args.containsKey("format")) formats(); else if (args.containsKey("finds")) { finds(); blind(); alone(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
+            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("words")) words(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("fix")) fixes(); else if (args.containsKey("format")) formats(); else if (args.containsKey("web")) web(args.getString("web")); else if (args.containsKey("finds")) { finds(); blind(); alone(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
             // only now: what the user had copied belongs in no picture of a test
             if (before != null) try { on(() -> { board.setPrimaryClip(before); return 0; }); } catch (Exception e) { say("BAD the clipboard is not as before"); }
             say(good + " good, " + bad + " bad");
@@ -649,10 +649,12 @@ public class Stand extends Activity {
             String[] want = { "one Two", "one TWO", "one two" };
             StringBuilder was = new StringBuilder();
             boolean ok = true;
+            on(() -> { deck.format(true); return 0; });
             for (String w : want) { tap("Upper or lower case"); deck.work.submit(() -> { }).get(); SystemClock.sleep(80); was.append(app.getText()).append(", "); ok &= app.getText().toString().equals(w); }
             on(() -> { app.setSelection(0, 7); return 0; });
             for (String w : new String[] { "One Two", "ONE TWO" }) { tap("Upper or lower case"); deck.work.submit(() -> { }).get(); SystemClock.sleep(80); was.append(app.getText()).append(", "); ok &= app.getText().toString().equals(w) && app.getSelectionStart() == 0 && app.getSelectionEnd() == 7; }
             check("letters large and small, of the word and of what is selected: " + was, ok);
+            on(() -> { deck.format(false); return 0; });
             // what is copied goes no further than here: the real keyboard would keep it among the user's clips
             String[] copied = { "" };
             EditorInfo info = on(() -> me.ime.getCurrentInputEditorInfo());
@@ -1050,6 +1052,54 @@ public class Stand extends Activity {
             picture("fix-quiet"); check("a field that says nothing: " + on(() -> d.fix.where.getText()), there("1 / 2  ·  Original") && there(torn) && there("Paste"));
             tap("Tidy"); settle(); tap("Paste"); SystemClock.sleep(400); check("takes it too: " + has.call(), has.call().equals(whole + "|"));
             sql("DELETE FROM clips");
+        }
+        /** Chrome's own connection to a page: its thread, its answers. It looks who asks for it, and takes this name for the system's. */
+        private static final class TestInputMethodManagerWrapper { static InputConnection of(View v, EditorInfo e) { return v.onCreateInputConnection(e); } }
+        private String script(android.webkit.WebView w, String s) throws Exception {
+            java.util.concurrent.ArrayBlockingQueue<String> q = new java.util.concurrent.ArrayBlockingQueue<>(1);
+            on(() -> { w.evaluateJavascript(s, q::add); return 0; });
+            return new org.json.JSONArray("[" + q.poll(4, java.util.concurrent.TimeUnit.SECONDS) + "]").getString(0);
+        }
+        /** Format on a web page: a plain field, as GitHub has it for comments, one with real bold text, and what else the page in [file] has. */
+        private void web(String file) throws Exception {
+            Deck d = open();
+            String page = file.length() > 1 ? new String(java.nio.file.Files.readAllBytes(new File(file).toPath())) : "<body><textarea id=ta rows=5></textarea><div id=ce contenteditable style=white-space:pre-wrap>x</div>";
+            java.util.concurrent.CountDownLatch there = new java.util.concurrent.CountDownLatch(1);
+            android.webkit.WebView w = on(() -> {
+                android.webkit.WebView v = new android.webkit.WebView(me); v.getSettings().setJavaScriptEnabled(true);
+                v.setWebViewClient(new android.webkit.WebViewClient() { @Override public void onPageFinished(android.webkit.WebView x, String u) { there.countDown(); } });
+                ((android.view.ViewGroup) me.behind.getParent()).addView(v, 0, new FrameLayout.LayoutParams(-1, 1000)); v.requestFocus();
+                v.loadDataWithBaseURL("https://example.com/", page, "text/html", "utf-8", null); return v; });
+            there.await(8, java.util.concurrent.TimeUnit.SECONDS);
+            boolean cm = script(w, "'' + !!window.cm").equals("true");
+            for (String kind : cm ? new String[] { "ta", "ce", "cm" } : new String[] { "ta", "ce" }) {
+                String set = kind.equals("ta") ? "ta.focus();ta.value=T;ta.setSelectionRange(A,B);''" : kind.equals("ce") ? "ce.focus();ce.textContent=T;getSelection().setBaseAndExtent(ce.firstChild,A,ce.firstChild,B);''"
+                    : "cm.focus();cm.dispatch({changes:{from:0,to:cm.state.doc.length,insert:T}});cm.dispatch({selection:{anchor:A,head:B}});''";
+                String get = kind.equals("ta") ? "[ta.value,ta.selectionStart,ta.selectionEnd]" : kind.equals("ce") ? ""
+                    : "[cm.state.doc.toString(),cm.state.selection.main.from,cm.state.selection.main.to]";
+                // the marks go into the page itself: each line may be a block of its own there
+                String show = kind.equals("ce") ? "(()=>{const r=getSelection().getRangeAt(0),z=r.cloneRange(),t=x=>document.createTextNode(x);z.collapse(false);if(r.collapsed)z.insertNode(t('¦'));else{z.insertNode(t('›'));r.insertNode(t('‹'))}return ce.innerText})()" : "((x)=>x[1]==x[2]?x[0].slice(0,x[1])+'¦'+x[0].slice(x[1]):x[0].slice(0,x[1])+'‹'+x[0].slice(x[1],x[2])+'›'+x[0].slice(x[2]))(" + get + ")";
+                String far = "x".repeat(6000) + " ";
+                for (String[] t : new String[][] {
+                        { "Bold", "say ‹hello› to all", "say **‹hello›** to all" }, { "Italic", "say hel¦lo to all", "say _hel¦lo_ to all" }, { "Tasks", "‹milk\nbread›", "‹- [ ] milk\n- [ ] bread›" }, { "Heading", "one\ntw¦o\nthree", "one\n# tw¦o\nthree" },
+                        { "Code", "first\n‹ls\ncd /›", "first\n```\n‹ls\ncd /›\n```" }, { "Strike", far + "‹سلام› 😀", far + "~~‹سلام›~~ 😀" } }) {
+                    int a = t[1].indexOf('‹') < 0 ? t[1].indexOf('¦') : t[1].indexOf('‹'), b = t[1].indexOf('›') < 0 ? a : t[1].indexOf('›') - 1;
+                    script(w, "{const T=" + org.json.JSONObject.quote(t[1].replaceAll("[‹›¦]", "")) + ",A=" + a + ",B=" + b + ";" + set + "}"); SystemClock.sleep(250);
+                    EditorInfo e = new EditorInfo(); e.packageName = "com.android.chrome";
+                    InputConnection c = on(() -> TestInputMethodManagerWrapper.of(w, e));
+                    if (c == null) { check(kind + ", no connection", false); break; }
+                    android.os.Handler h = c.getHandler();
+                    InputConnection app = (InputConnection) java.lang.reflect.Proxy.newProxyInstance(Stand.class.getClassLoader(), new Class<?>[] { InputConnection.class }, (x, m, v) -> {
+                        if (m.getName().equals("getHandler")) return h;
+                        FutureTask<Object> f = new FutureTask<>(() -> m.invoke(c, v)); h.post(f);
+                        return m.getName().startsWith("get") ? f.get() : m.getReturnType() == boolean.class ? (Object) true : null; });
+                    on(() -> { d.show(-1); Keys.start(me.ime, app, e, false); d.open(Deck.FORMAT); return 0; }); settle();
+                    tap(t[0]); settle(); SystemClock.sleep(250);
+                    String is = script(w, show), want = t[2];
+                    check(kind + ", " + t[0] + ": " + (is.length() > 6000 ? is.substring(5990) : is).replace('\n', '/'), is.equals(want));
+                }
+            }
+            on(() -> { ((android.view.ViewGroup) w.getParent()).removeView(w); w.destroy(); return 0; });
         }
         /** The Format half of the Edit page: what each app gets, and that nothing is written where it is not sure. */
         private void formats() throws Exception {

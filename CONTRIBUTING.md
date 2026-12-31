@@ -26,11 +26,13 @@ On a rooted phone with Gboard. They run on a screen nobody sees, so the phone ca
     su -c "bash $PWD/test/late.sh"                          # Gboard that came up without the panel starts once more
     su -c "bash test/settings.sh"                           # what the settings page has done as root, also backups, in folders of its own
     su -c "sh test/page.sh <folder>"                        # pictures of the settings page, and what it asks root for
-    bash test/texts.sh                                      # clips that are huge or hard to draw, sums, dates, and texts copied out of a terminal
+    bash test/texts.sh                                      # clips that are huge or hard to draw, sums, dates, texts copied out of a terminal, and the signs of Format
     su -c "sh test/stand.sh <folder>"                       # the whole panel in the test app: taps, symbols, the clip editor, how long it holds up
     su -c "sh test/stand.sh <folder> edit"                  # pulling the pointers in the clip editor, cut and paste there, the calculator and other newer things
     su -c "sh test/stand.sh <folder> finds"                 # links and numbers out of clips, Undo, short words, locked clips, words typed in the wrong language
     su -c "sh test/stand.sh <folder> fix"                   # Tidy, Fix and Cleaner with an AI that is only made up, the way through the versions
+    su -c "sh test/stand.sh <folder> format"                # bold, code and lists for each app, what Telegram gets, and that nothing is written where it is not sure
+    su -c "sh test/stand.sh <folder> web"                   # the same on a web page, in the phone's own browser
     su -c "sh test/stand.sh <folder> words de,ar"           # every page in these languages (without them in all), and which texts do not fit
     su -c "sh test/stand.sh <folder> demo"                  # no test, the pictures of the pages above, with texts made up for them
     su -c "sh test/stand.sh <folder> scan"                  # the page Scan, with its root half for the test app; the camera goes on for a second
@@ -43,7 +45,7 @@ The last one puts the panel from `out/` into Gboard, waits for a moment when nob
 
 * `java/`: the panel. `Start` finds Gboard's keyboard, `Gboard` is all we know of its window, `Deck` holds the pages, `Keys`, `Clips`, `Editor`, `Symbols`, `Styles`, `Emoji` and `Terminal` (suggestions in Termux) do the work, `Strip` is the row of what was found, `Sign` puts a sign in the middle by what is seen of it, `Back` is Android's Back in them, `Fonts` puts in own letters and emoji, `Settings` reads what the page wrote.
   For the page `Scan`: `Google` calls the readers in Play services, `Camera` is the camera's picture, `Root` asks the root half, and `See` is the answer. It runs as root, like `Backup`, which the settings page starts.
-  `Sum` works out what stands before the cursor, `Result` shows it in the toolbar, and `Calc` is the page. `Moment` writes a date or a time in another language. `Fix` is the page that puts a text right: `Tidy` does it without anybody, `Ai` asks the provider the user chose, `Versions` keeps the way back. `Again` types the last words again in another language. `Parts` finds links and numbers in clips, `Lock` asks for the fingerprint.
+  `Sum` works out what stands before the cursor, `Result` shows it in the toolbar, and `Calc` is the page. `Moment` writes a date or a time in another language. `Format` writes bold, code, lists and links the way the app before the keyboard wants them, `Marks` knows how each one does. `Fix` is the page that puts a text right: `Tidy` does it without anybody, `Ai` asks the provider the user chose, `Versions` keeps the way back. `Again` types the last words again in another language. `Parts` finds links and numbers in clips, `Lock` asks for the fingerprint.
 * `zygisk/`: the small part that loads the panel into Gboard, in Rust.
 * `symbols/groups.txt`: the groups of symbols, for the panel and the settings page. `symbols/fonts.txt`: the styles of the Fonts tab.
 * `lang/`: the languages, a file for each. A new one: `python3 lang/make.py new` lists all texts, put them into `lang/<code>.txt` as "English | your text" and build. The build stops when a text is missing.
