@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# As root: module/service.sh starts a Gboard once more that came up without the panel, and leaves every other alone. With processes and folders of its own, Gboard is not touched. 20 seconds.
+# As root: module/service.sh starts a Gboard once more that came up without the panel, and leaves every other alone. With processes and folders of its own, Gboard is not touched. 25 seconds.
 cd "$(dirname "$0")/.."; W=$(mktemp -d); N=(); boot=$(settings get global boot_count)
-trap 'for n in "${N[@]}"; do kill ${S[$n]} $(pgrep -x -f nb.late.$n) 2>/dev/null; rm -rf /data/data/nb.late.$n; done; rm -rf "$W"' EXIT; trap 'exit 1' TERM INT HUP
+trap 'for n in "${N[@]}"; do kill -- -${S[$n]} 2>/dev/null; kill $(pgrep -x -f nb.late.$n) 2>/dev/null; rm -rf /data/data/nb.late.$n; done; rm -rf "$W"' EXIT; trap 'exit 1' TERM INT HUP
 declare -A S A
 is() { [ "$2" = "$3" ] && echo "good $1" || { echo "BAD  $1: [$2] and not [$3]"; bad=1; }; }; bad=0
 # a shell that waits for its input: most programs do not run under another name
@@ -15,8 +15,9 @@ one() {
 }
 lives() { kill -0 ${A[$1]} 2>/dev/null && echo lives || echo ended; }
 one without; one with $boot; one before $((boot-1)); one off
-sleep 15
+sleep 10; log -t nextboard "nb.late $W"; sleep 12
 is "started without the panel: once more" "$(lives without) $(grep -c WITHOUT "$W/without/start.txt")" "ended 1"
+is "and what the log said is kept for the report, the record itself is gone" "$(grep -c "nb.late $W" "$W/without/start.txt") $(ls "$W/without" | grep -c start.log)" "1 0"
 is "the panel of the start before does not count" "$(lives before) $(grep -c WITHOUT "$W/before/start.txt")" "ended 1"
 is "with the panel: left alone" "$(lives with) $(grep -c '^with us' "$W/with/start.txt")" "lives 1"
 is "switched off in the root app: left alone" "$(lives off)" lives

@@ -8,16 +8,20 @@ M=${0%/*}; G=${NEXTBOARD_APP:-com.google.android.inputmethod.latin}; D=/data/dat
 P=android.permission.READ_MEDIA_IMAGES; [ $(getprop ro.build.version.sdk) -ge 33 ] || P=android.permission.READ_EXTERNAL_STORAGE
 # Right after the phone started, Gboard can be faster than Zygisk or this root half, and that one lives on without us. Then it starts once more, one time only. What happened is for the report
 late() {
+  # written as it comes: some phones forget their log within seconds. Of Android's own lines only those about Gboard and the unlock get into the report
+  logcat -b main,events -v time -s nextboard zygiskd64:W zygiskd-companion64:W zygisk-core64:W am_proc_start am_proc_died am_kill uc_finish_user_unlocking uc_finish_user_unlocked > $M/start.log & L=$!
+  seen; sleep 5; kill $L; grep -E "nextboard|zygisk|uc_|$G" $M/start.log | tail -n 40; rm -f $M/start.log
+}
+seen() {
   B=$(settings get global boot_count); w=; n=0; i=0
   until [ -d $D ]; do sleep 2; done
   while [ $i -lt 90 ]; do
     i=$((i+1)); sleep 2
     p=$(pgrep -U $(stat -c %u $D) -x -f $G) && [ ! -f $M/disable ] || continue
-    [ "$(cat $D/nextboard.in 2>/dev/null)" != "$p $B" ] || { echo "with us, $(cut -d. -f1 /proc/uptime) s after the start of the phone"; return; }
+    [ "$(cat $D/nextboard.in 2>/dev/null)" != "$p $B" ] || { echo "with us, $(date +%T), $(cut -d. -f1 /proc/uptime) s after the start of the phone"; return; }
     [ "$p" = "$w" ] || { w=$p; n=0; }
     n=$((n+1)); [ $n -ge 6 ] || continue
-    echo "WITHOUT us, $(cut -d. -f1 /proc/uptime) s after the start of the phone, up for $(ps -o ETIME= -p $p | tr -d ' '), so once more"
-    logcat -d -v time -s nextboard zygiskd64 zygiskd-companion64 zygisk-core64 | grep -E ' [EWF]/|/nextboard' | tail -n 20
+    echo "WITHOUT us, $(date +%T), $(cut -d. -f1 /proc/uptime) s after the start of the phone, up for $(ps -o ETIME= -p $p | tr -d ' '), so once more"
     kill $p; return
   done
   echo "no Gboard"

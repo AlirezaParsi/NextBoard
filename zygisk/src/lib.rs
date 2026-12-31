@@ -5,13 +5,13 @@
 #[allow(dead_code)]
 mod zygisk_api;
 
-use std::ffi::{c_char, c_int, c_void, CStr};
+use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::io::Read;
 use std::os::fd::{AsRawFd, FromRawFd};
 use std::os::unix::net::UnixStream;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use zygisk_api::{text, Api, AppArgs, Env, Module, Obj, Opt, Table};
 
 const APP: &str = "com.google.android.inputmethod.latin";
@@ -24,34 +24,39 @@ static DEX: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 
 #[link(name = "log")]
 extern "C" { fn __android_log_write(priority: c_int, tag: *const c_char, text: *const c_char) -> c_int; }
-fn log(s: &CStr) { unsafe { __android_log_write(6, c"nextboard".as_ptr(), s.as_ptr()) }; }
+/// [priority]: 4 is information, 6 an error.
+fn log(priority: c_int, s: String) { if let Ok(s) = CString::new(s) { unsafe { __android_log_write(priority, c"nextboard".as_ptr(), s.as_ptr()) }; } }
 
 fn unload() { if let Some(a) = API.get() { a.set_option(Opt::DlcloseModule); } }
 
 extern "C" fn pre_app(_: *mut c_void, args: *mut c_void) {
     let mut why = None;
+    let since = Instant::now();
     let mut dex = || {
         let api = API.get()?;
         let args = unsafe { AppArgs::read(args, api.version) }?;
         if unsafe { text(ENV.load(Ordering::Relaxed) as Env, *args.nice_name.as_ref()?) }? != APP { return None; }
-        why = Some(c"no panel: the root half is not there");
+        why = Some("is not there");
         let mut s = api.companion()?;
-        why = Some(c"no panel: the root half is too slow");
+        why = Some("is too slow");
         s.set_read_timeout(Some(Duration::from_secs(2))).ok()?;
         let mut all = Vec::new();
         s.read_to_end(&mut all).ok()?;
-        why = Some(c"no panel: the root half sent none, or half of it");
+        why = Some("sent none, or half of it");
         // the size comes first: half a file is none
         let (size, dex) = all.split_first_chunk::<4>()?;
         (dex.starts_with(b"dex\n") && dex.len() == u32::from_le_bytes(*size) as usize).then(|| dex.to_vec())
     };
-    match dex() { Some(d) => if let Ok(mut s) = DEX.lock() { *s = d }, None => { if let Some(w) = why { log(w) } unload() } }
+    match dex() {
+        Some(d) => { log(4, format!("got the panel in {} ms", since.elapsed().as_millis())); if let Ok(mut s) = DEX.lock() { *s = d } }
+        None => { if let Some(w) = why { log(6, format!("no panel, the root half {w}, after {} ms", since.elapsed().as_millis())) } unload() }
+    }
 }
 
 extern "C" fn post_app(_: *mut c_void, _: *const c_void) {
     let dex = DEX.lock().map(|mut d| std::mem::take(&mut *d)).unwrap_or_default();
     if dex.is_empty() { return; }
-    if unsafe { start(ENV.load(Ordering::Relaxed) as Env, &dex) }.is_none() { log(c"the panel did not start"); }
+    if unsafe { start(ENV.load(Ordering::Relaxed) as Env, &dex) }.is_none() { log(6, "the panel did not start".into()); }
     unload();
 }
 
@@ -110,6 +115,7 @@ unsafe extern "C" fn zygisk_module_entry(table: *mut Table, env: Env) {
 #[no_mangle]
 unsafe extern "C" fn zygisk_companion_entry(fd: c_int) {
     let s = UnixStream::from_raw_fd(fd);
+    let since = Instant::now();
     if std::path::Path::new(DIR).join("disable").exists() { return; }
     let Ok(dex) = std::fs::read(format!("{DIR}/deck.dex")) else { return };
     let all = [&(dex.len() as u32).to_le_bytes()[..], &dex].concat();
@@ -117,9 +123,10 @@ unsafe extern "C" fn zygisk_companion_entry(fd: c_int) {
     // a plain write to a side that hung up would end this process
     while !left.is_empty() {
         let n = libc::send(s.as_raw_fd(), left.as_ptr().cast(), left.len(), libc::MSG_NOSIGNAL);
-        if n <= 0 { return; }
+        if n <= 0 { return log(6, format!("root half: nobody waits after {} ms", since.elapsed().as_millis())); }
         left = &left[n as usize..];
     }
+    log(4, format!("root half: sent in {} ms", since.elapsed().as_millis()));
 }
 
 /// For test/probe.sh: runs the start code in a process of its own, with the panel the variable NEXTBOARD_DEX names.

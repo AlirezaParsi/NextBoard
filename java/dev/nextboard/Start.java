@@ -43,6 +43,7 @@ public final class Start {
         // and that same process lives on after it: it has to start once more, now with all of it
         UserManager user = app.getSystemService(UserManager.class);
         if (!user.isUserUnlocked()) {
+            Log.i(TAG, "the phone is locked, waits");
             do Thread.sleep(500); while (!user.isUserUnlocked());
             Log.i(TAG, "unlocked, once more");
             Process.killProcess(Process.myPid());
