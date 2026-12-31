@@ -13,12 +13,12 @@ late() {
   seen; sleep 5; kill $L; grep -E "nextboard|zygisk|uc_|$G" $M/start.log | tail -n 40; rm -f $M/start.log
 }
 seen() {
-  B=$(settings get global boot_count); w=; n=0; i=0
+  w=; n=0; i=0
   until [ -d $D ]; do sleep 2; done
   while [ $i -lt 90 ]; do
     i=$((i+1)); sleep 2
     p=$(pgrep -U $(stat -c %u $D) -x -f $G) && [ ! -f $M/disable ] || continue
-    [ "$(cat $D/nextboard.in 2>/dev/null)" != "$p $B" ] || { echo "with us, $(date +%T), $(cut -d. -f1 /proc/uptime) s after the start of the phone"; return; }
+    [ "$(cat $D/nextboard.in 2>/dev/null)" != "$p $(settings get global boot_count)" ] || { echo "with us, $(date +%T), $(cut -d. -f1 /proc/uptime) s after the start of the phone"; return; }
     [ "$p" = "$w" ] || { w=$p; n=0; }
     n=$((n+1)); [ $n -ge 6 ] || continue
     echo "WITHOUT us, $(date +%T), $(cut -d. -f1 /proc/uptime) s after the start of the phone, up for $(ps -o ETIME= -p $p | tr -d ' '), so once more"
