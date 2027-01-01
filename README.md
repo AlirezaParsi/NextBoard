@@ -128,9 +128,6 @@ If you like it, a star helps others to find it.
 <a href="https://github.com/AlirezaParsi/COPG"><img src="art/more/copg.png" width="400" alt="COPG"></a>
 <a href="https://github.com/AlirezaParsi/ferret-releases"><img src="art/more/ferret.png" width="400" alt="Ferret"></a>
 
-**[COPG](https://github.com/AlirezaParsi/COPG):** your games see a flagship phone and open the high FPS and HD graphics they keep for it.<br>
-**[Ferret](https://github.com/AlirezaParsi/ferret-releases):** 999,999 coins in your games, gems, levels and speed too. Memory scanner and code injection.
-
 ---
 
 <sub>Copyright 2026 AlirezaParsi, [Apache License 2.0](LICENSE). The name NextBoard and its logo are not part of the license. No connection with Google. Gboard is a trademark of Google LLC.</sub>
