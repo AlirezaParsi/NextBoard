@@ -1,5 +1,22 @@
 # NextBoard changelog
 
+## v1.1.0
+### New: Format
+* **Bold, code, lists, links** and more with one tap
+* Writes them the way GitHub, .md files, Telegram, WhatsApp or Discord want
+* Changes only what you selected, or the word at the cursor
+* A second tap takes it off again
+* Works in Termux too
+
+Open it from the Edit page or the NextBoard menu.
+
+### Also new
+* **Paste as code:** hold a clip
+* **Calmer bar:** Symbols and Fonts moved to the NextBoard menu
+
+### Fixed
+* Short messages were hidden when Gboard's notifications are off
+
 ## v1.0.9
 ### Fixed
 * The button was missing after a restart on some phones, until Gboard started again
