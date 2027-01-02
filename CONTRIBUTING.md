@@ -28,7 +28,7 @@ On a rooted phone with Gboard. They run on a screen nobody sees, so the phone ca
     su -c "sh test/page.sh <folder>"                        # pictures of the settings page, and what it asks root for
     bash test/texts.sh                                      # clips that are huge or hard to draw, sums, dates, texts copied out of a terminal, and the signs of Format
     su -c "sh test/stand.sh <folder>"                       # the whole panel in the test app: taps, symbols, the clip editor, how long it holds up
-    su -c "sh test/stand.sh <folder> late"                  # only Emoji from the first page, with a menu of Gboard that comes late; it is in finds too
+    su -c "sh test/stand.sh <folder> late"                  # only the way to Gboard's emoji, with a menu of it that comes late; it is in finds too
     su -c "sh test/stand.sh <folder> edit"                  # pulling the pointers in the clip editor, cut and paste there, the calculator and other newer things
     su -c "sh test/stand.sh <folder> finds"                 # links and numbers out of clips, Undo, short words, locked clips, words typed in the wrong language
     su -c "sh test/stand.sh <folder> fix"                   # Tidy, Fix and Cleaner with an AI that is only made up, the way through the versions

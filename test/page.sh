@@ -1,9 +1,9 @@
 #!/system/bin/sh
 # As root: [L="de ar"] page.sh <folder>. The module's settings page in the test app on the unseen screen: every part of it in English and Persian, dark and light, as pictures. What it asks root for is checked.
-O=$1; H=$(cd "$(dirname "$0")/.." && pwd); K="sh $H/tools/screen.sh"; . $H/tools/away.sh; alone; quiet
+O=$1; H=$(cd "$(dirname "$0")/.." && pwd); K="sh $H/tools/screen.sh"; . $H/tools/away.sh; alone
 cp $H/out/test.apk /data/local/tmp/nbtest.apk; pm install -r /data/local/tmp/nbtest.apk >/dev/null || exit 1; rm /data/local/tmp/nbtest.apk
-trap 'unwatch; [ -z "$LOG" ] || kill $LOG; $K stop; am force-stop $P' EXIT; trap 'exit 1' TERM INT HUP
-watch; $K start </dev/null >/dev/null 2>&1; D=$(sed -n 's/^display //p' /data/local/tmp/nbt/log)
+trap '[ -z "$LOG" ] || kill $LOG; $K stop; am force-stop $P' EXIT; trap 'exit 1' TERM INT HUP
+$K start </dev/null >/dev/null 2>&1; D=$(sed -n 's/^display //p' /data/local/tmp/nbt/log)
 # from now on and not at the end: a busy phone forgets its log within a minute
 logcat -v raw -T "$(date '+%m-%d %H:%M:%S.000')" -s nbfield:I chromium:E > $O/log.txt & LOG=$!
 web() { am start -f 0x10008000 --display $D -n $P/.Web "$@" >/dev/null; sleep ${W:-1.7}; }

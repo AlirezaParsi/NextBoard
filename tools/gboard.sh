@@ -2,10 +2,10 @@
 # As root: gboard.sh <folder> <steps file>. The same unseen screen, with the real Gboard: no keyboard is swapped, but it leaves the real screen while this runs.
 # Waits for a moment without touches, nine tries at most, and ends at the first touch on the real screen: the phone is its user's.
 O=$1; H=$(cd "$(dirname "$0")/.." && pwd); K="sh $H/tools/screen.sh"; P=dev.nextboard.test; F=/data/local/tmp/nbg
-# two at once would take each other's copy of the user's settings
-. $H/tools/away.sh; alone
+. $H/tools/away.sh
 hidden() { ! dumpsys input_method | grep -q mInputShown=true; }
-quiet hidden
+# two at once would take each other's copy of the user's settings. Not before: while this waits the others can run
+quiet hidden; alone
 cp $H/out/test.apk /data/local/tmp/nbtest.apk; pm install -r /data/local/tmp/nbtest.apk >/dev/null || exit 1; rm /data/local/tmp/nbtest.apk
 M=/data/adb/modules/nextboard/deck.dex; G=com.google.android.inputmethod.latin
 # a run that was cut off left the user's settings here, and the steps would write over them
@@ -20,9 +20,10 @@ own_away() {
 }
 own_back
 T0=$(date '+%m-%d %H:%M:%S.000')
-# a new panel: only Gboard starts again
-if ! cmp -s $H/out/deck.dex $M; then
-  cp $M $O/old.dex; cat $H/out/deck.dex > $M; kill $(pidof $G); i=0
+# a new panel: only Gboard starts again. NB_DEX: another one than the last build
+N=${NB_DEX:-$H/out/deck.dex}
+if ! cmp -s $N $M; then
+  cp $M $O/old.dex; cat $N > $M; kill $(pidof $G); i=0
   until logcat -d -T "$T0" -s nextboard:I | grep -q "in, build"; do i=$((i+1)); [ $i -gt 12 ] && { echo "the new panel did not start"; cat $O/old.dex > $M; kill $(pidof $G); exit 3; }; sleep 0.5; done
 fi
 trap '$K stop; am force-stop $P; rm -f $F /data/local/tmp/nbu.xml; end' EXIT; trap 'exit 1' TERM INT HUP

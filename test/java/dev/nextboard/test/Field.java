@@ -48,6 +48,8 @@ public class Field extends Activity {
         });
         if (getIntent().hasExtra("heights")) heights(f, t);
         f.addView(t, new FrameLayout.LayoutParams(-1, -1));
+        // like the button of a chat: the text goes and the keyboard stays
+        if (getIntent().hasExtra("sends")) { Button s = new Button(this); s.setText("Send"); s.setOnClickListener(v -> { Log.i("nbfield", "sent"); t.setText(""); }); f.addView(s, new FrameLayout.LayoutParams(300, 300, Gravity.TOP | Gravity.RIGHT)); }
         setContentView(f);
         t.requestFocus();
     }

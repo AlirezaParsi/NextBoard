@@ -1,8 +1,11 @@
 # NextBoard changelog
 
 ## v1.1.1
+### Changed
+* The Emoji button is gone from the NextBoard menu, Gboard has its own. Symbols is in its place
+
 ### Fixed
-* Emoji in the NextBoard menu did nothing when the phone was busy
+* The way from Symbols to emoji did nothing when the phone was busy
 
 ## v1.1.0
 ### New: Format

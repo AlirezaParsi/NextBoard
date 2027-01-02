@@ -530,11 +530,13 @@ final class Deck extends FrameLayout {
             all.addView(clips.results(), p);
             clips.find("");
         }
-        int count = PAGES.length + 2, half = (count + 1) / 2;
+        // Gboard's emoji have buttons enough of their own
+        List<String> tools = List.of("Clipboard", "Edit", "Keys", "Fonts", "Scan", "Calculator", "Fix it", FORMAT, "Symbols");
+        int count = tools.size(), half = (count + 1) / 2;
         for (int i = 0; i < count; i += half) {
             LinearLayout row = new LinearLayout(getContext());
             for (int n = i; n < Math.min(i + half, count); n++) {
-                String tool = n < PAGES.length ? PAGES[n][0] : n < count - 1 ? FORMAT : SMILES; // Gboard's own, also where the app says no to it
+                String tool = tools.get(n);
                 boolean on = choosing && bar.equals(tool);
                 LinearLayout t = new LinearLayout(getContext());
                 t.setOrientation(LinearLayout.VERTICAL);

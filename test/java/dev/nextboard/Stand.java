@@ -82,9 +82,6 @@ public class Stand extends Activity {
         @Override public void onStart() {
             Bundle out = new Bundle();
             android.content.ClipboardManager board = getTargetContext().getSystemService(android.content.ClipboardManager.class);
-            // a touch on the real screen ends a run (tools/away.sh), the clipboard goes back also then
-            File stop = new File(getTargetContext().getExternalFilesDir(null), "stop");
-            new Thread(() -> { while (!stop.exists()) SystemClock.sleep(200); if (before != null) main.post(() -> board.setPrimaryClip(before)); SystemClock.sleep(300); say("BAD ended by a touch"); finish(0, out); }).start();
             try { if (args.containsKey("demo")) demo(); else if (args.containsKey("late")) { open(); lateMenu(); } else if (args.containsKey("scan")) scan(); else if (args.containsKey("words")) words(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("fix")) fixes(); else if (args.containsKey("format")) formats(); else if (args.containsKey("web")) web(args.getString("web")); else if (args.containsKey("finds")) { finds(); blind(); alone(); lateMenu(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
             // only now: what the user had copied belongs in no picture of a test
             if (before != null) try { on(() -> { board.setPrimaryClip(before); return 0; }); } catch (Exception e) { say("BAD the clipboard is not as before"); }
@@ -156,8 +153,8 @@ public class Stand extends Activity {
             boolean one = d.isOpen(2);
             on(() -> { d.show(-1); return ours.performLongClick(); }); SystemClock.sleep(200);
             check("a tap opens them at once, held it is the first page", one && d.isOpen(Deck.ALL));
-            View emoji = find("Emoji"); on(emoji::performLongClick); SystemClock.sleep(150);
-            check("a held tool goes there too, Back ends the choice", d.bar.equals("Emoji") && on(() -> d.goBack() && d.isOpen(Deck.ALL)));
+            check("no Emoji there, Gboard has its own", !there("Emoji")); View held = find("Symbols"); on(held::performLongClick); SystemClock.sleep(150);
+            check("a held tool goes there too, Back ends the choice", d.bar.equals("Symbols") && on(() -> d.goBack() && d.isOpen(Deck.ALL)));
             // Gboard has some of them itself: its bar with Text editing in it, then with suggestions
             android.view.ViewGroup k = (android.view.ViewGroup) d.gboard.named("keyboard_holder");
             java.util.function.IntFunction<Integer> id = n -> getTargetContext().getResources().getIdentifier(new String[] { "key_pos_header_access_points_menu", "softkey_holder_fixed_candidates" }[n], "id", getTargetContext().getPackageName());
@@ -166,7 +163,7 @@ public class Stand extends Activity {
                 strip.addView(its, 100, 100); head.addView(menu, 100, 100); head.addView(strip, 500, 100); k.addView(head, 600, 100); d.show(-1); d.show(Deck.ALL); return 0; });
             tap("Change the icon in the bar"); tap("Edit"); SystemClock.sleep(200); picture("theme-twice");
             find("Gboard has Edit in the bar already. Add it again?");
-            check("Gboard has it already: asked first", d.bar.equals("Emoji"));
+            check("Gboard has it already: asked first", d.bar.equals("Symbols"));
             tap("No"); tap("Calculator");
             check("not added, and others without a question", d.bar.equals("Calculator"));
             on(() -> { strip.removeAllViews(); strip.addView(words, 100, 100); d.show(-1); d.show(Deck.ALL); return 0; });
@@ -853,13 +850,14 @@ public class Stand extends Activity {
                     k.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.EXACTLY));
                     k.layout(k.getLeft(), k.getTop(), k.getRight(), k.getBottom());
                     tile[0].setVisibility(View.INVISIBLE);
-                    d.show(Deck.ALL);
+                    d.show(Deck.SYMBOLS);
                     return 0;
                 });
                 SystemClock.sleep(150); tap("Emoji");
                 long t = SystemClock.uptimeMillis();
                 while (on(() -> !d.isOpen(-1)) && SystemClock.uptimeMillis() - t < 4000) SystemClock.sleep(30);
                 check("emoji with a menu " + late + " ms late: " + (SystemClock.uptimeMillis() - t) + " ms, taps on the menu " + taps[0], on(() -> d.gboard.emojiOpen()) && taps[0] == 1);
+                check("its buttons can vibrate again for the user", on(() -> Gboard.find(d.gboard.named("keyboard_holder"), v -> !v.isHapticFeedbackEnabled())) == null);
             }
         }
         /** The link or the number on the clip itself, a tap leaves out the rest. */
@@ -889,7 +887,7 @@ public class Stand extends Activity {
             check("on the first page the sign does it: " + app.getText(), app.getText().toString().equals("help@example.org"));
             on(() -> { app.setText(""); d.show(-1); d.show(Deck.ALL); return 0; }); settle(); SystemClock.sleep(300);
             View three = on(() -> (View) Gboard.find(d, y -> y instanceof TextView && ((TextView) y).getText().toString().startsWith("Call")).getParent());
-            on(() -> Gboard.find(three, v -> "Numbers".contentEquals(String.valueOf(v.getContentDescription()))).performClick()); settle(); SystemClock.sleep(300);
+            on(() -> Gboard.find(three, v -> "Numbers".contentEquals(String.valueOf(v.getContentDescription()))).performClick()); settle(); for (int i = 0; i < 30 && !alone(d).contains("0912 345 6789"); i++) SystemClock.sleep(100);
             check("with two of them it opens the clip: " + app.getText(), d.isOpen(0) && app.getText().length() == 0 && alone(d).contains("0912 345 6789"));
         }
         /** Links, numbers and the like out of clips, what was deleted by mistake, clips by a word, and locked ones. */
