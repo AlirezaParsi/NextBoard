@@ -464,7 +464,8 @@ final class Deck extends FrameLayout {
         more = label(Sign.HEART, 20, text);
         more.setBackground(face(key, 21));
         more.setContentDescription(say("Symbols", "نمادها"));
-        more.setOnClickListener(v -> { tick(v); show(SYMBOLS); });
+        // Gboard's emoji are higher than its letters, and when an app sends it goes back to those. So they come below our page at once, and it does not shrink later
+        more.setOnClickListener(v -> { tick(v); if (gboard.emojiOpen()) gboard.tapLetters(); show(SYMBOLS); });
         more.setVisibility(GONE);
         addView(more, new LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
         cover = new ImageView(getContext());

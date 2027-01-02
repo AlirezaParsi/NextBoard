@@ -14,8 +14,10 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -232,11 +234,15 @@ final class Gboard {
         if (all == null) return;
         Rect a = at(all), b = at(m);
         long t = SystemClock.uptimeMillis();
+        // the phone has vibrated for the user's own tap already
+        List<View> felt = new ArrayList<>();
+        find(all, v -> { if (v.isHapticFeedbackEnabled()) { v.setHapticFeedbackEnabled(false); felt.add(v); } return false; });
         for (int action : new int[] { MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP }) {
             MotionEvent e = MotionEvent.obtain(t, t + 20 * action, action, b.centerX() - a.left, b.centerY() - a.top, 0);
             e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
             all.dispatchTouchEvent(e);
             e.recycle();
         }
+        for (View v : felt) v.setHapticFeedbackEnabled(true);
     }
 }

@@ -5,7 +5,9 @@
 * The Emoji button is gone from the NextBoard menu, Gboard has its own. Symbols is in its place
 
 ### Fixed
+* Symbols opened from the emoji page got smaller when you sent a message
 * The way from Symbols to emoji did nothing when the phone was busy
+* One tap on it is one vibration now, not several
 
 ## v1.1.0
 ### New: Format

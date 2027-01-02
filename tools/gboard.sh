@@ -20,7 +20,7 @@ own_away() {
 }
 own_back
 T0=$(date '+%m-%d %H:%M:%S.000')
-# a new panel: only Gboard starts again. NB_DEX: another one than the last build
+# a new panel: only Gboard starts again. NB_DEX: another one than the last build. NB_BACK: the one that is there after the run
 N=${NB_DEX:-$H/out/deck.dex}
 if ! cmp -s $N $M; then
   cp $M $O/old.dex; cat $N > $M; kill $(pidof $G); i=0
@@ -30,7 +30,7 @@ trap '$K stop; am force-stop $P; rm -f $F /data/local/tmp/nbu.xml; end' EXIT; tr
 watch
 $K start </dev/null 2>/dev/null; D=$(sed -n 's/^display //p' /data/local/tmp/nbt/log)
 end() {
-  unwatch; own_back
+  unwatch; own_back; [ -z "$NB_BACK" ] || { cat $NB_BACK > $M; kill $(pidof $G); }
   logcat -d -v raw -T "$T0" -s nbfield:I > $O/try.log; logcat -d -T "$T0" -s nextboard:V AndroidRuntime:E Choreographer:I ActivityManager:E > $O/own.log; chmod 666 $O/*.log
   grep -q "Process: $G" $O/own.log && { echo "GBOARD CRASHED"; [ -f $O/old.dex ] && { cat $O/old.dex > $M; kill $(pidof $G); echo "old panel is back"; }; }
 }
