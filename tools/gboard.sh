@@ -1,12 +1,11 @@
 #!/system/bin/sh
 # As root: gboard.sh <folder> <steps file>. The same unseen screen, with the real Gboard: no keyboard is swapped, but it leaves the real screen while this runs.
-# Waits for a moment without touches, nine tries at most.
+# Waits for a moment without touches, nine tries at most, and ends at the first touch on the real screen: the phone is its user's.
 O=$1; H=$(cd "$(dirname "$0")/.." && pwd); K="sh $H/tools/screen.sh"; P=dev.nextboard.test; F=/data/local/tmp/nbg
 # two at once would take each other's copy of the user's settings
-L=/data/local/tmp/nb.run; [ -f $L ] && kill -0 $(cat $L) 2>/dev/null && { echo "another run is going"; exit 2; }; echo $$ > $L
-PAD=$(for e in /dev/input/event*; do getevent -p $e 2>/dev/null | grep -q " 0035 " && echo $e; done | head -1)
-still() { [ -z "$(timeout ${NB_QUIET:-4} getevent -q -c 1 $PAD 2>/dev/null)" ] && ! dumpsys input_method | grep -q mInputShown=true; }
-i=0; until still; do i=$((i+1)); [ $i -gt 9 ] && { echo busy; exit 2; }; sleep 2; done
+. $H/tools/away.sh; alone
+hidden() { ! dumpsys input_method | grep -q mInputShown=true; }
+quiet hidden
 cp $H/out/test.apk /data/local/tmp/nbtest.apk; pm install -r /data/local/tmp/nbtest.apk >/dev/null || exit 1; rm /data/local/tmp/nbtest.apk
 M=/data/adb/modules/nextboard/deck.dex; G=com.google.android.inputmethod.latin
 # a run that was cut off left the user's settings here, and the steps would write over them
@@ -27,9 +26,10 @@ if ! cmp -s $H/out/deck.dex $M; then
   until logcat -d -T "$T0" -s nextboard:I | grep -q "in, build"; do i=$((i+1)); [ $i -gt 12 ] && { echo "the new panel did not start"; cat $O/old.dex > $M; kill $(pidof $G); exit 3; }; sleep 0.5; done
 fi
 trap '$K stop; am force-stop $P; rm -f $F /data/local/tmp/nbu.xml; end' EXIT; trap 'exit 1' TERM INT HUP
+watch
 $K start </dev/null 2>/dev/null; D=$(sed -n 's/^display //p' /data/local/tmp/nbt/log)
 end() {
-  own_back
+  unwatch; own_back
   logcat -d -v raw -T "$T0" -s nbfield:I > $O/try.log; logcat -d -T "$T0" -s nextboard:V AndroidRuntime:E Choreographer:I ActivityManager:E > $O/own.log; chmod 666 $O/*.log
   grep -q "Process: $G" $O/own.log && { echo "GBOARD CRASHED"; [ -f $O/old.dex ] && { cat $O/old.dex > $M; kill $(pidof $G); echo "old panel is back"; }; }
 }
