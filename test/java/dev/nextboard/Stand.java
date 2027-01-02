@@ -82,7 +82,10 @@ public class Stand extends Activity {
         @Override public void onStart() {
             Bundle out = new Bundle();
             android.content.ClipboardManager board = getTargetContext().getSystemService(android.content.ClipboardManager.class);
-            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("words")) words(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("fix")) fixes(); else if (args.containsKey("format")) formats(); else if (args.containsKey("web")) web(args.getString("web")); else if (args.containsKey("finds")) { finds(); blind(); alone(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
+            // a touch on the real screen ends a run (tools/away.sh), the clipboard goes back also then
+            File stop = new File(getTargetContext().getExternalFilesDir(null), "stop");
+            new Thread(() -> { while (!stop.exists()) SystemClock.sleep(200); if (before != null) main.post(() -> board.setPrimaryClip(before)); SystemClock.sleep(300); say("BAD ended by a touch"); finish(0, out); }).start();
+            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("late")) { open(); lateMenu(); } else if (args.containsKey("scan")) scan(); else if (args.containsKey("words")) words(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("fix")) fixes(); else if (args.containsKey("format")) formats(); else if (args.containsKey("web")) web(args.getString("web")); else if (args.containsKey("finds")) { finds(); blind(); alone(); lateMenu(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
             // only now: what the user had copied belongs in no picture of a test
             if (before != null) try { on(() -> { board.setPrimaryClip(before); return 0; }); } catch (Exception e) { say("BAD the clipboard is not as before"); }
             say(good + " good, " + bad + " bad");
@@ -833,6 +836,31 @@ public class Stand extends Activity {
         /** All that a tap on a clip can write alone, by what TalkBack says. */
         private String alone(View in) throws Exception {
             return on(() -> { StringBuilder b = new StringBuilder(); Gboard.find(in, v -> { CharSequence s = v.getContentDescription(); if (v.isClickable() && v.isShown() && s != null && s.toString().startsWith("Paste ")) b.insert(0, s.toString().substring(6) + " | "); return false; }); return b.toString(); });
+        }
+        /** Gboard's menu comes late on a busy phone, and a tap before it is there takes it back. */
+        private void lateMenu() throws Exception {
+            Deck d = me.deck;
+            for (int late : new int[] { 0, 300, 600 }) {
+                int[] taps = new int[1]; boolean[] wanted = new boolean[1]; View[] tile = new View[1], menu = new View[1];
+                on(() -> {
+                    android.view.ViewGroup k = (android.view.ViewGroup) d.gboard.named("keyboard_holder"); k.removeAllViews();
+                    menu[0] = key(k, "Open features menu", 0, 0, 130, () -> {
+                        taps[0]++; wanted[0] = !wanted[0];
+                        k.postDelayed(() -> { menu[0].setContentDescription(wanted[0] ? "Close features menu" : "Open features menu"); tile[0].setVisibility(wanted[0] ? View.VISIBLE : View.INVISIBLE); }, late);
+                    });
+                    menu[0].setId(id("key_pos_header_access_points_menu"));
+                    tile[0] = key(k, "Emoji keyboard", 300, 300, 200, () -> key(k, "ABC", 0, 600, 130, () -> { }).setId(id("key_pos_back_to_prime")));
+                    k.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.EXACTLY));
+                    k.layout(k.getLeft(), k.getTop(), k.getRight(), k.getBottom());
+                    tile[0].setVisibility(View.INVISIBLE);
+                    d.show(Deck.ALL);
+                    return 0;
+                });
+                SystemClock.sleep(150); tap("Emoji");
+                long t = SystemClock.uptimeMillis();
+                while (on(() -> !d.isOpen(-1)) && SystemClock.uptimeMillis() - t < 4000) SystemClock.sleep(30);
+                check("emoji with a menu " + late + " ms late: " + (SystemClock.uptimeMillis() - t) + " ms, taps on the menu " + taps[0], on(() -> d.gboard.emojiOpen()) && taps[0] == 1);
+            }
         }
         /** The link or the number on the clip itself, a tap leaves out the rest. */
         private void alone() throws Exception {

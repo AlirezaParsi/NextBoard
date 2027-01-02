@@ -356,10 +356,10 @@ final class Deck extends FrameLayout {
         busy = true;
         if (emoji.refused()) emoji.allow();
         long end = SystemClock.uptimeMillis() + 2500;
-        postDelayed(() -> toEmoji(end, 0), 60);
+        postDelayed(() -> toEmoji(end, 0, 0), 60);
     }
-    /** [wait]: when it may tap again, each tap needs its time. */
-    private void toEmoji(long end, long wait) {
+    /** [wait]: when it may tap again, each tap needs its time. [menu]: when it may tap the menu again. On a busy phone the menu comes late, and another tap before it is there closes it. */
+    private void toEmoji(long end, long wait, long menu) {
         if (!busy) return;
         long now = SystemClock.uptimeMillis();
         if (gboard.emojiOpen() || now > end) {
@@ -371,9 +371,9 @@ final class Deck extends FrameLayout {
         }
         View tile = now < wait ? null : gboard.emojiTile(false);
         if (tile != null) { gboard.tap(tile); wait = now + 600; }
-        else if (now >= wait && !gboard.menuOpen()) { gboard.tapMenu(); wait = now + 150; }
-        long next = wait;
-        postDelayed(() -> toEmoji(end, next), 40);
+        else if (now >= wait && now >= menu && !gboard.menuOpen()) { gboard.tapMenu(); wait = now + 150; menu = now + 800; }
+        long next = wait, again = menu;
+        postDelayed(() -> toEmoji(end, next, again), 40);
     }
     /** From the symbols to Gboard's emoji or its letters. */
     void leaveSymbols(boolean toEmoji) {

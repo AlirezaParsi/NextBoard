@@ -1,5 +1,9 @@
 # NextBoard changelog
 
+## v1.1.1
+### Fixed
+* Emoji in the NextBoard menu did nothing when the phone was busy
+
 ## v1.1.0
 ### New: Format
 * **Bold, code, lists, links** and more with one tap
